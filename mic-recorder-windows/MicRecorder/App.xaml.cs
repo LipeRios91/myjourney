@@ -13,6 +13,10 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        var settings = AppSettings.Current;
+        // antes de criar a janela: ela já salva o microfone escolhido ao carregar os dispositivos
+        var isFirstRun = string.IsNullOrEmpty(settings.MicDeviceId);
+
         _tray = new TrayIconManager();
         _mainWindow = new MainWindow { Tray = _tray };
 
@@ -23,10 +27,8 @@ public partial class App : System.Windows.Application
         _tray.StartWithWindowsToggled += OnStartWithWindowsToggled;
         _mainWindow.RecordingStateChanged += (_, isRecording) => _tray.SetRecordingState(isRecording);
 
-        var settings = AppSettings.Load();
         _tray.SetStartWithWindows(settings.StartWithWindows);
 
-        var isFirstRun = string.IsNullOrEmpty(settings.MicDeviceId);
         if (isFirstRun)
         {
             _mainWindow.ShowFromTray();
@@ -34,7 +36,7 @@ public partial class App : System.Windows.Application
         else
         {
             // força a criação do handle da janela (necessário pro ciclo de vida do WPF)
-            // sem exibi-la — o app roda direto na bandeja até o usuário pedir "Configurações".
+            // sem exibi-la — o app roda direto na bandeja até o usuário pedir para abrir.
             _mainWindow.Show();
             _mainWindow.Hide();
         }
@@ -43,10 +45,8 @@ public partial class App : System.Windows.Application
     private void OnStartWithWindowsToggled(object? sender, bool enabled)
     {
         StartupRegistration.SetEnabled(enabled);
-
-        var settings = AppSettings.Load();
-        settings.StartWithWindows = enabled;
-        settings.Save();
+        AppSettings.Current.StartWithWindows = enabled;
+        AppSettings.Current.Save();
     }
 
     private void ExitApplication()

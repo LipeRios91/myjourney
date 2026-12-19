@@ -3,8 +3,8 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Mic Recorder"
-                 Width="560" Height="780"
-                 MinWidth="480" MinHeight="560"
+                 Width="600" Height="820"
+                 MinWidth="500" MinHeight="560"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
@@ -103,11 +103,48 @@
                     </StackPanel>
                 </ui:Card>
 
-                <!-- Dispositivos -->
+                <!-- Reuniões -->
+                <ui:TextBlock Text="Reuniões" FontTypography="BodyStrong" Margin="4,0,0,8"/>
+                <ui:Card Padding="4" Margin="0,0,0,24">
+                    <Grid>
+                        <ui:ListView x:Name="MeetingsList"
+                                     MaxHeight="320"
+                                     MouseDoubleClick="MeetingsList_MouseDoubleClick">
+                            <ui:ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="8,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1">
+                                            <ui:TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                            <ui:TextBlock Text="{Binding Detail}" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                                            <ProgressBar Minimum="0" Maximum="1"
+                                                         Value="{Binding Progress}"
+                                                         Visibility="{Binding ProgressVisibility}"
+                                                         Margin="0,6,0,2"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ui:ListView.ItemTemplate>
+                        </ui:ListView>
+                        <ui:TextBlock x:Name="EmptyMeetingsText"
+                                      Text="Nenhuma reunião ainda. Clique em Gravar quando a próxima começar."
+                                      Appearance="Tertiary"
+                                      TextWrapping="Wrap"
+                                      HorizontalAlignment="Center"
+                                      TextAlignment="Center"
+                                      Margin="16,20"/>
+                    </Grid>
+                </ui:Card>
+
+                <!-- Microfone e captura -->
                 <Grid Margin="4,0,0,8">
-                    <ui:TextBlock Text="Dispositivos" FontTypography="BodyStrong" VerticalAlignment="Center"/>
+                    <ui:TextBlock Text="Microfone e captura" FontTypography="BodyStrong" VerticalAlignment="Center"/>
                     <ui:Button x:Name="RefreshDevicesButton"
-                               Content="Atualizar"
+                               Content="Atualizar dispositivos"
                                Appearance="Transparent"
                                HorizontalAlignment="Right"
                                Click="RefreshDevicesButton_Click">
@@ -137,10 +174,66 @@
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock Text="Saída de som"/>
-                            <ui:TextBlock Text="O que você ouve (reuniões, vídeos, músicas)" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                            <ui:TextBlock Text="O que você ouve (reuniões, vídeos)" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ComboBox x:Name="SystemDeviceComboBox" Width="240" SelectionChanged="SystemDeviceComboBox_SelectionChanged"/>
+                </ui:CardControl>
+
+                <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="MicPulse24"/>
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <ui:TextBlock Text="Sensibilidade do microfone"/>
+                            <ui:TextBlock Text="Aumente se a sua voz sai baixa; diminua se estoura" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Slider x:Name="GainSlider"
+                                Width="180"
+                                Minimum="0.25" Maximum="4" Value="1"
+                                SmallChange="0.05" LargeChange="0.25"
+                                VerticalAlignment="Center"
+                                ValueChanged="GainSlider_ValueChanged"/>
+                        <ui:TextBlock x:Name="GainValueText" Width="48" TextAlignment="Right" VerticalAlignment="Center" Appearance="Secondary"/>
+                    </StackPanel>
+                </ui:CardControl>
+
+                <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="SlideMicrophone24"/>
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <ui:TextBlock Text="Testar gravação"/>
+                            <ui:TextBlock x:Name="TestHintText"
+                                          Text="Grava 5 segundos (voz e som do PC) e toca em seguida"
+                                          Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button x:Name="TestPlayButton"
+                                   Content="Ouvir de novo"
+                                   Appearance="Transparent"
+                                   Margin="0,0,8,0"
+                                   Visibility="Collapsed"
+                                   Click="TestPlayButton_Click">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="Play24"/>
+                            </ui:Button.Icon>
+                        </ui:Button>
+                        <ui:Button x:Name="TestRecordButton"
+                                   Content="Gravar teste"
+                                   Appearance="Secondary"
+                                   MinWidth="130"
+                                   Click="TestRecordButton_Click">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="Record24"/>
+                            </ui:Button.Icon>
+                        </ui:Button>
+                    </StackPanel>
                 </ui:CardControl>
 
                 <ui:CardExpander Margin="0,0,0,24">
@@ -149,13 +242,26 @@
                     </ui:CardExpander.Icon>
                     <ui:CardExpander.Header>
                         <StackPanel>
-                            <ui:TextBlock Text="Divisão das sessões"/>
-                            <ui:TextBlock Text="Quando fechar um arquivo e começar outro" Appearance="Secondary" FontTypography="Caption"/>
+                            <ui:TextBlock Text="Encerramento automático"/>
+                            <ui:TextBlock Text="Termina a reunião sozinho depois de um tempo em silêncio" Appearance="Secondary" FontTypography="Caption"/>
                         </StackPanel>
                     </ui:CardExpander.Header>
                     <StackPanel Margin="0,4,0,4">
                         <Grid>
-                            <ui:TextBlock Text="Sensibilidade ao silêncio"/>
+                            <ui:TextBlock Text="Encerrar após"/>
+                            <ui:TextBlock x:Name="AutoStopValueText" HorizontalAlignment="Right" Appearance="Secondary"/>
+                        </Grid>
+                        <Slider x:Name="AutoStopSlider"
+                                Minimum="0" Maximum="30" Value="5"
+                                SmallChange="1" LargeChange="5"
+                                IsSnapToTickEnabled="True" TickFrequency="1"
+                                Margin="0,6,0,0"
+                                ValueChanged="AutoStopSlider_ValueChanged"/>
+                        <ui:TextBlock Text="Arraste até o zero para nunca encerrar sozinho."
+                                      Appearance="Tertiary" FontTypography="Caption" Margin="0,2,0,16"/>
+
+                        <Grid>
+                            <ui:TextBlock Text="Nível considerado silêncio"/>
                             <ui:TextBlock x:Name="ThresholdValueText" HorizontalAlignment="Right" Appearance="Secondary"/>
                         </Grid>
                         <Slider x:Name="ThresholdSlider"
@@ -163,71 +269,89 @@
                                 SmallChange="0.002" LargeChange="0.01"
                                 Margin="0,6,0,0"
                                 ValueChanged="ThresholdSlider_ValueChanged"/>
-                        <ui:TextBlock Text="Mais baixo capta sons mais fracos; mais alto ignora ruído de fundo."
-                                      Appearance="Tertiary" FontTypography="Caption" TextWrapping="Wrap" Margin="0,2,0,16"/>
-
-                        <Grid>
-                            <ui:TextBlock Text="Pausa para começar um arquivo novo"/>
-                            <ui:TextBlock x:Name="GapValueText" HorizontalAlignment="Right" Appearance="Secondary"/>
-                        </Grid>
-                        <Slider x:Name="GapSlider"
-                                Minimum="0.5" Maximum="6" Value="2"
-                                SmallChange="0.5" LargeChange="1"
-                                Margin="0,6,0,0"
-                                ValueChanged="GapSlider_ValueChanged"/>
-                        <ui:TextBlock Text="Pausas mais curtas que isso (respirar, pensar) continuam no mesmo arquivo."
+                        <ui:TextBlock Text="Também decide quando o app percebe que você começou a falar. Mais alto ignora ruído de fundo."
                                       Appearance="Tertiary" FontTypography="Caption" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
                 </ui:CardExpander>
 
-                <!-- Sessões -->
-                <Grid Margin="4,0,0,8">
-                    <ui:TextBlock Text="Sessões gravadas" FontTypography="BodyStrong" VerticalAlignment="Center"/>
-                    <ui:Button x:Name="OpenFolderButton"
-                               Content="Abrir pasta"
-                               Appearance="Transparent"
-                               HorizontalAlignment="Right"
-                               Click="OpenFolderButton_Click">
-                        <ui:Button.Icon>
-                            <ui:SymbolIcon Symbol="FolderOpen24"/>
-                        </ui:Button.Icon>
-                    </ui:Button>
-                </Grid>
+                <!-- Transcrição e resumo -->
+                <ui:TextBlock Text="Transcrição e resumo" FontTypography="BodyStrong" Margin="4,0,0,8"/>
 
-                <ui:Card Padding="4">
-                    <Grid>
-                        <ui:ListView x:Name="RecordingsList"
-                                     MaxHeight="280"
-                                     MouseDoubleClick="RecordingsList_MouseDoubleClick">
-                            <ui:ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="8,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <ui:SymbolIcon Symbol="DocumentOnePage24" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                        <StackPanel Grid.Column="1">
-                                            <ui:TextBlock Text="{Binding Title}"/>
-                                            <ui:TextBlock Text="{Binding Detail}" Appearance="Secondary" FontTypography="Caption"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </DataTemplate>
-                            </ui:ListView.ItemTemplate>
-                        </ui:ListView>
-                        <ui:TextBlock x:Name="EmptyRecordingsText"
-                                      Text="Nenhuma sessão gravada ainda."
-                                      Appearance="Tertiary"
-                                      HorizontalAlignment="Center"
-                                      Margin="16,20"/>
-                    </Grid>
-                </ui:Card>
+                <ui:CardExpander x:Name="ApiKeyExpander" Margin="0,0,0,4">
+                    <ui:CardExpander.Icon>
+                        <ui:SymbolIcon Symbol="Sparkle24"/>
+                    </ui:CardExpander.Icon>
+                    <ui:CardExpander.Header>
+                        <StackPanel>
+                            <ui:TextBlock Text="Resumo com o Claude"/>
+                            <ui:TextBlock x:Name="ApiKeyStatusText" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ui:CardExpander.Header>
+                    <StackPanel Margin="0,4,0,4">
+                        <ui:TextBlock Text="Chave da API da Anthropic"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ui:PasswordBox x:Name="ApiKeyBox" Grid.Column="0" PlaceholderText="sk-ant-…"/>
+                            <ui:Button Grid.Column="1" Content="Salvar" Appearance="Primary" Margin="8,0,0,0" Click="SaveApiKeyButton_Click"/>
+                            <ui:Button x:Name="TestApiKeyButton" Grid.Column="2" Content="Testar" Appearance="Secondary" Margin="8,0,0,0" Click="TestApiKeyButton_Click"/>
+                        </Grid>
+                        <ui:TextBlock Text="Crie uma chave em console.anthropic.com → API Keys. Ela fica guardada criptografada neste PC. Só o texto da transcrição vai para o Claude; o áudio nunca sai do computador."
+                                      Appearance="Tertiary" FontTypography="Caption" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </ui:CardExpander>
+
+                <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="DocumentText24"/>
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <ui:TextBlock Text="Qualidade da transcrição"/>
+                            <ui:TextBlock Text="Roda no seu PC, sem enviar o áudio. Mais qualidade demora mais." Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ComboBox x:Name="QualityComboBox" Width="240" SelectionChanged="QualityComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Rápida (baixa ~60 MB)" Tag="Rapida"/>
+                        <ComboBoxItem Content="Equilibrada (~190 MB)" Tag="Equilibrada"/>
+                        <ComboBoxItem Content="Alta, recomendada (~550 MB)" Tag="Alta"/>
+                    </ComboBox>
+                </ui:CardControl>
+
+                <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="People24"/>
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <ui:TextBlock Text="Pasta das reuniões internas"/>
+                            <ui:TextBlock x:Name="InternalFolderText" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:Button Content="Alterar…" Appearance="Secondary" Click="ChangeInternalFolderButton_Click"/>
+                </ui:CardControl>
+
+                <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="Briefcase24"/>
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <ui:TextBlock Text="Pasta dos projetos"/>
+                            <ui:TextBlock x:Name="ProjectsFolderText" Appearance="Secondary" FontTypography="Caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:Button Content="Alterar…" Appearance="Secondary" Click="ChangeProjectsFolderButton_Click"/>
+                </ui:CardControl>
 
                 <ui:TextBlock x:Name="FooterText"
                               Appearance="Tertiary"
                               FontTypography="Caption"
                               TextWrapping="Wrap"
-                              Margin="4,12,0,0"/>
+                              Margin="4,16,0,0"/>
             </StackPanel>
         </ScrollViewer>
     </Grid>

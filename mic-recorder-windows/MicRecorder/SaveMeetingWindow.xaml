@@ -1,0 +1,123 @@
+<ui:FluentWindow x:Class="MicRecorder.SaveMeetingWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Salvar reunião"
+                 Width="500"
+                 SizeToContent="Height"
+                 ResizeMode="NoResize"
+                 Topmost="True"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 Icon="pack://application:,,,/Assets/app.ico">
+    <StackPanel>
+        <ui:TitleBar Title="Salvar reunião" ShowMaximize="False" ShowMinimize="False">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Assets/app.ico"/>
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <StackPanel Margin="24,4,24,20">
+            <ui:TextBlock Text="Reunião encerrada" FontTypography="Subtitle"/>
+            <ui:TextBlock x:Name="DetailText" Appearance="Secondary" Margin="0,2,0,0"/>
+
+            <ui:TextBlock Text="Que tipo de reunião foi?" FontTypography="BodyStrong" Margin="0,20,0,8"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ui:Button x:Name="InternalButton"
+                           Grid.Column="0"
+                           Content="Interna"
+                           Appearance="Secondary"
+                           HorizontalAlignment="Stretch"
+                           Padding="12,12"
+                           Click="InternalButton_Click">
+                    <ui:Button.Icon>
+                        <ui:SymbolIcon Symbol="People24"/>
+                    </ui:Button.Icon>
+                </ui:Button>
+                <ui:Button x:Name="ProjectButton"
+                           Grid.Column="2"
+                           Content="Projeto"
+                           Appearance="Secondary"
+                           HorizontalAlignment="Stretch"
+                           Padding="12,12"
+                           Click="ProjectButton_Click">
+                    <ui:Button.Icon>
+                        <ui:SymbolIcon Symbol="Briefcase24"/>
+                    </ui:Button.Icon>
+                </ui:Button>
+            </Grid>
+
+            <StackPanel x:Name="ProjectPanel" Visibility="Collapsed" Margin="0,16,0,0">
+                <ui:TextBox x:Name="ProjectSearchBox"
+                            PlaceholderText="Buscar projeto…"
+                            TextChanged="ProjectSearchBox_TextChanged">
+                    <ui:TextBox.Icon>
+                        <ui:SymbolIcon Symbol="Search24"/>
+                    </ui:TextBox.Icon>
+                </ui:TextBox>
+                <ListBox x:Name="ProjectList"
+                         Height="200"
+                         Margin="0,8,0,0"
+                         SelectionChanged="ProjectList_SelectionChanged"/>
+                <Grid Margin="0,6,0,0">
+                    <ui:TextBlock x:Name="ProjectsHint"
+                                  Appearance="Tertiary"
+                                  FontTypography="Caption"
+                                  TextWrapping="Wrap"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,120,0"/>
+                    <ui:Button Content="Outra pasta…"
+                               Appearance="Transparent"
+                               HorizontalAlignment="Right"
+                               Click="OtherFolderButton_Click">
+                        <ui:Button.Icon>
+                            <ui:SymbolIcon Symbol="FolderOpen24"/>
+                        </ui:Button.Icon>
+                    </ui:Button>
+                </Grid>
+            </StackPanel>
+
+            <ui:TextBlock Text="Título (opcional)" FontTypography="BodyStrong" Margin="0,16,0,8"/>
+            <ui:TextBox x:Name="TitleBox" PlaceholderText="Se ficar vazio, o resumo sugere um título"/>
+
+            <ui:TextBlock x:Name="DestinationText"
+                          Appearance="Tertiary"
+                          FontTypography="Caption"
+                          TextWrapping="Wrap"
+                          Margin="0,12,0,0"/>
+
+            <Grid Margin="0,20,0,0">
+                <ui:Button Content="Descartar"
+                           Appearance="Transparent"
+                           HorizontalAlignment="Left"
+                           Click="DiscardButton_Click">
+                    <ui:Button.Icon>
+                        <ui:SymbolIcon Symbol="Delete24"/>
+                    </ui:Button.Icon>
+                </ui:Button>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ui:Button Content="Decidir depois"
+                               Appearance="Secondary"
+                               Margin="0,0,8,0"
+                               Click="LaterButton_Click"/>
+                    <ui:Button x:Name="SaveButton"
+                               Content="Salvar"
+                               Appearance="Primary"
+                               IsEnabled="False"
+                               Click="SaveButton_Click">
+                        <ui:Button.Icon>
+                            <ui:SymbolIcon Symbol="Save24"/>
+                        </ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</ui:FluentWindow>

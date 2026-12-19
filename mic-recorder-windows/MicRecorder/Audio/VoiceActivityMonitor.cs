@@ -19,6 +19,7 @@ public sealed class VoiceActivityMonitor : IDisposable
     public event EventHandler<Exception>? ErrorOccurred;
 
     public double Threshold { get; set; } = 0.02;
+    public double Gain { get; set; } = 1.0;
     public TimeSpan MinimumVoiceDuration { get; set; } = TimeSpan.FromMilliseconds(400);
 
     public bool IsRunning => _capture is not null;
@@ -45,7 +46,7 @@ public sealed class VoiceActivityMonitor : IDisposable
     {
         if (_capture is null) return;
 
-        float rms = AudioLevel.ComputeRms(e.Buffer, e.BytesRecorded, _capture.WaveFormat);
+        double rms = AudioLevel.ComputeRms(e.Buffer, e.BytesRecorded, _capture.WaveFormat) * Gain;
         bool loud = rms >= Threshold;
         var now = DateTime.UtcNow;
 

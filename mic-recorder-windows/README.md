@@ -1,12 +1,15 @@
 # Mic Recorder (Windows)
 
-App de gravação para Windows, feito em C# / WPF (.NET 8), usando
-[NAudio](https://github.com/naudio/NAudio) para captura de áudio via WASAPI e
-[WPF-UI](https://github.com/lepoco/wpfui) para o visual Fluent do Windows 11.
+App de gravação de reuniões para Windows, feito em C# / WPF (.NET 8), usando
+[NAudio](https://github.com/naudio/NAudio) para captura de áudio via WASAPI,
+[WPF-UI](https://github.com/lepoco/wpfui) para o visual Fluent do Windows 11,
+[Whisper.net](https://github.com/sandrohanea/whisper.net) para a transcrição local
+e a API do Claude (Anthropic) para o resumo.
 
-A ideia: ligar o app e, no fim do dia, ter tudo gravado — tanto o que você
-**falou** (microfone) quanto o que você **ouviu** (áudio do sistema: reuniões,
-vídeos, músicas, etc.), pronto para transcrever depois com outra ferramenta.
+A ideia: gravar cada reunião (o que você **fala** no microfone e o que você
+**ouve** pelo computador) e, ao terminar, ter na pasta certa o áudio e um
+documento Word com resumo, insights, decisões, pendências, ações e a
+transcrição completa.
 
 ## Baixar e instalar
 
@@ -15,39 +18,46 @@ vídeos, músicas, etc.), pronto para transcrever depois com outra ferramenta.
    [Releases](https://github.com/LipeRios91/myjourney/releases)).
 2. Dê dois cliques. Não precisa instalar .NET nem mais nada — é um arquivo só.
 3. Se o Windows mostrar "O Windows protegeu o computador": **Mais informações**
-   → **Executar assim mesmo** (acontece porque o app não tem assinatura digital paga).
+   → **Executar assim mesmo** (o app não tem assinatura digital paga). Se o
+   bloqueio for do "Controle de Aplicativo Inteligente", ele precisa estar
+   desligado em Segurança do Windows → Controle de aplicativos e do navegador.
+4. Para o resumo, cole uma chave da API da Anthropic em **Transcrição e resumo**
+   (crie em console.anthropic.com → API Keys). Sem a chave, as reuniões são
+   salvas só com a transcrição.
 
-Para usar em outro computador, basta baixar o mesmo arquivo lá. As
-configurações (microfone, saída de som) ficam salvas por computador.
+A transcrição usa o Whisper rodando no próprio PC e precisa do
+[Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+que a maioria dos computadores já tem. Na primeira reunião o app baixa o
+modelo de transcrição (60 MB a 550 MB, conforme a qualidade escolhida).
 
 ## Como funciona
 
-- **Captura dupla e simultânea**: microfone (o que você fala) e a saída de
-  áudio do sistema via WASAPI loopback (o que você ouve), sincronizados num
-  único arquivo `.wav` estéreo — canal esquerdo = sua voz, canal direito = o
-  que o sistema está tocando.
-- **Segmentação por silêncio**: enquanto qualquer uma das duas fontes está
-  ativa (falando ou tocando algo), grava no mesmo arquivo. Quando as duas
-  ficam em silêncio por tempo suficiente (configurável), fecha a sessão atual;
-  ao voltar a atividade, abre um novo arquivo — com um pequeno "pré-roll" pra
-  não cortar o início.
-- **Bandeja do sistema**: o app roda na bandeja (o ícone ganha um ponto
-  vermelho enquanto grava). Botão direito no ícone: iniciar/parar gravação,
-  abrir o app, abrir a pasta de gravações, "Iniciar com o Windows" e sair.
-  Clique simples no ícone abre a janela.
-- **Confirmação por voz**: quando a gravação está desligada, o app escuta o
-  microfone só para detectar volume (nunca grava nada nesse modo) — se
-  perceber que você começou a falar, mostra um aviso no canto da tela
-  perguntando se quer ligar a gravação agora. Ignorar ou recusar soneca o
-  aviso por 5 minutos.
-- **Sessões gravadas**: a janela lista as últimas 50 sessões com data,
-  duração e tamanho; clique duplo abre a gravação no player padrão.
-- **100% local**: nenhum áudio sai da sua máquina. Este app não faz
-  transcrição — só grava e organiza os arquivos.
-
-## Onde ficam as gravações
-
-`Documentos\MicRecorder\Gravacoes\sessao_AAAA-MM-DD_HH-mm-ss.wav`
+- **Uma reunião = do Gravar ao Parar**: microfone e saída de som (WASAPI
+  loopback) gravados juntos num WAV estéreo contínuo — canal esquerdo = sua
+  voz, canal direito = o que o computador toca. Encerra sozinho depois de
+  alguns minutos de silêncio (configurável; zero = nunca).
+- **Sensibilidade do microfone**: ganho de 25% a 400% aplicado à sua voz na
+  gravação, nos medidores e no detector de fala; dá para mudar durante a gravação.
+- **Testar gravação**: grava 5 segundos e toca em seguida, para conferir o volume.
+- **Ao terminar**: uma janela pergunta se a reunião foi **interna** (vai para
+  `Reunioes internas`) ou de **projeto** (lista as pastas de `Projetos VIA`,
+  com busca), e um título opcional. "Decidir depois" deixa a reunião
+  esperando na lista; nada é apagado sem confirmação.
+- **Processamento em segundo plano**, uma reunião por vez, com progresso na lista:
+  1. o áudio vira MP3 mono (pelo codificador do Windows);
+  2. o Whisper transcreve em português no PC (silêncios longos são encurtados
+     antes, o que acelera e evita frases inventadas em trechos mudos);
+  3. cada fala é marcada como "Você" ou "Participantes" pelo canal que estava mais alto;
+  4. só o **texto** vai para o Claude (Claude Opus 5.5), que devolve título,
+     resumo, insights, decisões, pendências e ações com responsável e prazo;
+  5. na pasta escolhida fica `AAAA-MM-DD HHhmm - Título\` com o `.mp3` e o `.docx`.
+- **Nada se perde**: cada reunião tem sua pasta de trabalho em
+  `%LocalAppData%\MicRecorder\Sessoes` até ser salva no destino; se o app
+  fechar no meio (até durante a gravação), ela reaparece na lista ao abrir de novo.
+- **Bandeja do sistema**: ícone com ponto vermelho enquanto grava; menu com
+  iniciar/parar, abrir o app, pasta de gravações, "Iniciar com o Windows" e sair.
+- **Confirmação por voz**: com a gravação desligada, o app só mede o volume do
+  microfone (não grava nada) e, se você começar a falar, pergunta se quer gravar.
 
 ## Build automático
 
@@ -67,8 +77,8 @@ dotnet run                 # rodar direto
 dotnet publish -c Release  # gera bin\Release\net8.0-windows\win-x64\publish\MicRecorder.exe
 ```
 
-O projeto já vem configurado para gerar um único `.exe` autocontido (runtime
-e DLLs nativas do WPF embutidos e comprimidos).
+O projeto já vem configurado para gerar um único `.exe` autocontido (runtime,
+DLLs nativas do WPF e o motor do Whisper embutidos).
 
 ## Estrutura
 
@@ -80,13 +90,22 @@ MicRecorder/
     AudioLevel.cs               # cálculo de RMS (nível de volume)
     MonoMixSampleProvider.cs    # reduz qualquer fonte multicanal pra mono
     VoiceActivityMonitor.cs     # escuta o mic só pra detectar "começou a falar" (não grava)
-    DualSourceRecorder.cs       # captura mic + sistema, mixa em estéreo, segmenta por silêncio
+    DualSourceRecorder.cs       # mic + sistema num WAV estéreo contínuo, ganho e auto-encerramento
+  Meetings/
+    MeetingSession.cs           # estado de uma reunião (session.json na pasta de trabalho)
+    MeetingStore.cs             # pastas de trabalho em %LocalAppData% e histórico
+    AudioExporter.cs            # MP3, entrada do Whisper (silêncios encurtados), volume por canal
+    WhisperTranscriber.cs       # motor nativo embutido, download do modelo, transcrição, quem falou
+    ClaudeSummarizer.cs         # resumo estruturado via API da Anthropic
+    MeetingDocumentWriter.cs    # documento Word
+    MeetingProcessor.cs         # fila: áudio → transcrição → resumo → arquivos no destino
   Settings/
-    AppSettings.cs              # persistência em %AppData%\MicRecorder\settings.json
+    AppSettings.cs              # %AppData%\MicRecorder\settings.json (chave da API via DPAPI)
     StartupRegistration.cs      # liga/desliga "iniciar com o Windows"
   Tray/
     TrayIconManager.cs          # ícone, estado de gravação e menu escuro da bandeja
   VoiceDetectedWindow.xaml(.cs) # aviso "você começou a falar" no canto da tela
-  MainWindow.xaml(.cs)          # janela principal (status, dispositivos, sessões)
+  SaveMeetingWindow.xaml(.cs)   # fim da reunião: interna ou projeto, pasta, título
+  MainWindow.xaml(.cs)          # janela principal (status, reuniões, captura, transcrição)
   App.xaml(.cs)                 # tema Fluent + orquestra bandeja, janela e ciclo de vida
 ```
