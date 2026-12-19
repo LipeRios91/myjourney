@@ -46,4 +46,13 @@
     <EmbeddedResource Include="$(PkgWhisper_net_Runtime)\build\win-x64\*.dll" LogicalName="whisper-native/%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 
+  <!-- sem isso um caminho errado passaria no build e só falharia na primeira transcrição -->
+  <Target Name="EnsureWhisperNativeEmbedded" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_WhisperNative Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.LogicalName)' == 'whisper-native/whisper.dll'" />
+    </ItemGroup>
+    <Error Condition="'@(_WhisperNative)' == ''" Text="O motor nativo do Whisper (whisper.dll) não foi embutido. PkgWhisper_net_Runtime='$(PkgWhisper_net_Runtime)'." />
+    <Message Importance="high" Text="Whisper nativo embutido: @(EmbeddedResource->WithMetadataValue('Visible', 'false')->'%(Filename)%(Extension)', ', ')" />
+  </Target>
+
 </Project>
