@@ -1,0 +1,51 @@
+name: Mic Recorder (Windows)
+
+on:
+  push:
+    branches: ["claude/windows-microphone-audio-recorder-2w00ag"]
+    paths:
+      - "mic-recorder-windows/**"
+      - ".github/workflows/mic-recorder.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mic-recorder-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish single-file exe
+        working-directory: mic-recorder-windows/MicRecorder
+        run: dotnet publish -c Release -o publish -p:Version=2.0.${{ github.run_number }}
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicRecorder
+          path: mic-recorder-windows/MicRecorder/publish/MicRecorder.exe
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mic-recorder-v2.0.${{ github.run_number }}
+          name: Mic Recorder 2.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Baixe o **MicRecorder.exe** abaixo e dê dois cliques — não precisa instalar nada.
+
+            Na primeira vez o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações** → **Executar assim mesmo**.
+          files: mic-recorder-windows/MicRecorder/publish/MicRecorder.exe

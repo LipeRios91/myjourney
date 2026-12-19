@@ -1,13 +1,15 @@
 using System.Windows;
-using System.Windows.Threading;
+using System.Windows.Media.Animation;
+using Ui = Wpf.Ui.Controls;
 
 namespace MicRecorder;
 
-public partial class VoiceDetectedWindow : Window
+public partial class VoiceDetectedWindow : Ui.FluentWindow
 {
     private static readonly TimeSpan AutoCloseAfter = TimeSpan.FromSeconds(20);
+    private const double ScreenMargin = 16;
+    private const double SlideDistance = 24;
 
-    private readonly DispatcherTimer _autoCloseTimer;
     private bool _answered;
 
     public event EventHandler<bool>? Answered;
@@ -16,13 +18,31 @@ public partial class VoiceDetectedWindow : Window
     {
         InitializeComponent();
 
-        const double margin = 16;
-        Left = SystemParameters.WorkArea.Right - Width - margin;
-        Top = SystemParameters.WorkArea.Bottom - Height - margin;
+        // fora da tela até o Loaded saber a altura real (SizeToContent) e posicionar no canto
+        Left = SystemParameters.WorkArea.Right - Width - ScreenMargin;
+        Top = SystemParameters.WorkArea.Bottom;
 
-        _autoCloseTimer = new DispatcherTimer { Interval = AutoCloseAfter };
-        _autoCloseTimer.Tick += (_, _) => Respond(false);
-        _autoCloseTimer.Start();
+        Loaded += OnLoaded;
+
+        // fechada por fora (ex: gravação iniciada pela bandeja): a contagem não pode mais responder nem fechar de novo
+        Closed += (_, _) =>
+        {
+            _answered = true;
+            CountdownBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
+        };
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        var finalTop = SystemParameters.WorkArea.Bottom - ActualHeight - ScreenMargin;
+        BeginAnimation(TopProperty, new DoubleAnimation(finalTop + SlideDistance, finalTop, TimeSpan.FromMilliseconds(220))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+
+        var countdown = new DoubleAnimation(1, 0, AutoCloseAfter);
+        countdown.Completed += (_, _) => Respond(false);
+        CountdownBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, countdown);
     }
 
     private void AcceptButton_Click(object sender, RoutedEventArgs e) => Respond(true);
@@ -34,7 +54,7 @@ public partial class VoiceDetectedWindow : Window
         if (_answered) return;
         _answered = true;
 
-        _autoCloseTimer.Stop();
+        CountdownBar.BeginAnimation(System.Windows.Controls.Primitives.RangeBase.ValueProperty, null);
         Answered?.Invoke(this, accepted);
         Close();
     }

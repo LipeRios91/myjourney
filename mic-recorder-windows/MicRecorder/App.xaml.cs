@@ -18,6 +18,7 @@ public partial class App : System.Windows.Application
 
         _tray.ToggleRecordingRequested += (_, _) => _mainWindow.ToggleRecording();
         _tray.OpenSettingsRequested += (_, _) => _mainWindow.ShowFromTray();
+        _tray.OpenFolderRequested += (_, _) => _mainWindow.OpenRecordingsFolder();
         _tray.ExitRequested += (_, _) => ExitApplication();
         _tray.StartWithWindowsToggled += OnStartWithWindowsToggled;
         _mainWindow.RecordingStateChanged += (_, isRecording) => _tray.SetRecordingState(isRecording);
