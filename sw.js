@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v39';
+const CACHE_NAME = 'jornada-do-heroi-v40';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,6 +40,7 @@ const APP_SHELL = [
   './js/reminders.js',
   './js/backup.js',
   './js/sync-defaults.js',
+  './js/merge.js',
   './js/sync.js',
   './js/sync-ui.js',
   './js/backup-ui.js',
@@ -47,7 +48,9 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    // 'reload' ignora o cache HTTP: o GitHub Pages manda guardar por 10 min,
+    // e sem isto a versão nova podia nascer com arquivos da antiga misturados.
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
 });
 

@@ -17,19 +17,11 @@
     const parts = PdmBackup.describeLocal();
     const days = PdmBackup.daysSinceLastExport();
 
-    // O indicador principal é a NUVEM (salva sozinha a cada mudança), não o
-    // arquivo. O backup manual é rede de segurança extra, então não deve
-    // cobrar o usuário como se fosse tarefa obrigatória — só avisa quando a
-    // nuvem não está protegendo nada.
-    const cloudOn = !!(window.PdmSync && PdmSync.isSignedIn());
-    let badge;
-    if (cloudOn) {
-      badge = '<span class="pdm-mission-badge" style="border-color:var(--gold);color:var(--gold-pale);">✓ Salvando na nuvem automaticamente</span>';
-    } else if (weight === 0) {
-      badge = '<span class="pdm-mission-badge" style="border-color:var(--line);color:var(--dim);">Nada salvo neste aparelho</span>';
-    } else {
-      badge = '<span class="pdm-mission-badge" style="border-color:var(--rose);color:var(--rose-pale);">Só neste aparelho — sem cópia na nuvem</span>';
-    }
+    // O indicador principal é a NUVEM (salva sozinha), não o arquivo: o
+    // backup manual é rede extra, não tarefa. O texto vem de um lugar só.
+    const badge = weight === 0 && !PdmSync.getStatus().linked
+      ? '<span class="pdm-mission-badge" style="border-color:var(--line);color:var(--dim);">Nada salvo neste aparelho</span>'
+      : window.pdmCloudBadgeHtml();
     const backupLine = days === null
       ? 'Nenhum backup em arquivo ainda.'
       : (days === 0 ? 'Último backup em arquivo: hoje.' : 'Último backup em arquivo: há ' + days + (days === 1 ? ' dia' : ' dias') + '.');
@@ -44,6 +36,9 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 21h14"/></svg>' +
         'Restaurar backup' +
       '</button>' +
+      (PdmSync.getStatus().linked
+        ? '<button class="pdm-head-btn" onclick="pdmOpenPoints()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Voltar no tempo</button>'
+        : '') +
       // Mora aqui, e não no Perfil, porque esta é a ação que também apaga a
       // cópia na NUVEM — e nuvem/backup são o domínio deste painel. O Perfil
       // segue com "Zerar todo o progresso", que preserva dieta e fotos.
@@ -134,24 +129,22 @@
       }
     }
     if (window.PdmSync && PdmSync.isSignedIn()) {
-      text += '\n\nDepois de restaurar, esses dados também vão pra nuvem, substituindo o que está lá.';
+      text += '\n\nDepois de restaurar, esses dados também vão pra nuvem. O estado de agora fica guardado em "Voltar no tempo".';
     }
 
     pdmConfirmGeneric('Restaurar backup', text, () => applyImport(obj));
   }
 
   async function applyImport(obj) {
+    // O estado de agora vira um ponto de restauração antes de ser trocado.
+    if (window.PdmSync && PdmSync.getStatus().linked && !(await PdmSync.beforeReplace())) {
+      pdmToast('Sem conexão pra guardar o estado atual antes. Tente com internet.');
+      return;
+    }
     const res = PdmBackup.applyBackup(obj);
     if (!res.ok) { pdmToast(res.error || 'Não deu pra restaurar.'); return; }
 
-    // Restaurar é destrutivo de propósito — libera a janela pro push chegar
-    // na nuvem mesmo que o backup tenha menos dado que o estado atual.
-    if (window.PdmSync && PdmSync.isSignedIn()) {
-      PdmSync.allowDestructive();
-      try { await PdmSync.pushAll(); }
-      catch (e) { /* best effort */ }
-      finally { PdmSync.endDestructive(); }
-    }
+    if (window.PdmSync) PdmSync.expectReplace(); // o que mudou sobe no próximo boot, mesmo sendo menor
     pdmToast('Backup restaurado. Recarregando...');
     // Recarrega em vez de re-renderizar: todos os módulos de dados já
     // rodaram init() com o estado antigo em memória, então a única forma
@@ -174,24 +167,25 @@
     // usuário escolher certo, então não pode ficar abaixo dos botões (onde
     // o scroll do modal a esconderia).
     const hint = c.reason === 'nuvem-menor'
-      ? '<p class="pdm-conflict-hint">A nuvem tem bem menos dados que este aparelho. Isso costuma acontecer quando outro aparelho foi aberto depois de perder os dados dele — nesse caso, <b>mantenha este aparelho</b>.</p>'
-      : '<p class="pdm-conflict-hint">Este aparelho ainda não tinha sincronizado com essa conta. Mantenha o lado que tem o progresso que você reconhece como seu.</p>';
+      ? '<p class="pdm-conflict-hint">A nuvem tem bem menos dados que este aparelho. Isso costuma acontecer quando outro aparelho foi aberto depois de perder os dados dele . Na dúvida, <b>junte os dois</b>: nada se perde.</p>'
+      : '<p class="pdm-conflict-hint">Este aparelho ainda não tinha sincronizado com essa conta. <b>Juntar os dois</b> não perde nada; escolha um lado só se o outro for lixo ou teste.</p>';
 
     body.innerHTML =
-      '<p>Há dados diferentes aqui e na nuvem. Escolha qual manter — o outro lado fica guardado no histórico da nuvem, não some pra sempre.</p>' +
+      '<p>Há dados diferentes aqui e na nuvem. Seja qual for a escolha, os dois lados de agora ficam guardados em "Voltar no tempo".</p>' +
       hint +
+      '<button class="pdm-btn" style="display:block;width:100%;margin-top:14px;" onclick="pdmResolveSyncConflict(\'merge\')">Juntar os dois</button>' +
       '<div class="pdm-conflict-grid">' +
         '<div class="pdm-conflict-side">' +
           '<div class="pdm-conflict-title">Neste aparelho</div>' +
           '<b>' + c.localWeight + '</b><span>itens</span>' +
           '<div class="pdm-backup-detail">' + escapeHtml(c.localDescribe.join(' · ') || 'sem detalhe') + '</div>' +
-          '<button class="pdm-btn" onclick="pdmResolveSyncConflict(\'local\')">Manter este aparelho</button>' +
+          '<button class="pdm-btn-ghost" onclick="pdmResolveSyncConflict(\'local\')">Só este aparelho</button>' +
         '</div>' +
         '<div class="pdm-conflict-side">' +
           '<div class="pdm-conflict-title">Na nuvem</div>' +
           '<b>' + c.cloudWeight + '</b><span>itens</span>' +
           '<div class="pdm-backup-detail">' + escapeHtml(c.cloudDescribe.join(' · ') || 'sem detalhe') + '</div>' +
-          '<button class="pdm-btn-ghost" onclick="pdmResolveSyncConflict(\'cloud\')">Usar o da nuvem</button>' +
+          '<button class="pdm-btn-ghost" onclick="pdmResolveSyncConflict(\'cloud\')">Só o da nuvem</button>' +
         '</div>' +
       '</div>' +
       '<p class="pdm-backup-detail">Na dúvida, baixe um backup deste aparelho antes de escolher (Configurações → Seus dados).</p>';
@@ -227,7 +221,7 @@
         pdmOpenSyncConflictModal();
         return;
       }
-      if (action === 'pull' && res.sync.restored) {
+      if (res.sync && res.sync.changed) {
         pdmCloseModal('pdmRecoveryModal');
         pdmToast('Dados restaurados. Recarregando...');
         // Os módulos já rodaram init() com o estado vazio em memória —
@@ -269,16 +263,44 @@
 
   function pdmResolveSyncConflict(choice) {
     if (!window.PdmSync) return;
+    pdmToast('Guardando os dois lados antes...');
     PdmSync.resolveConflict(choice).then((res) => {
+      if (!res.ok) { pdmToast('Sem conexão pra resolver agora. Nada mudou.'); return; }
       pdmCloseModal('pdmSyncConflictModal');
-      if (!res.ok) { pdmToast('Não deu pra resolver agora.'); return; }
-      if (choice === 'cloud') {
-        pdmToast('Usando os dados da nuvem. Recarregando...');
-        setTimeout(() => window.location.reload(), 900);
-      } else {
-        pdmToast('Este aparelho virou a referência. Nuvem atualizada.');
-        if (window.pdmRenderSyncStatus) window.pdmRenderSyncStatus();
-      }
+      if (!res.changed) { pdmToast('Pronto. Enviando este aparelho pra nuvem.'); return; }
+      pdmToast('Pronto. Recarregando...');
+      setTimeout(() => window.location.reload(), 900);
+    });
+  }
+
+  // ---------------------------------------------------------------
+  // VOLTAR NO TEMPO: pontos de restauração na nuvem
+  // ---------------------------------------------------------------
+  let points = [];
+  function pdmOpenPoints() {
+    const body = document.getElementById('pdmPointsBody');
+    body.innerHTML = '<p class="pdm-field-hint">Buscando na nuvem...</p>';
+    pdmOpenModal('pdmPointsModal');
+    PdmSync.listPoints().then((list) => {
+      points = list;
+      body.innerHTML = list.length ? list.map((p, i) => {
+        const d = new Date(p.at);
+        const when = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' }) + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return '<div class="pdm-stats-list-row"><div class="pdm-stats-list-row-head"><span>' + escapeHtml(when) + '</span>' +
+          '<button class="pdm-head-btn" onclick="pdmRestorePoint(' + i + ')">Voltar</button></div>' +
+          '<div class="pdm-stats-list-row-meta">' + escapeHtml((p.describe || []).join(' · ')) + (p.reason && p.reason !== 'automático' ? '<br>' + escapeHtml(p.reason) : '') + '</div></div>';
+      }).join('') : '<p class="pdm-field-hint">Ainda não há pontos. O primeiro é criado assim que seus dados chegam na nuvem.</p>';
+    }).catch(() => { body.innerHTML = '<p class="pdm-field-hint">Não deu pra buscar agora. Confira a internet e tente de novo.</p>'; });
+  }
+  function pdmRestorePoint(i) {
+    const p = points[i];
+    if (!p) return;
+    pdmConfirmGeneric('Voltar pra este ponto?', 'O app volta a ter: ' + (p.describe || []).join(' · ') + '.\n\nO estado de agora vira um ponto também, então dá pra desfazer.', async () => {
+      pdmToast('Restaurando...');
+      try {
+        const data = await PdmSync.readPoint(p);
+        await applyImport(PdmBackup.wrapData(data, p.at));
+      } catch (e) { pdmToast('Não deu pra restaurar agora. Nada mudou.'); }
     });
   }
 
@@ -358,6 +380,7 @@
     pdmRenderBackupStatus, pdmExportBackup, pdmOpenImportBackup, pdmHandleBackupFile,
     pdmOpenSyncConflictModal, pdmResolveSyncConflict, pdmPostponeSyncConflict,
     pdmOpenRecoveryScreen, pdmRecoverFromCloud, pdmSkipRecovery,
+    pdmOpenPoints, pdmRestorePoint,
     pdmOpenFreshStart, pdmFreshStartCheck, pdmFreshStartConfirm,
   });
 })();

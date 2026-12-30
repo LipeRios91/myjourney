@@ -557,7 +557,12 @@
     ensureMissionsForDate(todayISO());
   }
 
+  // As estatísticas são derivadas das missões; depois de juntar dois
+  // aparelhos elas precisam ser refeitas a partir da lista junta.
+  function recomputeAllStats() { HABITS.forEach((h) => recomputeAndPersistHabitStats(h.id)); }
+
   window.PdmHM = {
+    recomputeAllStats,
     resetAll,
     init,
     habitOccursOnDate,

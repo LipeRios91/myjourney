@@ -121,6 +121,8 @@ Tudo roda 100% client-side:
   na Agenda, mesma convenção `window.pdmXxx`.
 - `js/reminders.js` — lembretes best-effort via Notification API, expõe
   `window.PdmReminders`. Só dispara com o app aberto (ver limitação abaixo).
+- `js/merge.js` — junta duas versões do mesmo dado sem perder nenhuma
+  (`window.PdmMerge`, funções puras), usado por `sync.js` e `window.storage`.
 - `js/sync.js` — sincronização em nuvem OPCIONAL via Firebase (ver seção
   "Sincronização em nuvem" abaixo), expõe `window.PdmSync`. `js/sync-ui.js`
   — painel/modal na view `config`, mesma convenção `window.pdmXxx`.
@@ -141,7 +143,8 @@ Tudo roda 100% client-side:
 - `manifest.json` + `sw.js` — PWA instalável (cache-first do app shell).
   Qualquer novo arquivo estático (JS, imagem, ícone) precisa entrar em
   `APP_SHELL` no `sw.js` e ter o `CACHE_NAME` incrementado na versão pra
-  invalidar cache antigo, senão o usuário fica preso numa versão velha.
+  invalidar cache antigo, senão o usuário fica preso numa versão velha. Quando
+  a versão nova assume, o app recarrega sozinho (`controllerchange`).
 - `icons/` — ícones do PWA (gerados a partir do brasão dourado do app).
 - `.github/workflows/pages.yml` — todo push neste branch publica
   automaticamente em https://liperios91.github.io/myjourney/ via GitHub Pages.
@@ -593,7 +596,7 @@ de backup manual exportar/importar.
     progresso**: se pesassem, colar uma chave num aparelho recém-aberto o
     faria parecer "cheio" e o app abriria um conflito — ou uma
     sobrescrita — por causa de uma credencial. `weightOf()` em `js/sync.js`
-    força esse zero mesmo no fallback sem `PdmBackup`, e elas **não entram
+    força esse zero, e elas **não entram
     em `DATA_KEYS`** (o backup em arquivo é mais fácil de compartilhar sem
     querer, e a ausência delas lá não perde progresso nenhum).
   - Por isso `PdmDietAI.setApiKey`/`PdmGCal.setClientId` gravam por
@@ -604,30 +607,17 @@ de backup manual exportar/importar.
     pra ALCANÇAR a nuvem — guardá-la lá seria circular; hoje tem a embutida
     de `js/sync-defaults.js` como caminho de volta), `mestre-theme` e
     `mestre-last-export` (preferência genuína de cada aparelho).
-- **Modelo no Firestore**: um documento por chave, em
-  `users/{uid}/data/{key}`, com `{ value: <a mesma string que já ia pro
-  localStorage>, updatedAt: serverTimestamp() }` — passthrough direto, sem
-  reformatar nada, então nenhum outro módulo (`PdmHM`/`PdmGoals`/
-  `PdmGamification`/etc.) precisou mudar pra existir sincronização.
-- **Não é tempo real**: sem `onSnapshot`/listeners — só **push a cada
-  escrita local** (`window.storage.set()` chama `PdmSync.pushKey()` depois
-  de gravar no `localStorage`, melhor esforço, silencioso se falhar — mesma
-  filosofia do `js/reminders.js`) e **pull uma vez no boot**
-  (`PdmSync.init()`, chamado antes de `PdmGamification.init()`/
-  `PdmGoals.init()`/`PdmHM.init()` pra esses módulos já lerem dado fresco).
-  Editar em dois aparelhos abertos ao mesmo tempo não converge na hora, só
-  no próximo carregamento de cada um.
-- **Resolução de conflito — reescrita depois de uma perda de dados real.**
-  A v1 decidia push-vs-pull pela flag local `mestre-sync-first-done`, que
-  mora no mesmo `localStorage` que some quando o usuário limpa os dados do
-  navegador — e perder o dado local acabava promovendo o aparelho a fonte da
-  verdade, destruindo a nuvem. **Hoje a decisão compara o dado em si**
-  (`PdmBackup.dataWeight`), nunca deixa vazio sobrescrever cheio, e pergunta
-  ao usuário quando há dado real dos dois lados. A flag virou só uma dica
-  (distingue "aparelho estabelecido" de "aparelho novo"), não a decisão.
-  Ver a seção **"Proteção de dados"** acima — é lá que mora a explicação
-  completa, o guard de escrita e o backup em arquivo. **Não volte a decidir
-  sincronização por flag.**
+- **Modelo no Firestore**: `users/{uid}/data/{chave}` com
+  `{ rev, value, updatedAt }`. `rev` é um id novo a cada gravação. Passando de
+  300 mil caracteres (o limite do Firestore é 1 MiB por documento) vira
+  `{ rev, chunks: n }` com os pedaços em `data/{chave}~{i}`, tudo na mesma
+  transação. Documento sem `rev` é de versão antiga do app e continua lido.
+  Nenhum outro módulo sabe disso: eles só usam `window.storage`.
+- **Como sobe, como desce, como junta**: ver "Proteção de dados" abaixo. Não é
+  tempo real (sem `onSnapshot`): sobe a cada mudança, desce no boot e ao voltar
+  pro app depois de 5 min fora. Se a nuvem mudou com o app aberto, ele
+  **recarrega** (`requestReload`, que espera modal/campo em uso) em vez de
+  trocar o dado por baixo dos módulos, que têm cópia em memória.
 - `sw.js` tem a mesma guarda de mesma origem do Google Agenda — pedidos pro
   Firebase (terceiro) sempre vão direto pra rede, nunca passam pelo
   cache-first do app shell.
@@ -669,35 +659,57 @@ nuvem. Por isso:
   **conflito → recuperação → onboarding**, e essa ordem importa: inverter
   faz o usuário recém-limpo criar dado novo em vez de recuperar o antigo.
 
-Três defesas, em camadas:
+**Terceira rodada (dezembro/2026)**: antes de o usuário passar a usar "a
+sério", uma releitura provou em teste mais quatro perdas silenciosas: o que era
+feito sem internet sumia ao reabrir online (a nuvem antiga sobrescrevia); um PC
+aberto apagava o que o celular lançou; passar de 1 MiB parava de salvar sem
+avisar; e sem internet o app nem abria. A tela dizia "salvando automaticamente"
+durante tudo isso. Daí a **regra de ouro: o que a pessoa registrou neste
+aparelho nunca é descartado em silêncio, e a tela só diz "salvo" quando o
+servidor confirmou.**
 
-- **1. Decisão por DADO, não por flag** (`decideAndApply()` em `js/sync.js`).
-  A flag mora no mesmo storage que some, então não pode decidir nada
-  sozinha. Agora compara o peso real dos dois lados
-  (`PdmBackup.dataWeight`): local vazio + nuvem cheia → **pull** (restaura o
-  aparelho); local cheio + nuvem vazia → **push** (restaura a nuvem); nuvem
-  com menos da metade do local, ou aparelho que nunca sincronizou com dado
-  dos dois lados → **conflito**, e aí **o app pergunta em vez de adivinhar**
-  (`#pdmSyncConflictModal`). Enquanto o conflito está pendente, `ready` fica
-  `false` de propósito — sem isso, qualquer escrita local durante a
-  indecisão já sobrescreveria o lado que o usuário talvez quisesse manter.
-- **2. Guard na escrita** (`pushKey`): se a escrita zeraria na nuvem algo que
-  tem conteúdo, ela é **bloqueada** (e avisada por toast), não silenciada. Se
-  apenas encolhe, a versão anterior da nuvem é copiada pra
-  `users/{uid}/history/` antes de sobrescrever. Exclusão legítima do usuário
-  passa por `allowDestructive()` — janela curta aberta só por "Zerar todo o
-  progresso" e por restaurar backup, e **fechada com `endDestructive()`
-  assim que a ação termina** (deixar aberta "por garantia" anula o guard
-  inteiro; isso foi pego no teste).
-- **3. Backup em arquivo** — a única cópia que sobrevive a tudo (limpar
-  navegador, trocar de aparelho, nuvem corrompida), porque sai do navegador.
-  `exportToFile()` baixa um `.json`; `validateBackup()` recusa arquivo de
-  outro app/corrompido antes de encostar no estado; `applyBackup()` escreve
-  **direto no `localStorage`** (não via `window.storage`) pra não disparar um
-  push por chave no meio da restauração — quem reenvia pra nuvem depois é a
-  UI, de uma vez e explicitamente. Depois de restaurar o app **recarrega**:
-  todos os módulos já rodaram `init()` com o estado antigo em memória, então
-  reiniciar é a única forma honesta de aplicar o novo.
+Como funciona (`js/sync.js` + `js/merge.js`):
+
+- **`mestre-sync-state`** (só do aparelho) guarda por chave a **base**: a `rev`
+  da nuvem vista por último e o hash dela. "Falta subir?" é sempre recalculado
+  comparando o dado atual com a base. Não existe marca de "pendente" separada
+  que possa sair de sincronia.
+- **Subir é transação**: só grava se a nuvem ainda está na `rev` conhecida. Se
+  outro aparelho gravou antes, não sobrescreve: recarrega e junta. O id do
+  envio é anotado ANTES (`ps`), pra uma confirmação perdida ser reconhecida
+  como nossa e não somar XP duas vezes.
+- **Junção de três pontas** (`PdmMerge.merge`, funções puras): compara os dois
+  lados com a base, item por item. Só um mexeu, vale ele; sumiu de um e o outro
+  não mexeu, é exclusão; os dois mexeram, regra por tipo (missão concluída vence
+  perdida; objetivo une o histórico; XP, contadores e sequência **somam o que
+  cada lado ganhou desde a base**). Sem base, é união pura. Acontece só no boot,
+  antes de qualquer módulo ler os dados (`reconcile`, síncrona de propósito).
+- **Erro de leitura nunca é "nuvem vazia"** (`readCloud` é tudo ou erro). Sem
+  resposta em 8s o app abre com o que há no aparelho e tenta depois.
+- **Quem decide na dúvida é a pessoa**: aparelho novo com dado dos dois lados,
+  ou resultado que encolheria o aparelho pela metade, abre `#pdmSyncConflictModal`
+  (Juntar os dois / só este / só a nuvem). Uma chave que esvaziou sozinha não
+  sobe e vira pergunta na Home (`resolveBlocked`). Exclusão pedida passa por
+  `allowDestructive()`, fechada com `endDestructive()` logo em seguida.
+- **Pontos de restauração** ("Voltar no tempo", `users/{uid}/points` +
+  `point_parts`): um por dia de uso, e mais um antes de qualquer exclusão
+  subir, de restaurar, de resolver conflito e de "Começar do zero". Ficam os 10
+  últimos e um por dia dos últimos 30. É o que protege de apagar sem querer e
+  de defeito do próprio app, que a sincronização espalharia fielmente. Sem
+  fotos (grandes e raras de mudar), e a tela diz isso.
+- **Aviso na Home** (`#pdmCloudAlert`): só quando há algo a fazer (nunca entrou,
+  sessão expirou, falta escolher, mais de 24h sem subir). Estar sem internet
+  não é motivo de aviso.
+- **App e aba abertos juntos** dividem o `localStorage`: `window.storage.set`
+  junta se o outro gravou depois da nossa última leitura.
+- **Backup em arquivo** segue existindo como rede extra (`exportToFile`,
+  `validateBackup`, `applyBackup`, que é tudo-ou-nada). Restaurar recarrega.
+
+**Mexeu em `sync.js`, `merge.js`, `backup.js` ou no boot? Rode a bateria:**
+`node .claude/tools/sync/bateria.js` (servidor local na 8765; aceita números
+de cenário, ex. `1,7,17`). Ela usa um Firestore falso com latência, queda de
+rede, limite de 1 MiB e concorrência. O login e o servidor reais do Firebase
+não são alcançáveis do sandbox: isso só se confirma no aparelho do usuário.
 
 **"Começar do zero" (apagar tudo e recomeçar)** — `#pdmFreshStartModal`,
 `pdmOpenFreshStart`/`pdmFreshStartConfirm` em `js/backup-ui.js`,
@@ -729,7 +741,9 @@ cópia na nuvem — e nuvem/backup são o domínio desse painel.
   reconfigurar as integrações não tem nada a ver com o que foi pedido.
 - Depois de apagar o app **recarrega** (mesma razão de restaurar backup) e,
   sem `mestre-onboarding`, o Onboarding Inicial assume e guia o recomeço.
-- O histórico de versões na nuvem (`users/{uid}/history/`) **não** é
+- Um ponto de restauração é criado antes, e a marca `data/__wipe` avisa os
+  outros aparelhos que o sumiço foi de propósito (senão eles devolveriam
+  tudo). O histórico antigo (`users/{uid}/history/`) **não** é
   apagado: é cópia interna de segurança, não estado visível, e é o único
   caminho que sobra se a pessoa se arrepender e não tiver baixado o backup.
 - Fricção proporcional: o modal lista o que vai embora com **contagens
@@ -746,16 +760,13 @@ Regras que qualquer feature de persistência nova precisa respeitar:
   pareceria cheio e sobrescreveria a nuvem de novo. Ao adicionar uma chave
   nova em `SYNCED_KEYS`, **adicione também o caso dela em `dataWeight()`** e
   em `DATA_KEYS` de `backup.js`; sem isso ela não entra no backup e não conta
-  na decisão de sincronização.
+  na decisão de sincronização. Se for lista ou mapa, declare também em
+  `LIST_ID`/`MAPS` de `js/merge.js`; sem isso, dois aparelhos não se juntam.
 - `navigator.storage.persist()` é pedido no boot (`requestPersistentStorage`)
   pra o navegador não descartar os dados sozinho (pressão de armazenamento,
   inatividade — a regra dos ~7 dias do iOS). Não protege contra o usuário
   limpar os dados do site de propósito: pra isso só o backup em arquivo
   resolve, e o painel diz isso na cara em vez de dar falsa segurança.
-- Fotos (`mestre-profile-photo`, `mestre-monthly-photos`) ficam **fora do
-  histórico de versões** da nuvem (`NO_HISTORY_KEYS`): são base64 e chegam
-  perto do limite de 1 MiB por documento do Firestore. Sincronizam normal, só
-  não ganham cópia anterior.
 - O texto do painel e do modal de conflito é deliberadamente honesto sobre o
   risco ("limpar o histórico apaga tudo", "armazenamento não é permanente").
   Não suavize isso: foi justamente a falsa sensação de segurança — "tenho

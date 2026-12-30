@@ -138,19 +138,20 @@
 
   // Quebra o peso por chave — usado na tela de conflito, pra o usuário ver
   // concretamente o que tem de cada lado em vez de um número abstrato.
+  const LABELS = {
+    'mestre-habits': ['hábito', 'hábitos'],
+    'mestre-missions': ['missão', 'missões'],
+    'mestre-goals': ['objetivo', 'objetivos'],
+    'mestre-gamification': ['evento de XP', 'eventos de XP'],
+    'mestre-diet-entries': ['registro de dieta', 'registros de dieta'],
+    'mestre-monthly-photos': ['mês com foto/peso', 'meses com foto/peso'],
+  };
+  function countLabel(key, n) { return n + ' ' + (LABELS[key] || ['item', 'itens'])[n === 1 ? 0 : 1]; }
   function describeMap(map) {
     const parts = [];
-    const labels = {
-      'mestre-habits': 'hábitos',
-      'mestre-missions': 'missões',
-      'mestre-goals': 'objetivos',
-      'mestre-gamification': 'eventos de XP',
-      'mestre-diet-entries': 'registros de dieta',
-      'mestre-monthly-photos': 'meses com foto/peso',
-    };
-    Object.keys(labels).forEach((key) => {
+    Object.keys(LABELS).forEach((key) => {
       const w = dataWeight(key, map ? map[key] : null);
-      if (w > 0) parts.push(w + ' ' + labels[key]);
+      if (w > 0) parts.push(countLabel(key, w));
     });
     return parts;
   }
@@ -178,6 +179,12 @@
       weight: weightOfLocal(),
       data,
     };
+  }
+
+  // Embrulha dados soltos (ponto de restauração da nuvem) no mesmo formato
+  // do arquivo, pra passarem pela mesma validação e aplicação.
+  function wrapData(data, at) {
+    return { format: FORMAT, version: FORMAT_VERSION, exportedAt: at, weight: weightOfMap(data), data };
   }
 
   function exportToFile() {
@@ -289,11 +296,17 @@
   function applyBackup(obj) {
     const check = validateBackup(obj);
     if (!check.ok) return check;
-    DATA_KEYS.forEach((key) => {
-      if (Object.prototype.hasOwnProperty.call(obj.data, key)) {
-        localStorage.setItem(key, obj.data[key]);
-      }
-    });
+    // Tudo ou nada: sem espaço no meio, volta como estava em vez de deixar
+    // metade do backup misturada com metade do estado atual.
+    const keys = DATA_KEYS.filter((k) => Object.prototype.hasOwnProperty.call(obj.data, k));
+    const before = keys.map((k) => localStorage.getItem(k));
+    try {
+      keys.forEach((k) => localStorage.setItem(k, obj.data[k]));
+    } catch (e) {
+      keys.forEach((k) => localStorage.removeItem(k));
+      keys.forEach((k, i) => { if (before[i] !== null) localStorage.setItem(k, before[i]); });
+      return { ok: false, error: 'Sem espaço no aparelho pra restaurar. Nada mudou.' };
+    }
     return { ok: true, weight: check.weight, applied: Object.keys(obj.data).length };
   }
 
@@ -333,8 +346,8 @@
 
   window.PdmBackup = {
     DATA_KEYS,
-    dataWeight, weightOfMap, weightOfLocal, describeMap, describeLocal,
-    buildBackupObject, exportToFile, getLastExportAt, daysSinceLastExport,
+    dataWeight, weightOfMap, weightOfLocal, describeMap, countLabel, describeLocal,
+    buildBackupObject, wrapData, exportToFile, getLastExportAt, daysSinceLastExport,
     validateBackup, readBackupFile, applyBackup,
     wipeLocal, markFreshStart, consumeFreshStart,
     requestPersistentStorage, getStorageStatus,

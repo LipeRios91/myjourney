@@ -598,6 +598,8 @@ html, body {
 .pdm-home-snapshot .pdm-stat-tile-text span { font-size:11.5px; letter-spacing:0; }
 
 /* ---------- PROTEÇÃO DE DADOS (painel "Seus dados" + conflito) ---------- */
+.pdm-cloud-alert p { font-size:14px; line-height:1.5; margin:0; }
+.pdm-cloud-alert .pdm-modal-row { margin-top:16px; justify-content:flex-start; }
 .pdm-backup-detail { font-size:12px; color:var(--dim); font-family:'Space Mono',monospace; line-height:1.5; width:100%; margin-top:4px; }
 .pdm-conflict-grid { display:grid; grid-template-columns:1fr; gap:10px; margin:14px 0; }
 .pdm-conflict-side {
@@ -1098,24 +1100,45 @@ html, body {
 <script>
 // Shim de armazenamento local: salva o progresso no navegador (localStorage),
 // no mesmo formato { value } que o restante do app já espera.
+const storageSeen = {}; // última versão que ESTA aba leu ou gravou
 window.storage = {
   get: function(key) {
     const v = localStorage.getItem(key);
+    storageSeen[key] = v;
     return Promise.resolve(v !== null ? { value: v } : null);
   },
   set: function(key, value) {
-    localStorage.setItem(key, value);
-    // Melhor esforço: se a sincronização em nuvem estiver configurada e
-    // conectada, envia essa chave pra nuvem também. Vira no-op silencioso
-    // se PdmSync ainda não carregou ou não está conectado (ver js/sync.js).
-    if (window.PdmSync) window.PdmSync.pushKey(key, value);
+    // App instalado e aba do navegador dividem o armazenamento, mas cada um
+    // tem os dados em memória. Se o outro gravou depois da nossa última
+    // leitura, juntar os dois evita apagar o que ele fez.
+    const current = localStorage.getItem(key);
+    if (key in storageSeen && current !== null && current !== storageSeen[key] && window.PdmMerge && window.PdmSync) {
+      value = PdmMerge.merge(key, null, value, current);
+      PdmSync.requestReload();
+    }
+    localStorage.setItem(key, value); // sem espaço, lança: quem chamou avisa na tela
+    storageSeen[key] = value;
+    // A nuvem vem depois, em segundo plano. Falhar aqui não perde nada: o
+    // que falta subir é recalculado a cada envio (ver js/sync.js).
+    if (window.PdmSync) window.PdmSync.pushKey(key);
     return Promise.resolve();
   }
 };
 
 if ('serviceWorker' in navigator) {
+  const hadVersion = !!navigator.serviceWorker.controller; // falso na primeira visita
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      // App instalado pode passar dias em segundo plano sem nunca recarregar.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  });
+  // Versão nova assumiu: recarrega assim que a pessoa não estiver no meio de
+  // algo, pra ninguém seguir usando uma versão com defeito já corrigido.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadVersion && window.PdmSync) PdmSync.requestReload('Versão nova do app. Atualizando...');
   });
 }
 </script>
@@ -1205,6 +1228,7 @@ if ('serviceWorker' in navigator) {
 
       <!-- ===== HOME ===== -->
       <div class="pdm-view" data-view="home">
+        <div id="pdmCloudAlert"></div>
         <div id="pdmHomeEmptyState" style="display:none;"></div>
         <div id="pdmHomeContent">
 
@@ -1745,7 +1769,7 @@ service cloud.firestore {
       <h3>Começar do zero</h3>
       <p>Isso apaga tudo e recomeça a Jornada — inclusive a cópia na nuvem, pra não voltar no próximo acesso.</p>
       <div class="pdm-conflict-hint" style="margin-bottom:14px;">
-        <b>Não dá pra desfazer.</b> Se tem alguma chance de você querer isso de volta, baixe o backup primeiro — é um arquivo que fica com você, fora do app.
+        Se tem alguma chance de você querer isso de volta, <b>baixe o backup primeiro</b>. Conectado à nuvem, também fica um ponto em "Voltar no tempo", mas sem as fotos.
       </div>
       <div class="pdm-backup-detail" id="pdmFreshStartList" style="margin-bottom:14px;"></div>
       <button class="pdm-head-btn" onclick="pdmExportBackup()">
@@ -1759,6 +1783,18 @@ service cloud.firestore {
       <div class="pdm-modal-row" style="margin-top:4px;">
         <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmFreshStartModal')">Cancelar</button>
         <button class="pdm-btn pdm-btn-danger" id="pdmFreshStartBtn" disabled onclick="pdmFreshStartConfirm()">Apagar tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pontos de restauração (js/backup-ui.js) -->
+  <div class="pdm-modal-bg" id="pdmPointsModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3>Voltar no tempo</h3>
+      <p>O app guarda na nuvem uma cópia por dia de uso. Escolher um dia devolve hábitos, missões, objetivos, XP e dieta daquele momento. Fotos não mudam, e o estado de agora também vira um ponto.</p>
+      <div class="pdm-modal-scroll" id="pdmPointsBody"></div>
+      <div class="pdm-modal-row" style="margin-top:14px;">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmPointsModal')">Fechar</button>
       </div>
     </div>
   </div>
@@ -1828,6 +1864,7 @@ service cloud.firestore {
 <script src="./js/reminders.js"></script>
 <script src="./js/backup.js"></script>
 <script src="./js/sync-defaults.js"></script>
+<script src="./js/merge.js"></script>
 <script src="./js/sync.js"></script>
 <script src="./js/sync-ui.js"></script>
 <script src="./js/backup-ui.js"></script>
@@ -2119,6 +2156,7 @@ function renderAll() {
   if (window.pdmRenderHabitsList) window.pdmRenderHabitsList();
   if (window.pdmRenderGoalsList) window.pdmRenderGoalsList();
   if (window.pdmRenderHome) window.pdmRenderHome();
+  if (window.pdmRenderCloudAlert) window.pdmRenderCloudAlert();
   renderPass();
   if (window.pdmRenderPerfil) window.pdmRenderPerfil();
   if (window.pdmRenderSkills) window.pdmRenderSkills();
@@ -2316,6 +2354,7 @@ window.pdmToast = pdmToast;
   await window.PdmGoals.init();
   await window.PdmHM.init();
   if (window.PdmDiet) await window.PdmDiet.init();
+  if (syncResult && syncResult.sync && syncResult.sync.merged) window.PdmHM.recomputeAllStats();
   const missed = window.PdmHM.processMissedMissions();
   document.getElementById('pdmLoading').style.display = 'none';
   document.getElementById('pdmApp').style.display = 'block';
@@ -2352,7 +2391,8 @@ window.pdmToast = pdmToast;
   }
   if (syncResult && syncResult.sync) {
     if (syncResult.sync.restored) pdmToast('Dados restaurados da nuvem.');
-    else if (syncResult.sync.restoredCloud) pdmToast('Nuvem estava vazia — reenviei seus dados.');
+    else if (syncResult.sync.restoredCloud) pdmToast('Nuvem estava vazia: enviando seus dados.');
+    else if (syncResult.sync.merged) pdmToast('Juntei o que você fez neste aparelho com o do outro.');
   }
 })();
 
