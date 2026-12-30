@@ -29,7 +29,7 @@
     const entries = PdmDiet.listEntriesForDate(dietDate);
     const listEl = document.getElementById('pdmDietMealList');
     if (!entries.length) {
-      listEl.innerHTML = '<div class="pdm-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
+      listEl.innerHTML = '<div class="pdm-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 2v20M4 2v5a3 3 0 006 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8.5V13h4"/></svg><div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
     } else {
       listEl.innerHTML = PdmDiet.listMealTypes().map((mt) => {
         const mtEntries = entries.filter((e) => e.mealType === mt.key);
@@ -174,7 +174,7 @@
     return '<button type="button" class="pdm-modal-back" onclick="pdmDietBackToPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button>' +
       field('Alimento', '<div class="pdm-diet-picked-name">' + escapeHtml(p.name) + (p.brand ? ' <span>' + escapeHtml(p.brand) + '</span>' : '') + '</div>') +
       field('Porção (gramas)', '<input class="pdm-input" type="number" min="1" id="pdmDietGramsInput" value="' + dietAdd.grams + '" oninput="pdmDietRecalcPortion()">') +
-      '<p style="font-size:11.5px;color:var(--dim);margin:10px 0 6px;">Estimativa — ajuste os valores se souber o número exato (ex: rótulo).</p>' +
+      '<p style="font-size:12px;color:var(--dim);margin:10px 0 6px;">Estimativa — ajuste os valores se souber o número exato (ex: rótulo).</p>' +
       '<div class="pdm-stat-grid" id="pdmDietPortionTotals">' + portionEditableFields(totals) + '</div>';
   }
   function pdmDietRecalcPortion() {
@@ -213,7 +213,7 @@
       html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não deu pra buscar agora. Tente de novo ou use o modo Manual.</p>';
     } else if (dietAdd.results.length) {
       html += '<div class="pdm-diet-results">' + dietAdd.results.map((r, i) =>
-        '<div class="pdm-diet-result" onclick="pdmDietPickResult(' + i + ')">' +
+        '<div class="pdm-diet-result" role="button" tabindex="0" onclick="pdmDietPickResult(' + i + ')">' +
           '<div class="pdm-diet-result-name">' + escapeHtml(r.name) + (r.brand ? ' <span>' + escapeHtml(r.brand) + '</span>' : '') + '</div>' +
           '<div class="pdm-diet-result-meta">' + Math.round(r.kcal100) + ' kcal/100g · P ' + r.protein100 + 'g · C ' + r.carbs100 + 'g · G ' + r.fat100 + 'g</div>' +
         '</div>'
@@ -235,7 +235,7 @@
       html += '<p style="font-size:12.5px;color:var(--dim);margin-bottom:8px;">' +
         (dietAdd.results.length ? 'Não achou o que queria?' : 'Não achou nada? Peça uma estimativa pra IA.') + '</p>';
       if (dietAdd.aiTextError) html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não consegui estimar esse alimento. Tente outro nome ou use o modo Manual.</p>' +
-        (dietAdd.aiTextErrorDetail ? '<p style="font-size:11px;color:var(--dim);font-family:\'Space Mono\',monospace;word-break:break-all;">' + escapeHtml(dietAdd.aiTextErrorDetail) + '</p>' : '');
+        (dietAdd.aiTextErrorDetail ? '<p style="font-size:12px;color:var(--dim);font-family:\'Space Mono\',monospace;word-break:break-all;">' + escapeHtml(dietAdd.aiTextErrorDetail) + '</p>' : '');
       html += '<button type="button" class="pdm-btn-ghost" onclick="pdmDietAskAI()">Perguntar à IA</button>';
       if (window.PdmDietAI && PdmDietAI.isConfigured()) {
         html += '<button type="button" class="pdm-btn-ghost" style="margin-left:8px;" onclick="pdmOpenGeminiConfigModal()">Trocar chave da IA</button>';
@@ -296,7 +296,7 @@
     if (dietAdd.cameraPreview) html += '<img src="' + dietAdd.cameraPreview + '" style="width:100%;max-height:220px;object-fit:cover;margin-bottom:12px;background:var(--void);">';
     if (dietAdd.cameraLoading) html += '<p style="font-size:12.5px;color:var(--dim);">Analisando a foto...</p>';
     else if (dietAdd.cameraError) html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não consegui analisar essa foto. Tente outra ou use o modo Manual.</p>' +
-      (dietAdd.cameraErrorDetail ? '<p style="font-size:11px;color:var(--dim);font-family:\'Space Mono\',monospace;word-break:break-all;">' + escapeHtml(dietAdd.cameraErrorDetail) + '</p>' : '');
+      (dietAdd.cameraErrorDetail ? '<p style="font-size:12px;color:var(--dim);font-family:\'Space Mono\',monospace;word-break:break-all;">' + escapeHtml(dietAdd.cameraErrorDetail) + '</p>' : '');
     html += '<button type="button" class="pdm-btn-ghost" onclick="document.getElementById(\'pdmDietCameraInput\').click()">' + (dietAdd.cameraPreview ? 'Tirar outra foto' : 'Tirar foto') + '</button>' +
       '<button type="button" class="pdm-btn-ghost" style="margin-left:8px;" onclick="pdmOpenGeminiConfigModal()">Trocar chave da IA</button>';
     return html;

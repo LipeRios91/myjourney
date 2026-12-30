@@ -106,7 +106,6 @@
         '</div>'
       : '';
     return '<div class="pdm-panel">' +
-        '<div class="pdm-eyebrow">Estatísticas</div>' +
         field('Período', '<select class="pdm-select" onchange="pdmStatsSetPeriod(this.value)">' +
           ['today', '7d', '30d', '90d', 'year', 'custom'].map((k) =>
             '<option value="' + k + '"' + (k === statsState.periodKey ? ' selected' : '') + '>' + PdmStats.getPeriodRange(k).label + '</option>'
@@ -304,7 +303,7 @@
   // HABILIDADES
   // ---------------------------------------------------------------
   function skillCardHtml(s) {
-    return '<div class="pdm-stats-list-row pdm-stats-skill-row" onclick="pdmStatsOpenSkillDetail(\'' + s.key + '\')">' +
+    return '<div class="pdm-stats-list-row pdm-stats-skill-row" role="button" tabindex="0" onclick="pdmStatsOpenSkillDetail(\'' + s.key + '\')">' +
         '<div class="pdm-stats-list-row-head"><span>' + escapeHtml(s.name) + ' <span class="pdm-stats-dim">nível ' + s.level + '</span></span><b>' + (s.evolutionPct != null ? (s.evolutionPct > 0 ? '+' : '') + s.evolutionPct + '%' : '—') + '</b></div>' +
         progressBarHtml(s.progressPct) +
         '<div class="pdm-stats-list-row-meta">' + s.xp + ' XP total · ' + s.missionsCompletedInRange + ' missão(ões) no período</div>' +

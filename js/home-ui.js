@@ -65,7 +65,7 @@
     const wrap = document.getElementById('pdmHomeMissions');
     if (!wrap) return;
     if (!missions.length) {
-      wrap.innerHTML = '<div class="pdm-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><div>Nenhuma missão pra hoje. Toque em "Missão" nas ações rápidas pra criar uma.</div></div>';
+      wrap.innerHTML = '<div class="pdm-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><div>Nenhuma missão pra hoje. Toque no + pra criar uma.</div></div>';
       return;
     }
     const nextId = nextMissionId(missions);
@@ -99,7 +99,7 @@
       const todayMission = history.find((m) => m.scheduledDate === today);
       const statusText = todayMission ? (labels[todayMission.status] || todayMission.status) : 'Missão ainda não gerada';
       return (
-        '<div class="pdm-habit" style="--habit-color:' + habitColorHex(h.color) + '; cursor:pointer;" onclick="pdmOpenHabitDetail(\'' + h.id + '\')">' +
+        '<div class="pdm-habit" style="--habit-color:' + habitColorHex(h.color) + '; cursor:pointer;" role="button" tabindex="0" onclick="pdmOpenHabitDetail(\'' + h.id + '\')">' +
           '<div class="pdm-habit-icon">' + habitIconSvg(h.icon) + '</div>' +
           '<div class="pdm-habit-body">' +
             '<div class="pdm-habit-name">' + escapeHtml(h.name) + '</div>' +

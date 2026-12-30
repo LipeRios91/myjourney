@@ -75,14 +75,14 @@
     if (m.durationMin) metaParts.push(m.durationMin + ' min');
     const meta = (metaParts.length ? '<span>' + escapeHtml(metaParts.join(' · ')) + '</span>' : '') + badges.join('');
     return (
-      '<div class="pdm-mission' + (opts.highlight ? ' pdm-mission-next' : '') + ' status-' + m.status + '" style="--habit-color:' + colorHex + '" onclick="pdmOpenMissionDetail(\'' + m.id + '\')">' +
+      '<div class="pdm-mission' + (opts.highlight ? ' pdm-mission-next' : '') + ' status-' + m.status + '" style="--habit-color:' + colorHex + '" role="button" tabindex="0" onclick="pdmOpenMissionDetail(\'' + m.id + '\')">' +
         '<div class="pdm-mission-icon">' + habitIconSvg(m.icon) + '</div>' +
         '<div class="pdm-mission-body">' +
           '<div class="pdm-mission-name">' + escapeHtml(m.name) + '</div>' +
           '<div class="pdm-mission-meta">' + meta + '</div>' +
         '</div>' +
         '<div class="pdm-mission-xp">+' + m.xp + ' XP</div>' +
-        '<div class="pdm-mission-check' + (isFuture ? ' is-future' : '') + '" onclick="event.stopPropagation(); pdmQuickToggleMission(\'' + m.id + '\')">✓</div>' +
+        '<button type="button" class="pdm-mission-check' + (isFuture ? ' is-future' : '') + '" aria-pressed="' + (m.status === 'concluida') + '" aria-label="' + escapeHtml((m.status === 'concluida' ? 'Reabrir ' : 'Concluir ') + m.name) + '" onclick="event.stopPropagation(); pdmQuickToggleMission(\'' + m.id + '\')">✓</button>' +
       '</div>'
     );
   }
@@ -178,7 +178,7 @@
   function habitRowHtml(h) {
     const s = h.stats || {};
     return (
-      '<div class="pdm-habit' + (h.archivedAt ? ' archived' : '') + '" style="--habit-color:' + habitColorHex(h.color) + '" onclick="pdmOpenHabitDetail(\'' + h.id + '\')">' +
+      '<div class="pdm-habit' + (h.archivedAt ? ' archived' : '') + '" style="--habit-color:' + habitColorHex(h.color) + '" role="button" tabindex="0" onclick="pdmOpenHabitDetail(\'' + h.id + '\')">' +
         '<div class="pdm-habit-icon">' + habitIconSvg(h.icon) + '</div>' +
         '<div class="pdm-habit-body">' +
           '<div class="pdm-habit-name">' + escapeHtml(h.name) + '</div>' +
@@ -283,11 +283,11 @@
     html += '</div>';
 
     html += field('Cor', '<div class="pdm-color-picker">' + HABIT_COLORS.map((c) =>
-      '<div class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" onclick="pdmHabitFormPick(\'color\',\'' + c.key + '\')"></div>'
+      '<button type="button" class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" aria-label="Cor ' + c.name + '" aria-pressed="' + (c.key === d.color) + '" onclick="pdmHabitFormPick(\'color\',\'' + c.key + '\')"></button>'
     ).join('') + '</div>');
 
     html += field('Ícone', '<div class="pdm-icon-picker">' + HABIT_ICON_KEYS.map((k) =>
-      '<div class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" onclick="pdmHabitFormPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</div>'
+      '<button type="button" class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" aria-label="Ícone ' + HABIT_ICON_NAMES[k] + '" aria-pressed="' + (k === d.icon) + '" onclick="pdmHabitFormPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</button>'
     ).join('') + '</div>');
 
     html += field('Frequência', buildSegmented([
@@ -473,7 +473,7 @@
     let html = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">';
     html += '<div class="pdm-habit-icon" style="color:' + habitColorHex(h.color) + ';">' + habitIconSvg(h.icon) + '</div>';
     html += '<div><div style="font-size:12px;color:var(--dim);">' + escapeHtml(catName) + '</div>';
-    html += '<div style="font-family:\'Space Mono\',monospace;font-size:11px;color:var(--gold-pale);">' + escapeHtml(describeFrequency(h)) + (h.schedule && h.schedule.startTime ? ' · ' + h.schedule.startTime : '') + '</div></div></div>';
+    html += '<div style="font-family:\'Space Mono\',monospace;font-size:12px;color:var(--gold-pale);">' + escapeHtml(describeFrequency(h)) + (h.schedule && h.schedule.startTime ? ' · ' + h.schedule.startTime : '') + '</div></div></div>';
     if (h.description) html += '<p style="font-size:13px;color:var(--dim);margin:8px 0;">' + escapeHtml(h.description) + '</p>';
     if (h.archivedAt) html += '<span class="pdm-mission-badge" style="display:inline-block;margin-bottom:8px;">Arquivado</span>';
     if (h.reminder && h.reminder.type !== 'none') html += '<span class="pdm-mission-badge" style="display:inline-block;margin-bottom:8px;margin-left:6px;">🔔 ' + REMINDER_LABELS[h.reminder.type] + '</span>';
@@ -608,7 +608,7 @@
     let html = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">';
     html += '<div class="pdm-habit-icon" style="color:' + habitColorHex(m.color) + ';">' + habitIconSvg(m.icon) + '</div>';
     html += '<div><div style="font-family:\'Oswald\',sans-serif;font-weight:600;font-size:15px;color:var(--fog);text-transform:uppercase;">' + escapeHtml(m.name) + '</div>';
-    html += '<div style="font-size:11px;color:var(--dim);margin-top:2px;">' + escapeHtml(metaParts.join(' · ')) + '</div></div></div>';
+    html += '<div style="font-size:12px;color:var(--dim);margin-top:2px;">' + escapeHtml(metaParts.join(' · ')) + '</div></div></div>';
 
     html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">';
     html += '<span class="pdm-mission-badge' + (m.status === 'perdida' ? ' status-perdida' : '') + '">' + MISSION_STATUS_LABELS[m.status] + (m.status === 'perdida' && m.xpPenaltyApplied ? ' · -' + m.xpPenaltyApplied + ' XP' : '') + '</span>';

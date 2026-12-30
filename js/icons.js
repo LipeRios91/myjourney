@@ -19,13 +19,19 @@ const HABIT_ICONS = {
 
 const HABIT_ICON_KEYS = Object.keys(HABIT_ICONS);
 
+// Nome falado pelo leitor de tela nos seletores de ícone.
+const HABIT_ICON_NAMES = {
+  dumbbell: 'haltere', book: 'livro', guitar: 'guitarra', globe: 'globo', droplet: 'gota', moon: 'lua', heart: 'coração',
+  target: 'alvo', pencil: 'lápis', coffee: 'café', run: 'corrida', sun: 'sol', flag: 'bandeira',
+};
+
 const HABIT_COLORS = [
-  { key: 'gold', hex: '#D4AF37' },
-  { key: 'blue', hex: '#5C7FE0' },
-  { key: 'rose', hex: '#8C4A56' },
-  { key: 'teal', hex: '#4FA890' },
-  { key: 'purple', hex: '#8B6FD4' },
-  { key: 'orange', hex: '#D98A4A' },
+  { key: 'gold', name: 'dourado', hex: '#D4AF37' },
+  { key: 'blue', name: 'azul', hex: '#5C7FE0' },
+  { key: 'rose', name: 'vinho', hex: '#8C4A56' },
+  { key: 'teal', name: 'verde-água', hex: '#4FA890' },
+  { key: 'purple', name: 'roxo', hex: '#8B6FD4' },
+  { key: 'orange', name: 'laranja', hex: '#D98A4A' },
 ];
 
 // A taxonomia de categoria/habilidade (antes fixa aqui como HM_CATEGORIES)

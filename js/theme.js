@@ -13,10 +13,6 @@
 // cor que funciona bem sobre navy escuro não necessariamente funciona bem
 // sobre um fundo claro (e vice-versa) — ver deriveShades() abaixo.
 //
-// Não muda o efeito decorativo de sombra dourado+azul dos títulos grandes
-// (é a assinatura visual do app, ver CLAUDE.md) — isso fica igual nos dois
-// modos.
-//
 // É preferência de dispositivo, não progresso: "Zerar todo o progresso"
 // não mexe nela (mesmo tratamento da foto de perfil).
 
@@ -31,6 +27,8 @@
 
   const PRESETS_DARK = [
     { key: 'purple', name: 'Roxo (marca)', hex: '#8B7BFF' },
+    { key: 'red', name: 'Vermelho', hex: '#E5121B' },
+    { key: 'yellow', name: 'Amarelo', hex: '#FFD900' },
     { key: 'gold', name: 'Dourado', hex: '#D4AF37' },
     { key: 'blue', name: 'Azul', hex: '#5C7FE0' },
     { key: 'rose', name: 'Rosa', hex: '#C9515F' },
@@ -63,11 +61,33 @@
   // relação se inverte — "pale" continua sendo o tom usado como texto de
   // destaque, só que agora precisa ser mais ESCURO que a base pra ler bem
   // sobre um fundo claro; "dim" (bordas/traços sutis) fica mais claro.
+  //
+  // "pale" é usada como TEXTO, e o usuário escolhe qualquer cor: a mistura
+  // avança até passar de 4,5:1 (WCAG AA) sobre o fundo dos painéis, senão um
+  // amarelo no modo claro ou um azul-marinho no escuro sumiriam.
   function deriveShades(hex, mode) {
-    if (mode === 'light') {
-      return { accent: hex, pale: mix(hex, '#000000', 0.35), dim: mix(hex, '#FFFFFF', 0.55) };
-    }
-    return { accent: hex, pale: mix(hex, '#FFFFFF', 0.55), dim: mix(hex, '#000000', 0.42) };
+    const light = mode === 'light';
+    const surface = light ? '#FBE8F1' : '#22222F';
+    const target = light ? '#000000' : '#FFFFFF';
+    let amount = light ? 0.35 : 0.55;
+    let pale = mix(hex, target, amount);
+    while (contrast(pale, surface) < 4.5 && amount < 1) { amount += 0.05; pale = mix(hex, target, amount); }
+    return {
+      accent: hex, pale,
+      dim: light ? mix(hex, '#FFFFFF', 0.55) : mix(hex, '#000000', 0.42),
+      onAccent: contrast(hex, INK) >= contrast(hex, '#FFFFFF') ? INK : '#FFFFFF',
+    };
+  }
+
+  const INK = '#07070B';
+  function luminance(hex) {
+    const c = hexToRgb(hex);
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function contrast(a, b) {
+    const x = luminance(a), y = luminance(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
 
   function readStore() {
@@ -92,6 +112,10 @@
     root.style.setProperty('--user-gold', shades.accent);
     root.style.setProperty('--user-gold-pale', shades.pale);
     root.style.setProperty('--user-gold-dim', shades.dim);
+    root.style.setProperty('--user-on-accent', shades.onAccent);
+    // A barra de status do Android continua a placa de cor do cabeçalho.
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', shades.accent);
     const pdmRoot = document.getElementById('pdmRoot');
     if (pdmRoot) {
       if (mode === 'light') pdmRoot.setAttribute('data-theme', 'light');
@@ -141,7 +165,7 @@
     const current = getAccent(mode);
     input.value = current;
     presetsEl.innerHTML = (mode === 'light' ? PRESETS_LIGHT : PRESETS_DARK).map((p) =>
-      '<div class="pdm-color-swatch' + (p.hex.toLowerCase() === current.toLowerCase() ? ' active' : '') + '" style="background:' + p.hex + ';" title="' + p.name + '" onclick="pdmApplyThemeAccent(\'' + p.hex + '\')"></div>'
+      '<button type="button" aria-label="' + p.name + '" class="pdm-color-swatch' + (p.hex.toLowerCase() === current.toLowerCase() ? ' active' : '') + '" style="background:' + p.hex + ';" title="' + p.name + '" onclick="pdmApplyThemeAccent(\'' + p.hex + '\')"></button>'
     ).join('');
     if (modeEscuroBtn) modeEscuroBtn.classList.toggle('active', mode === 'dark');
     if (modeClaroBtn) modeClaroBtn.classList.toggle('active', mode === 'light');

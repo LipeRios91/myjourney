@@ -66,6 +66,10 @@ Tudo roda 100% client-side:
   apagar nada de quem já tinha fotos salvas.
 - `js/utils.js` — datas/formatação/ids, funções globais (não são módulo ES,
   viram propriedades de `window` automaticamente). Carrega primeiro.
+- `js/nav-ui.js` — navegação (menu de comandos, barra inferior, título da
+  tela, botão Voltar do Android), ver "Navegação" abaixo. Só apresentação.
+- `fonts/` — Anton, Oswald, Inter e Space Mono servidas pelo próprio app
+  (licença OFL em `fonts/LICENSES.txt`), no `APP_SHELL` pra funcionar offline.
 - `js/icons.js` — `HABIT_ICONS`, `HABIT_COLORS` (paleta/ícones compartilhados
   por hábito, objetivo e habilidade). A taxonomia de categoria/habilidade em
   si (antes fixa aqui como `HM_CATEGORIES`) hoje é dinâmica — ver
@@ -188,9 +192,8 @@ real numa data, gerada de um hábito OU criada manualmente — só ela é conclu
   (`.pdm-week-day-dot`) se aquele dia já tem alguma missão gerada. Um botão
   "Hoje" (`#pdmAgendaTodayBtn`) aparece só quando o dia selecionado não é
   hoje. Reorganização pedida com uma referência visual externa (Behance) —
-  a estrutura foi adaptada, não o visual: continua cantos cortados
-  (`clip-path`), paleta e tipografia do app, nunca cantos arredondados/tema
-  claro-pastel como padrão da referência. `.pdm-agenda-nav`/`.pdm-agenda-date`
+  a estrutura foi adaptada, não o visual. As setas ficam na linha da data,
+  não ao lado dos dias, pra cada dia ter largura de toque. `.pdm-agenda-nav`/`.pdm-agenda-date`
   (seta única + data) continuam existindo, usados pela Dieta — não remover.
 
 ## Objetivos (camada estratégica)
@@ -974,13 +977,24 @@ Prefixo `pdm-` em todas as classes (evita colisão, já que é tudo um arquivo
 só). Antes de criar uma classe nova, veja se já existe um padrão equivalente.
 
 Paleta (custom properties em `.pdm-root`):
-- `--void` / `--void-2`: fundo (navy quase preto)
-- `--panel` / `--panel-2`: cards
+- `--void` / `--void-2`: fundo (quase preto) e linhas de lista
+- `--panel` / `--panel-2`: miolo dos painéis
 - `--gold` / `--gold-pale` / `--gold-dim`: cor de destaque/ação primária
-- `--blue-pop`: acento secundário
+- `--blade` / `--blade-ink` / `--blade-dim`: a **lâmina invertida**, par de
+  maior contraste do modo atual (branco/preto no escuro, ameixa/branco no
+  claro). Marca o item selecionado e as etiquetas de seção
 - `--rose` / `--rose-pale`: alerta/destrutivo
 - `--fog`: texto principal, `--dim`: texto secundário
-- `--line` / `--line-soft`: bordas
+- `--line` / `--line-soft`: bordas (contorno de campo e check usa `--dim`,
+  que passa de 3:1)
+
+**Direção visual: menus de Persona** (dezembro/2026, pedido explícito do
+usuário). Formas irregulares levemente tortas, uma cor dominante, item
+selecionado invertido e com caco de cor atrás, tipografia condensada enorme.
+É inspiração, não cópia: nenhum logotipo, arte, fonte ou texto dos jogos
+entra no repositório, que é público. O agente `.claude/agents/persona-ux.md`
+guarda os princípios e os pisos de usabilidade;
+`.claude/tools/auditoria-ui.js` mede toque, texto e contraste em todas as telas.
 
 **Modo (escuro/claro) e cor de destaque são personalizáveis** (`js/theme.js`,
 `window.PdmTheme`, painel "Aparência" na view `config`).
@@ -1000,21 +1014,14 @@ Paleta (custom properties em `.pdm-root`):
   redefine `--void`/`--void-2`/`--panel`/`--panel-2`/`--line`/`--line-soft`/
   `--fog`/`--dim`/`--rose`/`--rose-pale`/`--blue-pop` pra uma paleta pastel
   clara (fundo rosa/lavanda bem claro, cards brancos, texto ameixa escuro).
-  O `text-shadow` duplo dourado+azul (offset pra lados opostos) dos títulos
-  grandes é a assinatura visual do app no escuro, mas sobre fundo claro lê
-  como um efeito "tremido"/fantasma incômodo (baixo contraste entre sombra e
-  fundo realça o desalinhamento) — por isso `[data-theme="light"]` troca
-  esse conjunto de seletores (`.pdm-eyebrow`, `.pdm-level-name`,
-  `.pdm-home-greeting` etc.) por uma sombra única e suave, sem offset
-  lateral. Qualquer título novo em Anton/Oswald grande que reuse o padrão
-  de sombra dupla precisa entrar nessa lista de overrides pro claro.
-- **`--on-accent`**: token novo, sempre escuro nos dois modos, usado como cor
-  de texto/ícone em cima de preenchimentos sólidos de destaque (`.pdm-btn`,
-  `.pdm-fab`, badges cheios, nav ativa, etc.). Existe porque esses elementos
-  usavam `color: var(--void)` — funcionava no escuro (void = quase preto),
-  mas quebraria a legibilidade no claro (void vira um rosa bem claro). Ao
-  criar um componente novo com preenchimento sólido de `--gold`, o texto por
-  cima usa `--on-accent`, nunca `--void` direto.
+- **`--on-accent`**: texto/ícone em cima de preenchimento de `--gold`.
+  `js/theme.js` escolhe tinta ou branco pelo contraste com a cor que o
+  usuário escolheu (vermelho pede branco, amarelo pede preto). Nunca use
+  `--void` nem um hex ali. Pelo mesmo motivo `--gold-pale`, que é usada como
+  TEXTO, é ajustada até passar de 4,5:1 sobre o painel.
+- **Nunca escreva a cor de destaque em rgba fixo**: use
+  `color-mix(in srgb, var(--gold) N%, transparent)`. Havia brilhos dourados
+  fixos que ignoravam a cor escolhida.
 - É preferência de dispositivo, não progresso: `PdmTheme.setAccent`/
   `setMode`/`resetAccent` gravam em `localStorage` direto (`mestre-theme`),
   fora do fluxo de `window.storage`/`STATE`, e "Zerar todo o progresso" não
@@ -1022,17 +1029,47 @@ Paleta (custom properties em `.pdm-root`):
   logo no início do boot (`init()` no script legado, antes até de
   `loadPhotos()`), pra o tema já estar aplicado quando a tela carrega.
 
-Tipografia: `Anton`/`Oswald` para títulos e números grandes (tudo uppercase),
-`Inter` para corpo, `Space Mono` para metadados/labels técnicos.
+Tipografia: `Anton` (títulos e números; só existe em peso 400, então
+declare `font-weight:400` ou o navegador engrossa artificialmente), `Oswald`
+(rótulos), `Inter` (corpo), `Space Mono` (metadados). Fontes são locais: o
+`@import` do Google Fonts que existia antes **nunca funcionou**, porque
+`@import` só vale antes de qualquer outra regra.
 
-Estética: cantos cortados via `clip-path` (não `border-radius` — é a
-assinatura visual do app, ver `.pdm-panel`, `.pdm-nav-btn`, `.pdm-quest`).
-Avatares/círculos são exceção (`border-radius: 50%`).
+Estética: formas via `clip-path`, nunca `border-radius`. Painel e modal
+desenham a moldura em `::before`/`::after` (contorno + miolo, `z-index:-1`
+com `isolation:isolate`), e não com `clip-path` no próprio elemento: assim
+etiquetas e linhas podem sair da borda. Quem inclina é a forma; texto
+corrido fica reto.
 
-Mobile: touch targets ≥ 40px em telas pequenas (`@media max-width: 480px`),
-respeitar `env(safe-area-inset-*)`, `touch-action: manipulation` em elementos
-clicáveis. Sempre testar visualmente em viewport mobile antes de considerar
-uma feature de UI pronta (ver seção de testes abaixo).
+Mobile, pisos que a auditoria cobra: toque ≥ 40px (44 em ação principal),
+texto ≥ 12px (11,5 em rótulo condensado), contraste ≥ 4,5:1, campo de
+formulário com 16px (abaixo disso o iOS dá zoom), nada passando da borda em
+320px, `env(safe-area-inset-*)`. Item resolvido recua por cor de texto,
+nunca por `opacity` na linha inteira. Div clicável leva
+`role="button" tabindex="0"`; Enter/Espaço já são tratados em `js/nav-ui.js`.
+
+Movimento: menos de 0,4s, nunca bloqueia toque, e some com
+`prefers-reduced-motion`. Não anime `transform` numa `.pdm-view`: ela vira o
+referencial do FAB (`position:fixed`), que pula de lugar. Anime os painéis.
+
+### Navegação (`js/nav-ui.js`)
+
+- **Celular/tablet (< 900px)**: barra inferior `.pdm-dock` com Home, Missões,
+  Hábitos, Dieta e **Menu**, que abre `.pdm-nav` em tela cheia com as 11
+  telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
+  podia nem estar visível. **≥ 900px**: o mesmo `.pdm-nav` vira a fila do topo.
+- `pdmGoto()` continua sendo o único jeito de trocar de view; ele avisa
+  `window.pdmNavOnGoto(view)`. View nova precisa entrar em `VIEW_TITLES` e
+  ganhar um botão em `.pdm-nav`.
+- O título da tela mora no cabeçalho (`#pdmViewTitle`, letras recortadas);
+  não repita o nome dela numa etiqueta no primeiro painel.
+- **Botão Voltar do Android** desfaz uma camada por vez (modal → menu →
+  Home) em vez de fechar o app. Um `MutationObserver` na classe dos
+  `.pdm-modal-bg` cobre qualquer modal que exista no HTML. Modais que pedem
+  decisão sobre os dados (`STICKY_MODALS`: conflito e recuperação) não fecham
+  por ele.
+- `--dock-h` é a altura da barra: tudo que for `position:fixed` embaixo (FAB,
+  toast) soma esse valor.
 
 ## Views existentes (não duplicar)
 

@@ -90,7 +90,9 @@ Além do caminho feliz, procure ativamente por:
   tratado como novo nem perder nada.
 - **Modo claro** (`PdmTheme.setMode('light')`) — a paleta inteira troca; texto
   sobre preenchimento sólido usa `--on-accent`. Procure contraste quebrado.
-- **Toque ≥ 40px** em telas pequenas. Meça com `boundingBox()` se o elemento
+- **Botão Voltar** (`history.back()`): fecha modal, depois menu, depois volta
+  pra Home; nunca pode descartar o modal de conflito de dados.
+- **Toque ≥ 40px** em telas pequenas (`.claude/tools/auditoria-ui.js` mede todas). Meça com `boundingBox()` se o elemento
   for novo e pequeno.
 - **Offline / service worker** quando a mudança mexer em `sw.js`.
 

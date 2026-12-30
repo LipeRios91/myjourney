@@ -68,7 +68,7 @@
   function skillCardHtml(skill) {
     const info = PdmGamification.getSkillLevelInfo(skill.key);
     return (
-      '<div class="pdm-skill-card" style="--habit-color:' + habitColorHex(skill.color) + ';" onclick="pdmOpenSkillForm(\'' + skill.key + '\')">' +
+      '<div class="pdm-skill-card" style="--habit-color:' + habitColorHex(skill.color) + ';" role="button" tabindex="0" onclick="pdmOpenSkillForm(\'' + skill.key + '\')">' +
         '<div class="pdm-skill-head">' +
           '<div class="pdm-skill-icon">' + habitIconSvg(skill.icon) + '</div>' +
           '<div class="pdm-skill-name">' + escapeHtml(skill.name) + '</div>' +
@@ -85,7 +85,7 @@
     if (!grid || !window.PdmGamification) return;
     const skills = PdmGamification.getActiveSkills();
     grid.innerHTML = skills.map(skillCardHtml).join('') +
-      '<div class="pdm-skill-card pdm-skill-card-add" onclick="pdmOpenSkillForm()">' +
+      '<div class="pdm-skill-card pdm-skill-card-add" role="button" tabindex="0" onclick="pdmOpenSkillForm()">' +
         '<div class="pdm-skill-add-icon">+</div><div class="pdm-skill-add-label">Nova habilidade</div>' +
       '</div>';
   }
@@ -108,10 +108,10 @@
     let html = '<div id="pdmSkillFormError" class="pdm-field-error" style="display:none;"></div>';
     html += field('Nome', '<input class="pdm-input" id="skName" value="' + escapeHtml(name) + '" placeholder="Ex: Liderança">');
     html += field('Ícone', '<div class="pdm-icon-picker">' + HABIT_ICON_KEYS.map((k) =>
-      '<div class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" onclick="pdmSkillFormPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</div>'
+      '<button type="button" class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" aria-label="Ícone ' + HABIT_ICON_NAMES[k] + '" aria-pressed="' + (k === d.icon) + '" onclick="pdmSkillFormPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</button>'
     ).join('') + '</div>');
     html += field('Cor', '<div class="pdm-color-picker">' + HABIT_COLORS.map((c) =>
-      '<div class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" onclick="pdmSkillFormPick(\'color\',\'' + c.key + '\')"></div>'
+      '<button type="button" class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" aria-label="Cor ' + c.name + '" aria-pressed="' + (c.key === d.color) + '" onclick="pdmSkillFormPick(\'color\',\'' + c.key + '\')"></button>'
     ).join('') + '</div>');
     if (d.editingKey && !d.isDefault) {
       html += '<button type="button" class="pdm-btn-ghost" style="border-color:var(--rose);color:var(--rose-pale);" onclick="pdmUIArchiveSkill(\'' + d.editingKey + '\')">Excluir habilidade</button>';

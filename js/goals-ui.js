@@ -29,7 +29,7 @@
   function goalRowHtml(g) {
     const progress = PdmGoals.computeGoalProgress(g);
     return (
-      '<div class="pdm-habit' + (g.archivedAt ? ' archived' : '') + '" style="--habit-color:' + habitColorHex(g.color) + '" onclick="pdmOpenGoalDetail(\'' + g.id + '\')">' +
+      '<div class="pdm-habit' + (g.archivedAt ? ' archived' : '') + '" style="--habit-color:' + habitColorHex(g.color) + '" role="button" tabindex="0" onclick="pdmOpenGoalDetail(\'' + g.id + '\')">' +
         '<div class="pdm-habit-icon">' + habitIconSvg(g.icon) + '</div>' +
         '<div class="pdm-habit-body">' +
           '<div class="pdm-habit-name">' + escapeHtml(g.name) + '</div>' +
@@ -110,10 +110,10 @@
     }
 
     html += field('Cor', '<div class="pdm-color-picker">' + HABIT_COLORS.map((c) =>
-      '<div class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" onclick="pdmGoalFormPick(\'color\',\'' + c.key + '\')"></div>'
+      '<button type="button" class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" aria-label="Cor ' + c.name + '" aria-pressed="' + (c.key === d.color) + '" onclick="pdmGoalFormPick(\'color\',\'' + c.key + '\')"></button>'
     ).join('') + '</div>');
     html += field('Ícone', '<div class="pdm-icon-picker">' + HABIT_ICON_KEYS.map((k) =>
-      '<div class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" onclick="pdmGoalFormPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</div>'
+      '<button type="button" class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" aria-label="Ícone ' + HABIT_ICON_NAMES[k] + '" aria-pressed="' + (k === d.icon) + '" onclick="pdmGoalFormPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</button>'
     ).join('') + '</div>');
 
     html += field('Status', buildSegmented(GOAL_STATUS_OPTIONS, d.status, 'pdmGoalFormSetStatus'));
@@ -269,14 +269,14 @@
     html += '<div class="pdm-field"><label>Hábitos vinculados</label>';
     if (!habits.length) html += '<p class="pdm-field-hint">Nenhum hábito vinculado ainda.</p>';
     else habits.forEach((h) => {
-      html += '<div class="pdm-history-row" style="cursor:pointer;" onclick="pdmCloseModal(\'pdmGoalDetailModal\'); pdmOpenHabitDetail(\'' + h.id + '\')"><span>' + escapeHtml(h.name) + '</span><span class="pdm-history-date">' + escapeHtml(pdmDescribeFrequency(h)) + '</span></div>';
+      html += '<div class="pdm-history-row" style="cursor:pointer;" role="button" tabindex="0" onclick="pdmCloseModal(\'pdmGoalDetailModal\'); pdmOpenHabitDetail(\'' + h.id + '\')"><span>' + escapeHtml(h.name) + '</span><span class="pdm-history-date">' + escapeHtml(pdmDescribeFrequency(h)) + '</span></div>';
     });
     html += '</div>';
 
     html += '<div class="pdm-field"><label>Últimas atividades</label>';
     if (!missions.length) html += '<p class="pdm-field-hint">Nenhuma missão vinculada ainda.</p>';
     else missions.forEach((m) => {
-      html += '<div class="pdm-history-row" style="cursor:pointer;" onclick="pdmCloseModal(\'pdmGoalDetailModal\'); pdmOpenMissionDetail(\'' + m.id + '\')"><span class="pdm-history-date">' + escapeHtml(formatDateLabel(m.date)) + '</span><span class="pdm-history-status ' + m.status + '">' + escapeHtml(m.name) + '</span></div>';
+      html += '<div class="pdm-history-row" style="cursor:pointer;" role="button" tabindex="0" onclick="pdmCloseModal(\'pdmGoalDetailModal\'); pdmOpenMissionDetail(\'' + m.id + '\')"><span class="pdm-history-date">' + escapeHtml(formatDateLabel(m.date)) + '</span><span class="pdm-history-status ' + m.status + '">' + escapeHtml(m.name) + '</span></div>';
     });
     html += '</div>';
 

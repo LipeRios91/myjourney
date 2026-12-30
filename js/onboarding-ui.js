@@ -34,7 +34,7 @@
   // ---------------------------------------------------------------
   function renderShell(step, bodyHtml) {
     const showProgress = step >= 1;
-    const showSkip = step <= 5;
+    const showSkip = step >= 1 && step <= 5; // o passo 0 já tem o botão no corpo
     return '<div class="pdm-onb-card">' +
         '<div class="pdm-onb-head">' +
           (showProgress ? '<span class="pdm-onb-progress-label">Passo ' + (step + 1) + ' de ' + TOTAL_STEPS + '</span>' : '<span></span>') +
