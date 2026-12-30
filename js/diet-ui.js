@@ -1,5 +1,5 @@
 // UI da Dieta: resumo diário (calorias/macros), lista de refeições, modal
-// de registro (Buscar / Câmera / Manual) e modal de metas. Depende de
+// de registro (Buscar / Câmera / Macros) e modal de metas. Depende de
 // window.PdmDiet (dados), window.PdmFoodSearch (busca por nome) e
 // window.PdmDietAI (reconhecimento por foto via Gemini), além dos helpers
 // globais (pdmToast, pdmCloseModal, pdmConfirmGeneric, field, buildSegmented,
@@ -29,7 +29,7 @@
     const entries = PdmDiet.listEntriesForDate(dietDate);
     const listEl = document.getElementById('pdmDietMealList');
     if (!entries.length) {
-      listEl.innerHTML = '<div class="pdm-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 2v20M4 2v5a3 3 0 006 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8.5V13h4"/></svg><div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
+      listEl.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty') + '<div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
     } else {
       listEl.innerHTML = PdmDiet.listMealTypes().map((mt) => {
         const mtEntries = entries.filter((e) => e.mealType === mt.key);
@@ -65,7 +65,10 @@
         macroBarHtml('Proteína', totals.protein, goals.protein) +
         macroBarHtml('Carboidratos', totals.carbs, goals.carbs) +
         macroBarHtml('Gordura', totals.fat, goals.fat) +
-      '</div>';
+      '</div>' +
+      '<button class="pdm-head-btn" style="margin-top:16px;" onclick="pdmOpenDietAddModal(\'macros\')">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Lançar macros' +
+      '</button>';
   }
 
   // `PdmDiet.addEntry` sempre grava os 4 nutrientes, então no fluxo normal
@@ -122,7 +125,7 @@
   }
 
   // ---------------------------------------------------------------
-  // MODAL DE REGISTRO — Buscar / Câmera / Manual
+  // MODAL DE REGISTRO — Buscar / Câmera / Macros
   // ---------------------------------------------------------------
   function freshDietAddState() {
     return {
@@ -130,14 +133,15 @@
       mealType: 'outro',
       mode: 'search',
       query: '', results: [], searching: false, searched: false, searchError: false,
-      picked: null, pickedSource: null, grams: 100,
+      picked: null, pickedSource: null, grams: 100, kcalTyped: false,
       cameraPreview: null, cameraLoading: false, cameraError: false, cameraErrorDetail: '',
       aiTextLoading: false, aiTextError: false, aiTextErrorDetail: '',
     };
   }
 
-  function pdmOpenDietAddModal() {
+  function pdmOpenDietAddModal(mode) {
     dietAdd = freshDietAddState();
+    if (mode) dietAdd.mode = mode;
     renderDietAddBody();
     document.getElementById('pdmDietAddModal').classList.add('open');
   }
@@ -154,7 +158,7 @@
   // Cada total vem como campo editável, não só texto — busca e IA são
   // estimativas (por 100g de uma base genérica), então se o usuário tiver o
   // valor exato à mão (rótulo, por exemplo) pode corrigir direto aqui antes
-  // de salvar, sem precisar recomeçar no modo Manual.
+  // de salvar, sem precisar recomeçar no modo Macros.
   function editableTotalTile(id, value, unit, label) {
     return '<div class="pdm-diet-totaltile">' +
         '<label>' + label + '</label>' +
@@ -210,7 +214,7 @@
     if (dietAdd.searching) {
       html += '<p style="font-size:12.5px;color:var(--dim);">Buscando...</p>';
     } else if (dietAdd.searchError) {
-      html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não deu pra buscar agora. Tente de novo ou use o modo Manual.</p>';
+      html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não deu pra buscar agora. Tente de novo ou use o modo Macros.</p>';
     } else if (dietAdd.results.length) {
       html += '<div class="pdm-diet-results">' + dietAdd.results.map((r, i) =>
         '<div class="pdm-diet-result" role="button" tabindex="0" onclick="pdmDietPickResult(' + i + ')">' +
@@ -234,7 +238,7 @@
     } else {
       html += '<p style="font-size:12.5px;color:var(--dim);margin-bottom:8px;">' +
         (dietAdd.results.length ? 'Não achou o que queria?' : 'Não achou nada? Peça uma estimativa pra IA.') + '</p>';
-      if (dietAdd.aiTextError) html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não consegui estimar esse alimento. Tente outro nome ou use o modo Manual.</p>' +
+      if (dietAdd.aiTextError) html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não consegui estimar esse alimento. Tente outro nome ou use o modo Macros.</p>' +
         (dietAdd.aiTextErrorDetail ? '<p style="font-size:12px;color:var(--dim);font-family:\'Space Mono\',monospace;word-break:break-all;">' + escapeHtml(dietAdd.aiTextErrorDetail) + '</p>' : '');
       html += '<button type="button" class="pdm-btn-ghost" onclick="pdmDietAskAI()">Perguntar à IA</button>';
       if (window.PdmDietAI && PdmDietAI.isConfigured()) {
@@ -295,7 +299,7 @@
     let html = '<input type="file" accept="image/*" capture="environment" class="pdm-file-input" id="pdmDietCameraInput" onchange="pdmDietCameraCapture(event)">';
     if (dietAdd.cameraPreview) html += '<img src="' + dietAdd.cameraPreview + '" style="width:100%;max-height:220px;object-fit:cover;margin-bottom:12px;background:var(--void);">';
     if (dietAdd.cameraLoading) html += '<p style="font-size:12.5px;color:var(--dim);">Analisando a foto...</p>';
-    else if (dietAdd.cameraError) html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não consegui analisar essa foto. Tente outra ou use o modo Manual.</p>' +
+    else if (dietAdd.cameraError) html += '<p style="font-size:12.5px;color:var(--rose-pale);">Não consegui analisar essa foto. Tente outra ou use o modo Macros.</p>' +
       (dietAdd.cameraErrorDetail ? '<p style="font-size:12px;color:var(--dim);font-family:\'Space Mono\',monospace;word-break:break-all;">' + escapeHtml(dietAdd.cameraErrorDetail) + '</p>' : '');
     html += '<button type="button" class="pdm-btn-ghost" onclick="document.getElementById(\'pdmDietCameraInput\').click()">' + (dietAdd.cameraPreview ? 'Tirar outra foto' : 'Tirar foto') + '</button>' +
       '<button type="button" class="pdm-btn-ghost" style="margin-left:8px;" onclick="pdmOpenGeminiConfigModal()">Trocar chave da IA</button>';
@@ -325,31 +329,70 @@
     reader.readAsDataURL(file);
   }
 
-  function renderManualStep() {
-    return field('Nome do alimento', '<input class="pdm-input" id="pdmDietManualName" placeholder="Ex: Arroz com feijão">') +
-      field('Porção (gramas, opcional)', '<input class="pdm-input" type="number" id="pdmDietManualGrams" placeholder="Ex: 250">') +
-      '<div class="pdm-stat-grid" style="grid-template-columns:repeat(2,1fr);gap:10px;">' +
-        field('Calorias (kcal)', '<input class="pdm-input" type="number" id="pdmDietManualKcal" placeholder="0">') +
-        field('Proteína (g)', '<input class="pdm-input" type="number" id="pdmDietManualProtein" placeholder="0">') +
-        field('Carboidratos (g)', '<input class="pdm-input" type="number" id="pdmDietManualCarbs" placeholder="0">') +
-        field('Gordura (g)', '<input class="pdm-input" type="number" id="pdmDietManualFat" placeholder="0">') +
+  // Lançamento "macro": o total de uma refeição ou do dia inteiro, sem
+  // detalhar comida por comida. Também é o caminho pra digitar um rótulo.
+  // As calorias saem dos macros até o usuário escrever um valor próprio.
+  function macroInput(id, label, handler) {
+    return field(label, '<input class="pdm-input" type="number" inputmode="decimal" min="0" step="any" id="' + id + '" placeholder="' + (id === 'pdmDietMacroKcal' ? '0' : 'g') + '" oninput="' + handler + '()">');
+  }
+  function renderMacrosStep() {
+    return '<p class="pdm-field-hint" style="margin:12px 0 14px;">Lance o total de uma vez, sem detalhar cada comida.</p>' +
+      '<div class="pdm-field-row pdm-diet-macros-row">' +
+        macroInput('pdmDietMacroProtein', 'Proteína', 'pdmDietMacrosChanged') +
+        macroInput('pdmDietMacroCarbs', 'Carbo', 'pdmDietMacrosChanged') +
+        macroInput('pdmDietMacroFat', 'Gordura', 'pdmDietMacrosChanged') +
+      '</div>' +
+      macroInput('pdmDietMacroKcal', 'Calorias (kcal)', 'pdmDietMacroKcalTyped') +
+      '<p class="pdm-field-hint" id="pdmDietMacroPreview" style="margin:-8px 0 16px;"></p>' +
+      '<div class="pdm-field-row">' +
+        field('Nome (opcional)', '<input class="pdm-input" id="pdmDietMacroName" placeholder="Ex: Marmita">') +
+        field('Gramas (opcional)', '<input class="pdm-input" type="number" inputmode="numeric" min="0" id="pdmDietMacroGrams" placeholder="0">') +
       '</div>';
   }
-  function pdmDietSubmitManual() {
-    const name = document.getElementById('pdmDietManualName').value.trim();
-    if (!name) { pdmToast('Digite o nome do alimento.'); return; }
-    const grams = Number(document.getElementById('pdmDietManualGrams').value) || 0;
-    const kcal = Number(document.getElementById('pdmDietManualKcal').value) || 0;
-    const protein = Number(document.getElementById('pdmDietManualProtein').value) || 0;
-    const carbs = Number(document.getElementById('pdmDietManualCarbs').value) || 0;
-    const fat = Number(document.getElementById('pdmDietManualFat').value) || 0;
-    PdmDiet.addEntry({ date: dietAdd.date, mealType: dietAdd.mealType, name, grams, kcal, protein, carbs, fat, source: 'manual' });
+  function readMacros() {
+    const n = (id) => Math.max(0, Number(document.getElementById(id).value) || 0);
+    return { protein: n('pdmDietMacroProtein'), carbs: n('pdmDietMacroCarbs'), fat: n('pdmDietMacroFat'), kcal: n('pdmDietMacroKcal') };
+  }
+  function renderMacroPreview() {
+    const el = document.getElementById('pdmDietMacroPreview');
+    if (!el) return;
+    const m = readMacros();
+    const goal = PdmDiet.getGoals().kcal;
+    const total = Math.round(PdmDiet.computeDayTotals(dietAdd.date).kcal + m.kcal);
+    el.textContent = (dietAdd.kcalTyped ? 'Valor digitado por você.' : 'Calculado pelos macros; digite por cima se souber o valor.') +
+      (m.kcal ? ' O dia fica em ' + total.toLocaleString('pt-BR') + (goal ? ' de ' + Math.round(goal).toLocaleString('pt-BR') : '') + ' kcal.' : '');
+  }
+  function pdmDietMacrosChanged() {
+    if (!dietAdd.kcalTyped) {
+      const m = readMacros();
+      document.getElementById('pdmDietMacroKcal').value = PdmDiet.kcalFromMacros(m.protein, m.carbs, m.fat) || '';
+    }
+    renderMacroPreview();
+  }
+  function pdmDietMacroKcalTyped() {
+    // Apagar o campo devolve o cálculo automático.
+    dietAdd.kcalTyped = document.getElementById('pdmDietMacroKcal').value !== '';
+    renderMacroPreview();
+  }
+  function pdmDietSubmitMacros() {
+    const m = readMacros();
+    if (!m.kcal && !m.protein && !m.carbs && !m.fat) { pdmToast('Preencha pelo menos um valor.'); return; }
+    const typedName = document.getElementById('pdmDietMacroName').value.trim();
+    const name = typedName || (dietAdd.mealType === 'dia' ? 'Total do dia' : 'Total: ' + PdmDiet.getMealTypeName(dietAdd.mealType));
+    PdmDiet.addEntry(Object.assign({
+      date: dietAdd.date, mealType: dietAdd.mealType, name,
+      grams: document.getElementById('pdmDietMacroGrams').value, source: 'macros',
+    }, m));
     pdmCloseModal('pdmDietAddModal');
     window.pdmRenderAll();
-    pdmToast('Alimento registrado.');
+    pdmToast('Macros lançados.');
   }
 
-  function pdmDietSetMode(mode) { dietAdd.mode = mode; dietAdd.picked = null; renderDietAddBody(); }
+  function pdmDietSetMode(mode) {
+    dietAdd.mode = mode; dietAdd.picked = null;
+    if (mode !== 'macros' && dietAdd.mealType === 'dia') dietAdd.mealType = 'outro'; // "Dia inteiro" só existe em Macros
+    renderDietAddBody();
+  }
   function pdmDietSetMealType(key) { dietAdd.mealType = key; renderDietAddBody(); }
 
   // Campos que o usuário pode estar preenchendo quando o corpo do modal é
@@ -361,8 +404,8 @@
   // trocar a refeição é o mesmo problema.
   const DIET_ADD_LIVE_FIELDS = [
     'pdmDietSearchInput',
-    'pdmDietManualName', 'pdmDietManualGrams', 'pdmDietManualKcal',
-    'pdmDietManualProtein', 'pdmDietManualCarbs', 'pdmDietManualFat',
+    'pdmDietMacroName', 'pdmDietMacroGrams', 'pdmDietMacroKcal',
+    'pdmDietMacroProtein', 'pdmDietMacroCarbs', 'pdmDietMacroFat',
     'pdmDietGramsInput',
     'pdmDietTotalKcal', 'pdmDietTotalProtein', 'pdmDietTotalCarbs', 'pdmDietTotalFat',
   ];
@@ -374,17 +417,18 @@
     // por modo/passo, então trocar de modo não arrasta valor de um pro outro
     // — só volta o que ainda existe na tela nova.
     const live = captureFormValues(DIET_ADD_LIVE_FIELDS);
-    let html = field('Refeição', buildSegmented(PdmDiet.listMealTypes().map((m) => [m.key, m.name]), dietAdd.mealType, 'pdmDietSetMealType'));
+    let html = field('Refeição', buildSegmented(PdmDiet.listMealTypes().filter((m) => !m.macrosOnly || dietAdd.mode === 'macros').map((m) => [m.key, m.name]), dietAdd.mealType, 'pdmDietSetMealType'));
     if (dietAdd.picked) {
       html += renderPortionStep();
     } else {
-      html += buildSegmented([['search', 'Buscar'], ['camera', 'Câmera'], ['manual', 'Manual']], dietAdd.mode, 'pdmDietSetMode');
+      html += buildSegmented([['search', 'Buscar'], ['camera', 'Câmera'], ['macros', 'Macros']], dietAdd.mode, 'pdmDietSetMode');
       if (dietAdd.mode === 'search') html += renderSearchStep();
       else if (dietAdd.mode === 'camera') html += renderCameraStep();
-      else html += renderManualStep();
+      else html += renderMacrosStep();
     }
     el.innerHTML = html;
     restoreFormValues(DIET_ADD_LIVE_FIELDS, live);
+    renderMacroPreview();
     renderDietAddFooter();
   }
   function renderDietAddFooter() {
@@ -392,8 +436,8 @@
     if (!el || !dietAdd) return;
     if (dietAdd.picked) {
       el.innerHTML = '<button class="pdm-btn-ghost" onclick="pdmCloseModal(\'pdmDietAddModal\')">Cancelar</button><button class="pdm-btn" onclick="pdmDietConfirmPortion()">Adicionar</button>';
-    } else if (dietAdd.mode === 'manual') {
-      el.innerHTML = '<button class="pdm-btn-ghost" onclick="pdmCloseModal(\'pdmDietAddModal\')">Cancelar</button><button class="pdm-btn" onclick="pdmDietSubmitManual()">Adicionar</button>';
+    } else if (dietAdd.mode === 'macros') {
+      el.innerHTML = '<button class="pdm-btn-ghost" onclick="pdmCloseModal(\'pdmDietAddModal\')">Cancelar</button><button class="pdm-btn" onclick="pdmDietSubmitMacros()">Adicionar</button>';
     } else {
       el.innerHTML = '<button class="pdm-btn-ghost" onclick="pdmCloseModal(\'pdmDietAddModal\')">Cancelar</button>';
     }
@@ -452,7 +496,7 @@
     pdmOpenDietGoalsModal, pdmSubmitDietGoals,
     pdmOpenDietAddModal, pdmDietSetMode, pdmDietSetMealType,
     pdmDietSearchSubmit, pdmDietPickResult, pdmDietAskAI, pdmDietCameraCapture,
-    pdmDietRecalcPortion, pdmDietBackToPick, pdmDietConfirmPortion, pdmDietSubmitManual,
+    pdmDietRecalcPortion, pdmDietBackToPick, pdmDietConfirmPortion, pdmDietSubmitMacros, pdmDietMacrosChanged, pdmDietMacroKcalTyped,
     pdmRenderGeminiConfigStatus, pdmOpenGeminiConfigModal, pdmSubmitGeminiConfig, pdmGeminiDisconnect,
   });
 })();

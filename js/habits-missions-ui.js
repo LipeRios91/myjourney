@@ -134,7 +134,7 @@
     const missions = PdmHM.listMissionsForDate(agendaDate);
     const list = document.getElementById('pdmQuestList');
     if (!missions.length) {
-      list.innerHTML = '<div class="pdm-empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><div>Nenhuma missão pra esse dia. Toque no + pra criar uma.</div></div>';
+      list.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty') + '<div>Nenhuma missão pra esse dia. Toque no + pra criar uma.</div></div>';
     } else {
       list.innerHTML = missions.map(missionRowHtml).join('');
     }

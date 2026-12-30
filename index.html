@@ -163,8 +163,7 @@ html, body {
 }
 .pdm-mini-avatar {
   width:38px; height:38px; overflow:hidden; flex-shrink:0; background:var(--gold); color:var(--on-accent);
-  display:flex; align-items:center; justify-content:center; font-family:'Anton',sans-serif; font-weight:400; font-size:18px;
-  clip-path: polygon(12% 0, 100% 8%, 90% 100%, 0 90%);
+  position:relative; background:#07070B; clip-path: polygon(12% 0, 100% 8%, 90% 100%, 0 90%); box-shadow:inset 0 0 0 2px var(--gold);
 }
 .pdm-mini-avatar img { width:100%; height:100%; object-fit:cover; }
 .pdm-mini-name { font-family:'Space Mono',monospace; font-size:12px; color:#C9C9D6; line-height:1.35; max-width:88px; }
@@ -194,10 +193,12 @@ html, body {
   transition: clip-path .28s cubic-bezier(.2,.9,.25,1), visibility 0s;
 }
 .pdm-nav-btn {
-  position:relative; z-index:1; flex-shrink:0; display:flex; align-items:center; gap:12px;
+  position:relative; z-index:2; flex-shrink:0; display:flex; align-items:center; gap:12px;
   min-height: clamp(44px, 7.1vh, 60px); padding: 0 26px 0 14px; background:none; border:none; cursor:pointer;
   font-family:'Anton',sans-serif; font-weight:400; font-size: clamp(25px, 4.7vh, 38px); line-height:1; letter-spacing:0; text-transform:uppercase; white-space:nowrap;
-  color: var(--on-accent); isolation:isolate;
+  color:#FFF; isolation:isolate;
+  /* Contorno por sombras: legível sobre a cor, a lâmina preta e o personagem. */
+  text-shadow: 3px 0 #07070B, -3px 0 #07070B, 0 3px #07070B, 0 -3px #07070B, 2px 2px #07070B, -2px 2px #07070B, 2px -2px #07070B, -2px -2px #07070B, 5px 5px #07070B;
   transform: translateX(var(--step, 0)) rotate(var(--tilt, 0deg));
 }
 .pdm-nav-btn:nth-child(3n+1) { --tilt:-2.5deg; --step:4px; }
@@ -214,7 +215,8 @@ html, body {
 .menu-open .pdm-nav-btn:nth-child(n+10) { animation-delay:.12s; }
 @keyframes pdmCommandIn { from { opacity:0; transform: translateX(-70px) rotate(-9deg); } }
 
-.pdm-nav-btn svg { width:.72em; height:.72em; flex-shrink:0; stroke-width:2.4; }
+.pdm-nav-btn svg { width:.72em; height:.72em; flex-shrink:0; stroke-width:2.4; color: var(--on-accent); }
+.pdm-nav-btn.active svg { color:inherit; }
 
 .pdm-dock {
   position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; align-items:stretch;
@@ -325,10 +327,6 @@ html, body {
 .pdm-streak-flame { color: var(--rose); font-size:16px; }
 .pdm-streak-mult { font-family:'Space Mono',monospace; font-size:12px; color: var(--blade); background: var(--blade-ink); padding:1px 7px; font-weight:700; }
 
-/* ---------- QUOTE CARD ---------- */
-.pdm-quote { border-left:5px solid var(--gold); padding:4px 8px 4px 16px; }
-.pdm-quote p { font-family:'Oswald',sans-serif; font-weight:500; font-style: normal; font-size:15px; line-height:1.5; color: var(--fog); margin:0 0 8px; letter-spacing:0.01em; }
-.pdm-quote span { font-family:'Space Mono',monospace; font-size:12px; color: var(--gold-pale); letter-spacing:0.06em; text-transform:uppercase; }
 
 /* ---------- SKILLS ---------- */
 .pdm-skills-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:14px; margin-top:6px; }
@@ -365,10 +363,13 @@ html, body {
   transform: translateX(-110%); transition: transform .3s cubic-bezier(.2,1.2,.4,1), visibility 0s .3s;
 }
 .pdm-levelup-overlay.show { transform:none; visibility:visible; transition: transform .3s cubic-bezier(.2,1.2,.4,1), visibility 0s; }
-.pdm-levelup-card {
-  width:112%; margin-left:-6%; padding:44px 12% 50px; background: linear-gradient(97deg, var(--gold) 0 62%, #07070B 62.3%);
-  clip-path: polygon(0 22%, 62% 6%, 60% 0, 100% 10%, 100% 80%, 40% 92%, 43% 100%, 0 88%); transform: rotate(-5deg);
+.pdm-levelup-card { position:relative; isolation:isolate; width:112%; margin-left:-6%; padding:44px 12% 50px; transform: rotate(-5deg); }
+.pdm-levelup-card::before {
+  content:''; position:absolute; inset:0; z-index:-2; background: linear-gradient(97deg, var(--gold) 0 56%, #07070B 56.3%);
+  clip-path: polygon(0 22%, 62% 6%, 60% 0, 100% 10%, 100% 80%, 40% 92%, 43% 100%, 0 88%);
 }
+.pdm-art--level { position:absolute; z-index:-1; right:-11%; bottom:16%; width:min(88%, 620px); }
+.pdm-levelup-overlay.show .pdm-art--level { animation: pdmArtIn .45s .16s backwards cubic-bezier(.2,1.2,.4,1); }
 .pdm-levelup-eyebrow { display:inline-block; font-family:'Oswald',sans-serif; font-weight:700; font-size:15px; background:#07070B; color:#FFF; padding:3px 12px; text-transform:uppercase; letter-spacing:0.1em; }
 .pdm-levelup-name { font-family:'Anton',sans-serif; font-weight:400; font-size: clamp(44px, 15vw, 96px); line-height:1.05; text-transform:uppercase; color:#FFF; -webkit-text-stroke:7px #07070B; paint-order:stroke fill; margin-top:6px; }
 
@@ -986,6 +987,53 @@ html, body {
   .pdm-onb-actions .pdm-btn, .pdm-onb-actions .pdm-btn-ghost { width:auto; flex:1; }
 }
 
+/* ---------- PERSONAGEM (js/hero-art.js) ---------- */
+.pdm-art { display:block; pointer-events:none; }
+.pdm-art-fig { display:block; position:relative; aspect-ratio:900/677; transform-origin:45% 100%; animation: pdmBreathe 3.8s ease-in-out infinite; }
+.pdm-art-fig > * { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.pdm-art-fig i { background: var(--gold); -webkit-mask: url('./art/heroi-silhueta.webp') 0 0/100% 100% no-repeat; mask: url('./art/heroi-silhueta.webp') 0 0/100% 100% no-repeat; }
+.pdm-art-fig svg { opacity:0; animation: pdmBlink 5.4s step-end infinite; }
+/* Menu e faixa de nível ficam no DOM o tempo todo: parados até aparecerem. */
+.pdm-root:not(.menu-open) .pdm-art--menu *, .pdm-levelup-overlay:not(.show) .pdm-art--level * { animation-play-state:paused; }
+@keyframes pdmBreathe { 50% { transform: translateY(1.2%) scale(1.006,.984) rotate(-.5deg); } }
+@keyframes pdmBlink { 0%, 100% { opacity:0; } 46% { opacity:1; } 48.5% { opacity:0; } 51% { opacity:1; } 53% { opacity:0; } 93% { opacity:1; } 96% { opacity:0; } }
+
+/* Menu: em pé na lâmina preta, atrás dos comandos. */
+.pdm-art--menu { position:absolute; z-index:1; right:-27vw; bottom: calc(var(--dock-h) + env(safe-area-inset-bottom) - 6px); width: min(96vw, 64vh, 470px); }
+.menu-open .pdm-art--menu { animation: pdmArtIn .38s .06s backwards cubic-bezier(.2,1.1,.4,1); }
+@keyframes pdmArtIn { from { transform: translateX(80%) rotate(6deg); } }
+/* Rosto no lugar da inicial, enquanto não houver foto de perfil. */
+.pdm-art--face { position:absolute; inset:0; }
+.pdm-art--face .pdm-art-fig { width:208%; left:-46%; top:4%; }
+.pdm-art--empty { width:min(250px, 74%); margin:-6px auto 14px; border-bottom:5px solid var(--gold); overflow:hidden; }
+.pdm-art--loading { width:min(320px, 78vw); margin:0 auto 18px; border-bottom:6px solid var(--gold); overflow:hidden; }
+
+/* Frase do dia como caixa de diálogo: ele fala, com o nome na etiqueta. */
+.pdm-dialog-head { display:flex; align-items:flex-end; justify-content:space-between; }
+.pdm-dialog-head .pdm-eyebrow { position:relative; z-index:1; margin-bottom:-9px; }
+.pdm-art--dialog { width:min(210px, 56%); margin:-34px 6px 0 0; overflow:hidden; }
+.pdm-dialog { background: var(--blade); padding:22px 20px 18px 18px; clip-path: polygon(0 5px, 100% 0, calc(100% - 9px) 100%, 6px calc(100% - 5px)); }
+.pdm-dialog p { font-family:'Oswald',sans-serif; font-weight:500; font-size:17px; line-height:1.45; color: var(--blade-ink); margin:0 0 10px; }
+.pdm-dialog span { font-family:'Space Mono',monospace; font-size:12px; color: var(--blade-dim); text-transform:uppercase; }
+
+/* Close dos olhos: o dia inteiro foi cumprido. Não bloqueia o toque. */
+.pdm-cutin { position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column; justify-content:center; pointer-events:none; visibility:hidden; }
+.pdm-cutin.show { visibility:visible; }
+.pdm-cutin-window img { transform: translate(-50%, -50%) rotate(6deg); }
+.pdm-cutin-band { position:relative; width:116%; margin-left:-8%; height:clamp(150px, 24vh, 220px); background:#FFF; transform:rotate(-7deg); }
+.pdm-cutin-window { position:absolute; inset:9px 0; background: repeating-linear-gradient(96deg, #07070B 0 34px, #15151F 34px 40px); overflow:hidden; }
+/* Arte própria em alta: ampliar a figura inteira borrava em telas nítidas. */
+.pdm-cutin-window img { position:absolute; top:50%; left:50%; height:138%; width:auto; max-width:none; background: var(--gold); }
+.pdm-cutin-title { position:relative; align-self:flex-end; margin:-26px 14px 0 0; padding:6px 20px 9px 16px; background: var(--gold); color: var(--on-accent); font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(34px, 10vw, 60px); line-height:1.1; text-transform:uppercase; transform:rotate(-5deg); clip-path: polygon(0 9%, 100% 0, calc(100% - 13px) 100%, 7px 92%); }
+.pdm-cutin-detail { align-self:flex-end; margin:-2px 26px 0 0; padding:3px 14px; background:#07070B; color:#FFF; font-family:'Oswald',sans-serif; font-weight:600; font-size:18px; transform:rotate(-5deg); }
+.pdm-cutin.show .pdm-cutin-band { animation: pdmCutBand 1.9s both; }
+.pdm-cutin.show .pdm-cutin-window img { animation: pdmCutPan 1.9s linear both; }
+.pdm-cutin.show .pdm-cutin-title { animation: pdmCutText 1.9s both; }
+.pdm-cutin.show .pdm-cutin-detail { animation: pdmCutText 1.9s .05s both; }
+@keyframes pdmCutBand { 0% { clip-path: polygon(0 50%,100% 50%,100% 50%,0 50%); } 10%, 88% { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); } 100% { clip-path: polygon(100% 0,100% 0,100% 100%,100% 100%); } }
+@keyframes pdmCutPan { from { transform: translate(-43%, -50%) rotate(6deg); } to { transform: translate(-55%, -50%) rotate(6deg); } }
+@keyframes pdmCutText { 0%, 8% { transform: translateX(130%) rotate(-5deg); } 18%, 86% { transform: rotate(-5deg); } 100% { transform: translateX(130%) rotate(-5deg); } }
+
 /* ---------- FILL WIDER VIEWPORTS ---------- */
 @media (min-width: 640px) {
   .pdm-panel { padding: 30px 32px 34px; }
@@ -1007,7 +1055,9 @@ html, body {
     flex-direction:row; flex-wrap:wrap; justify-content:flex-start; gap:6px 8px; padding:0; margin-bottom:26px; overflow:visible;
   }
   .pdm-nav::before, .pdm-nav::after { content:none; }
-  .pdm-nav-btn { --step:0px !important; min-height:44px; padding:0 18px 0 14px; font-size:18px; gap:8px; color: var(--fog); }
+  .pdm-nav .pdm-art { display:none; }
+  .pdm-nav-btn { --step:0px !important; min-height:44px; padding:0 18px 0 14px; font-size:18px; gap:8px; color: var(--fog); text-shadow:none; }
+  .pdm-nav-btn svg { color:inherit; }
   .pdm-nav-btn:hover { color: var(--gold-pale); }
   .pdm-nav-btn.active, .pdm-nav-btn.active:hover { color: var(--blade-ink); }
   .pdm-nav-btn.active::before { inset:-3px -2px -4px -3px; background: var(--gold); }
@@ -1072,7 +1122,7 @@ if ('serviceWorker' in navigator) {
 
 <div class="pdm-root" id="pdmRoot">
   <div class="pdm-container">
-    <div class="pdm-loading" id="pdmLoading">Abrindo o compêndio...</div>
+    <div class="pdm-loading" id="pdmLoading"><div data-art="loading"></div>Abrindo o compêndio...</div>
 
     <div id="pdmApp" style="display:none;">
       <div class="pdm-header">
@@ -1131,6 +1181,7 @@ if ('serviceWorker' in navigator) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>
           Perfil
         </button>
+        <div data-art="menu"></div>
       </nav>
 
       <div class="pdm-dock" role="navigation" aria-label="Telas principais">
@@ -1213,8 +1264,11 @@ if ('serviceWorker' in navigator) {
           </div>
 
           <div class="pdm-panel" style="margin-bottom:60px;">
-            <div class="pdm-eyebrow">Frase do dia</div>
-            <div class="pdm-quote">
+            <div class="pdm-dialog-head">
+              <div class="pdm-eyebrow">Frase do dia</div>
+              <div data-art="dialog" style="display:contents;"></div>
+            </div>
+            <div class="pdm-dialog">
               <p id="pdmQuoteText">—</p>
               <span id="pdmQuoteAuthor">—</span>
             </div>
@@ -1608,10 +1662,10 @@ service cloud.firestore {
     </div>
   </div>
 
-  <!-- Diet: registrar alimento (Buscar / Câmera / Manual) -->
+  <!-- Diet: registrar alimento (Buscar / Câmera / Macros) -->
   <div class="pdm-modal-bg" id="pdmDietAddModal" role="dialog" aria-modal="true">
     <div class="pdm-modal pdm-modal-lg">
-      <h3>Registrar alimento</h3>
+      <h3>Registrar refeição</h3>
       <div class="pdm-modal-scroll" id="pdmDietAddBody"></div>
       <div class="pdm-modal-row" style="margin-top:16px;" id="pdmDietAddFooter"></div>
     </div>
@@ -1727,9 +1781,17 @@ service cloud.firestore {
     <button id="pdmToastAction" style="display:none;"></button>
   </div>
 
+  <!-- Close dos olhos quando o dia inteiro é cumprido (js/hero-art.js) -->
+  <div class="pdm-cutin" id="pdmCutin">
+    <div class="pdm-cutin-band"><div class="pdm-cutin-window"><img src="./art/heroi-olhos.webp" alt="" loading="eager"></div></div>
+    <div class="pdm-cutin-title" id="pdmCutinTitle"></div>
+    <div class="pdm-cutin-detail" id="pdmCutinDetail"></div>
+  </div>
+
   <!-- Animação de subida de nível — discreta, não bloqueia interação -->
   <div class="pdm-levelup-overlay" id="pdmLevelUpOverlay">
     <div class="pdm-levelup-card">
+      <div data-art="level"></div>
       <div class="pdm-levelup-eyebrow">Novo nível</div>
       <div class="pdm-levelup-name" id="pdmLevelUpName">—</div>
     </div>
@@ -1743,6 +1805,7 @@ service cloud.firestore {
 
 <script src="./js/utils.js"></script>
 <script src="./js/nav-ui.js"></script>
+<script src="./js/hero-art.js"></script>
 <script src="./js/icons.js"></script>
 <script src="./js/theme.js"></script>
 <script src="./js/gamification-data.js"></script>
@@ -1891,7 +1954,7 @@ function renderHeader() {
   const totalXP = PdmGamification.getTotalXP();
   const info = PdmGamification.getLevelInfo(totalXP);
   const streak = PdmGamification.getStreak();
-  const avatarHtml = PROFILE_PHOTO ? '<img src="'+PROFILE_PHOTO+'">' : 'H';
+  const avatarHtml = PROFILE_PHOTO ? '<img src="'+PROFILE_PHOTO+'" alt="">' : pdmArtHtml('face');
   document.getElementById('pdmMiniAvatar').innerHTML = avatarHtml;
   document.getElementById('pdmMiniName').innerHTML = '<b>' + info.current.name + '</b>' + totalXP + ' XP';
   document.getElementById('pdmAvatar').innerHTML = avatarHtml;

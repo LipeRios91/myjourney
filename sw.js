@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v38';
+const CACHE_NAME = 'jornada-do-heroi-v39';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,10 @@ const APP_SHELL = [
   './fonts/space-mono-700.woff2',
   './js/utils.js',
   './js/nav-ui.js',
+  './js/hero-art.js',
+  './art/heroi-tinta.webp',
+  './art/heroi-silhueta.webp',
+  './art/heroi-olhos.webp',
   './js/icons.js',
   './js/theme.js',
   './js/gamification-data.js',

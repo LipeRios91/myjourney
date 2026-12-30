@@ -68,6 +68,7 @@ Tudo roda 100% client-side:
   viram propriedades de `window` automaticamente). Carrega primeiro.
 - `js/nav-ui.js` — navegação (menu de comandos, barra inferior, título da
   tela, botão Voltar do Android), ver "Navegação" abaixo. Só apresentação.
+- `js/hero-art.js` + `art/` — o personagem do app, ver "Personagem" abaixo.
 - `fonts/` — Anton, Oswald, Inter e Space Mono servidas pelo próprio app
   (licença OFL em `fonts/LICENSES.txt`), no `APP_SHELL` pra funcionar offline.
 - `js/icons.js` — `HABIT_ICONS`, `HABIT_COLORS` (paleta/ícones compartilhados
@@ -782,9 +783,17 @@ não chamam `PdmGamification` nem são chamados por ela.
   não só texto — toda fonte aqui é estimativa (base genérica, IA), então se o
   usuário tiver o valor exato à mão (rótulo, por exemplo) corrige direto ali
   antes de salvar; `pdmDietConfirmPortion` lê o que estiver nos campos na
-  hora de salvar, não recalcula por conta própria. Um quarto modo, Manual,
-  pula esse passo — usuário digita os totais direto
-  (é o fallback pra prato caseiro/genérico que a busca não cobre bem).
+  hora de salvar, não recalcula por conta própria.
+- **Lançamento por macros** (modo `macros`, pedido do usuário; também pelo
+  botão "Lançar macros" no resumo do dia): registra o total de uma refeição ou
+  do **dia inteiro** sem detalhar comida por comida. Substituiu o antigo modo
+  Manual, que exigia nome (registros antigos seguem com `source: 'manual'`).
+  - Calorias saem de `PdmDiet.kcalFromMacros` (4/4/9) até o usuário digitar um
+    valor próprio (`dietAdd.kcalTyped`); apagar o campo devolve o cálculo.
+  - Basta um dos valores. Só calorias também vale.
+  - "Dia inteiro" é um tipo de refeição `macrosOnly`: só aparece nesse modo e
+    a escolha é desfeita ao sair dele. Ele **soma** com o que já foi lançado, e
+    a prévia mostra o total do dia justamente pra evitar contar em dobro.
 - **Busca por nome — duas fontes combinadas** (`js/diet-foodsearch.js`):
   uma base própria de ~70 pratos/alimentos brasileiros comuns (`BR_FOODS`,
   valores por 100g tipo TACO/USDA, embutida no arquivo — sem rede, nunca
@@ -813,7 +822,7 @@ não chamam `PdmGamification` nem são chamados por ela.
   resolve isso direto. Se a chave ainda não estiver configurada,
   `pdmOpenGeminiConfigModal()` abre e, ao salvar, **retoma sozinho** a
   pergunta pendente (`pdmSubmitGeminiConfig` chama `pdmDietAskAI()` de volta)
-  em vez de forçar o usuário a clicar de novo. Modo Manual continua
+  em vez de forçar o usuário a clicar de novo. O modo Macros continua
   disponível como último recurso pra qualquer prato que nem assim resolva.
 - **Reconhecimento por foto — Gemini (Google AI)**: diferente do Client ID
   do Google Agenda ou da config do Firebase, uma chave de API do Gemini
@@ -1070,6 +1079,29 @@ referencial do FAB (`position:fixed`), que pula de lugar. Anime os painéis.
   por ele.
 - `--dock-h` é a altura da barra: tudo que for `position:fixed` embaixo (FAB,
   toast) soma esse valor.
+
+### Personagem (`js/hero-art.js`, `art/`)
+
+Ilustração do próprio usuário, pedida e enviada por ele, convertida pra três
+tons no estilo dos retratos de Persona. É a cara do app, não um mascote
+genérico: não troque por outra arte sem ele pedir.
+
+- **Duas camadas**: `heroi-tinta.webp` (preto, branco e contorno) sobre
+  `heroi-silhueta.webp`, usada como máscara pintada com `--gold`. Por isso ele
+  muda de cor com o tema. `heroi-olhos.webp` é um recorte em alta só pro close
+  (ampliar a figura inteira borrava). São ~70 KB no total.
+- `pdmArtHtml(variante)` devolve o personagem; a variante só muda tamanho e
+  enquadramento (`.pdm-art--menu/face/empty/loading/dialog/level`). Lugar fixo
+  no HTML usa `data-art="variante"`.
+- **Onde aparece**: menu, carregamento, moldura de perfil (só enquanto não há
+  foto), frase do dia (como diálogo), agenda/missões/dieta vazias, subida de
+  nível, e o close dos olhos (`pdmShowCutin`) quando a última missão do dia é
+  resolvida. **Não** em cada missão: repetido dez vezes por dia, vira estorvo.
+- Sempre `aria-hidden` e `pointer-events:none`. Respira e pisca por CSS (as
+  pálpebras são um SVG nas coordenadas da imagem); parado quando está fora da
+  tela e com `prefers-reduced-motion`.
+- Se dia completo e subida de nível caem na mesma ação, o nível espera o close
+  terminar (`PDM_CUTIN_MS`).
 
 ## Views existentes (não duplicar)
 

@@ -18,6 +18,9 @@
     { key: 'lanche', name: 'Lanche' },
     { key: 'jantar', name: 'Jantar' },
     { key: 'outro', name: 'Outro' },
+    // Só faz sentido no lançamento por macros: ninguém "comeu um arroz no dia
+    // inteiro". A UI esconde esta opção nos outros modos.
+    { key: 'dia', name: 'Dia inteiro', macrosOnly: true },
   ];
 
   // ---------------------------------------------------------------
@@ -66,6 +69,11 @@
 
   function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
 
+  // Fatores de Atwater: 4 kcal/g de proteína e carboidrato, 9 de gordura.
+  function kcalFromMacros(protein, carbs, fat) {
+    return Math.round((Number(protein) || 0) * 4 + (Number(carbs) || 0) * 4 + (Number(fat) || 0) * 9);
+  }
+
   function addEntry(data) {
     const entry = {
       id: uid('diet'),
@@ -77,7 +85,7 @@
       protein: round1(data.protein),
       carbs: round1(data.carbs),
       fat: round1(data.fat),
-      source: data.source || 'manual', // 'manual' | 'search' | 'photo'
+      source: data.source || 'manual', // 'macros' | 'search' | 'photo' ('manual' em registros antigos)
       createdAt: new Date().toISOString(),
     };
     ENTRIES.push(entry);
@@ -135,6 +143,7 @@
   window.PdmDiet = {
     init,
     listMealTypes, getMealTypeName,
+    kcalFromMacros,
     listEntriesForDate, getEntry, addEntry, updateEntry, deleteEntry,
     computeDayTotals, getGoals, setGoals,
   };

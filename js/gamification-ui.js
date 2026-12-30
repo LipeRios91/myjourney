@@ -45,13 +45,14 @@
       queueFeedback('+' + result.xpGained + ' XP', opts.undoLabel, opts.onUndo);
     }
     if (result.dailyPlanBonus) {
-      queueFeedback('Planejamento do dia cumprido! +' + result.dailyPlanBonus + ' XP');
+      pdmShowCutin('Dia completo!', 'Bônus do dia: +' + result.dailyPlanBonus + ' XP');
     }
     if (result.skillLeveledUp) {
       queueFeedback('Habilidade evoluiu pra nível ' + result.skillLevelTo + '! +' + (result.skillLevelUpBonus || 0) + ' XP');
     }
     if (result.leveledUp) {
-      showLevelUpOverlay(result.levelTo);
+      // Se o dia também foi cumprido, a subida de nível espera o close acabar.
+      setTimeout(() => showLevelUpOverlay(result.levelTo), result.dailyPlanBonus ? PDM_CUTIN_MS : 0);
       queueFeedback('Novo nível: ' + result.levelTo.name + '!');
     } else if (result.newTiersUnlocked && result.newTiersUnlocked.length) {
       queueFeedback('Novos prêmios do Battle Pass desbloqueados!');

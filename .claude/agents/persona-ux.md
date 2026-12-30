@@ -55,6 +55,9 @@ Leia `CLAUDE.md` antes de tudo, em especial "Design system" e "Navegação".
 3. **Procure o componente existente.** A lâmina (`--blade`), a moldura do
    `.pdm-panel`, a linha `.pdm-mission` e a etiqueta `.pdm-eyebrow` resolvem
    quase tudo. Edite a regra no lugar; não empilhe uma sobrescrita embaixo.
+   O personagem (`js/hero-art.js`) é o próprio usuário em três tons: use
+   `pdmArtHtml()`, com parcimônia, onde houver emoção ou espaço vazio. Nunca
+   sob um texto que precise ser lido sem contorno.
 4. **Teste o que é difícil:** 320px, desktop, modo claro, cor vermelha e
    amarela, lista vazia, nome comprido, modal aberto com aviso na tela, botão
    Voltar, teclado, movimento reduzido, offline.
