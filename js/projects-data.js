@@ -103,6 +103,7 @@
     ['title', 'description', 'icon', 'color', 'goalId', 'skill', 'targetDate'].forEach((k) => { if (patch[k] !== undefined) p[k] = patch[k]; });
     return touch(p);
   }
+  function setMain(id) { markMain(PROJECTS, id); saveProjects(); }
   // Arquivar preserva tudo e tira da vista (inclusive as tarefas de hoje).
   function archiveProject(id) { const p = getProject(id); if (p) { p.archivedAt = now(); touch(p); } }
   function restoreProject(id) { const p = getProject(id); if (p) { p.archivedAt = null; touch(p); } }
@@ -404,7 +405,7 @@
 
   window.PdmProjects = {
     init, KINDS, ERROR_CAUSES, REVIEW_STEPS,
-    listProjects, listArchived, getProject, createProject, createFromPlan, updateProject,
+    listProjects, listArchived, getProject, createProject, createFromPlan, updateProject, setMain,
     archiveProject, restoreProject, deleteProject, addItem, updateItem, removeItem,
     createTask, getTask, updateTask, deleteTask, putTask, toggleTask, clearDone, givesXp,
     listTasks, listTasksForDate, listInbox, isLate, progress, daysLeft, currentSection,

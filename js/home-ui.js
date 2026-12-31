@@ -38,16 +38,64 @@
     if (el && !el.firstChild) el.innerHTML = '<svg viewBox="0 0 1189 916" preserveAspectRatio="none"><path d="' + AURA + '"/><path style="fill:#000" d="M-246 917L2 800V917Z"/></svg><i></i><b></b><u></u>';
   }
 
-  // A prova, o prazo ou o objetivo com data mais próxima. Sem nenhum, some.
-  function renderHomeCountdown(goals) {
+  // ---------------------------------------------------------------
+  // OBJETIVO PRINCIPAL
+  // ---------------------------------------------------------------
+  // Tudo que pode ser o principal: objetivos em aberto, projetos e planos.
+  function mainCandidates() {
+    const pick = (kind, x, name, open) => ({ kind, id: x.id, date: x.targetDate, name, main: x.main && x.main.on ? x.main.at : '', open: open + "('" + x.id + "')", item: x });
+    return PdmGoals.listGoals().filter((g) => g.status !== 'concluido').map((g) => pick('goal', g, g.name, 'pdmOpenGoalDetail'))
+      .concat(PdmProjects.listProjects().filter((p) => p.kind !== 'lista').map((p) => pick('project', p, p.title, 'pdmOpenProject')));
+  }
+  function mainPct(x) {
+    return Math.round(x.kind === 'goal' ? PdmGoals.computeGoalProgress(x.item).pct : PdmProjects.progress(x.id).pct);
+  }
+  // O que a pessoa escolheu; sem escolha, o prazo mais próximo.
+  function currentMain(list) {
     const today = todayISO();
-    const items = PdmProjects.listProjects().map((p) => ({ date: p.targetDate, name: p.title, open: 'pdmOpenProject(\'' + p.id + '\')' }))
-      .concat(goals.filter((g) => g.status !== 'concluido').map((g) => ({ date: g.targetDate, name: g.name, open: 'pdmOpenGoalDetail(\'' + g.id + '\')' })))
-      .filter((x) => x.date && x.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1));
-    const next = items[0], left = next && daysBetween(today, next.date);
-    document.getElementById('pdmHomeCountdown').innerHTML = !next ? '' :
-      '<button type="button" class="pdm-poster-count" onclick="' + next.open + '"><b>' + (left || 'Hoje') + '</b><span>' +
-      (left ? (left === 1 ? 'dia para' : 'dias para') : 'é o dia') + '<small>' + escapeHtml(next.name) + '</small></span></button>';
+    return list.filter((x) => x.main).sort((a, b) => (a.main > b.main ? -1 : 1))[0] ||
+      list.filter((x) => x.date && x.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1))[0] || null;
+  }
+  const plural = (n, one, many) => (n === 1 ? one : many);
+
+  function renderHomeCountdown() {
+    const x = currentMain(mainCandidates());
+    let big = '+', label = 'Objetivo principal', name = 'Toque para escolher';
+    if (x) {
+      const left = x.date ? daysBetween(todayISO(), x.date) : null;
+      name = x.name;
+      if (left === null) { big = mainPct(x) + '%'; label = 'concluído'; }
+      else if (left === 0) { big = 'Hoje'; label = 'é o dia'; }
+      else if (left < 0) { big = -left; label = plural(-left, 'dia de atraso', 'dias de atraso'); }
+      else { big = left; label = plural(left, 'dia para', 'dias para'); }
+    }
+    document.getElementById('pdmHomeCountdown').innerHTML = '<button type="button" class="pdm-poster-count" onclick="pdmOpenMainPicker()"><b>' + big +
+      '</b><span>' + label + '<small>' + escapeHtml(name) + '</small></span></button>';
+  }
+
+  function pdmOpenMainPicker() {
+    const list = mainCandidates(), now = currentMain(list), chosen = now && now.main;
+    const row = (active, onclick, title, sub) => '<button type="button" class="pdm-choice' + (active ? ' active' : '') + '" aria-pressed="' + !!active + '" onclick="' + onclick + '"><b>' + escapeHtml(title) + '</b><span>' + escapeHtml(sub) + '</span></button>';
+    const group = (kind, title) => {
+      const items = list.filter((x) => x.kind === kind);
+      return items.length ? '<div class="pdm-field"><label>' + title + '</label><div class="pdm-choice-list">' + items.map((x) =>
+        row(chosen && x === now, "pdmSetMain('" + x.kind + "','" + x.id + "')", x.name, (x.date ? 'Prazo: ' + formatDateLabel(x.date) : 'Sem prazo') + ' · ' + mainPct(x) + '% concluído')).join('') + '</div></div>' : '';
+    };
+    document.getElementById('pdmMainGoalBody').innerHTML =
+      (now ? '<button type="button" class="pdm-btn" style="width:100%;margin-bottom:18px;" onclick="pdmCloseModal(\'pdmMainGoalModal\'); ' + now.open + '">Abrir ' + escapeHtml(now.name) + '</button>' : '') +
+      (list.length ? '<p class="pdm-field-hint">Escolha o que fica em destaque na Home. Com prazo, ela conta os dias; sem prazo, mostra quanto já foi concluído.</p>' +
+        group('goal', 'Objetivos') + group('project', 'Projetos e planos') +
+        '<div class="pdm-field"><label>Automático</label><div class="pdm-choice-list">' + row(!chosen, 'pdmSetMain()', 'Prazo mais próximo', 'Muda sozinho conforme as datas chegam') + '</div></div>'
+        : '<p>Você ainda não tem objetivos nem projetos. Crie um para deixar em destaque na Home.</p>');
+    document.getElementById('pdmMainGoalModal').classList.add('open');
+  }
+  // Um só entre os dois domínios: marcar em um desmarca no outro.
+  function pdmSetMain(kind, id) {
+    PdmGoals.setMain(kind === 'goal' ? id : null);
+    PdmProjects.setMain(kind === 'project' ? id : null);
+    pdmCloseModal('pdmMainGoalModal');
+    window.pdmRenderAll();
+    pdmToast(id ? 'Objetivo principal definido.' : 'A Home volta a mostrar o prazo mais próximo.');
   }
 
   // As habilidades mais evoluídas, em faixas com o rank.
@@ -187,7 +235,7 @@
 
       renderHomeFigure();
       renderHomeGreeting();
-      renderHomeCountdown(activeGoals);
+      renderHomeCountdown();
       renderHomeSummary(missions);
       renderHomeMissions(missions);
       renderHomeTasks();
@@ -202,5 +250,5 @@
     }
   }
 
-  window.pdmRenderHome = pdmRenderHome;
+  Object.assign(window, { pdmRenderHome, pdmOpenMainPicker, pdmSetMain });
 })();

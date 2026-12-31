@@ -14,7 +14,7 @@
 // sobre um fundo claro (e vice-versa) — ver deriveShades() abaixo.
 //
 // É preferência de dispositivo, não progresso: "Zerar todo o progresso"
-// não mexe nela (mesmo tratamento da foto de perfil).
+// não mexe nela (não é progresso).
 
 (function () {
   const KEY = 'mestre-theme';

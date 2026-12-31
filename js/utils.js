@@ -11,6 +11,14 @@ function dayOfYear() {
   const start = new Date(now.getFullYear(), 0, 0);
   return Math.floor((now - start) / 86400000);
 }
+// O "principal" da Home é um só entre objetivos, projetos e planos. A marca
+// ({on, at}) mora no próprio item, então sincroniza com ele; se dois aparelhos
+// escolherem diferente, vale a escolha mais recente.
+function markMain(list, id) {
+  const at = new Date().toISOString();
+  list.forEach((x) => { if (x.id === id || (x.main && x.main.on)) x.main = { on: x.id === id, at }; });
+}
+
 function daysBetween(a, b) {
   return Math.round((new Date(b) - new Date(a)) / 86400000);
 }

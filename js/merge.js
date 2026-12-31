@@ -102,11 +102,17 @@
     });
     return Array.from(out.values());
   }
+  // Qual é o principal da Home: vale a escolha mais recente dos dois lados.
+  function withMain(out, l, c) {
+    const at = (x) => (x.main && x.main.at) || '';
+    if (at(l) || at(c)) out.main = at(c) > at(l) ? c.main : l.main;
+    return out;
+  }
   function mergeProject(l, c) {
     const [a, b] = newest(l, c);
     const out = Object.assign({}, b, a);
     ['sections', 'domains', 'mocks', 'errors', 'routine'].forEach((k) => { if (a[k] || b[k]) out[k] = unionById(a[k], b[k]); });
-    return out;
+    return withMain(out, l, c);
   }
   // O XP só pode contar uma vez quando os dois aparelhos concluíram o mesmo item.
   function undoXp(kept, dropped, undo) {
@@ -150,7 +156,7 @@
         const id = h.id || JSON.stringify(h);
         return seen[id] ? false : (seen[id] = true);
       });
-      return Object.assign({}, c, l, { history });
+      return withMain(Object.assign({}, c, l, { history }), l, c);
     }
     if (key === 'mestre-monthly-photos' && l && c && typeof l === 'object' && typeof c === 'object') {
       return { photo: l.photo || c.photo || null, weight: l.weight != null ? l.weight : (c.weight != null ? c.weight : null) };

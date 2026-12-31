@@ -307,39 +307,6 @@ html, body {
 .pdm-tag.late { background:#C4203A; color:#FFF; }
 
 /* ---------- HERO / DASHBOARD ---------- */
-.pdm-hero { display:flex; gap:20px; align-items:center; position:relative; z-index:1; }
-
-.pdm-frame-wrap { position:relative; width:96px; height:104px; flex-shrink:0; cursor:pointer; background:none; border:none; padding:0; }
-/* A moldura evolui com o nível: cada estágio troca a cor do caco de trás e
-   os últimos ganham pontas. */
-.pdm-frame-ring { position:absolute; inset:-7px; background: var(--line); clip-path: polygon(6% 10%, 97% 0, 100% 86%, 0 100%); }
-.pdm-frame-wrap[data-stage="1"] .pdm-frame-ring { background:#8a8f9e; }
-.pdm-frame-wrap[data-stage="2"] .pdm-frame-ring { background:#a7855a; }
-.pdm-frame-wrap[data-stage="3"] .pdm-frame-ring { background:#c2c6d6; }
-.pdm-frame-wrap[data-stage="4"] .pdm-frame-ring { background: var(--gold-dim); }
-.pdm-frame-wrap[data-stage="5"] .pdm-frame-ring { background: var(--gold); }
-.pdm-frame-wrap[data-stage="6"] .pdm-frame-ring,
-.pdm-frame-wrap[data-stage="7"] .pdm-frame-ring,
-.pdm-frame-wrap[data-stage="8"] .pdm-frame-ring {
-  inset:-13px; background: var(--gold);
-  clip-path: polygon(8% 14%, 30% 9%, 38% 0, 48% 8%, 96% 3%, 92% 34%, 100% 44%, 93% 55%, 97% 88%, 66% 91%, 56% 100%, 48% 92%, 3% 97%, 8% 62%, 0 50%, 7% 40%);
-}
-.pdm-frame-wrap[data-stage="7"] .pdm-frame-ring { background: linear-gradient(135deg, var(--gold), var(--blade)); }
-.pdm-frame-wrap[data-stage="8"] .pdm-frame-ring { background: linear-gradient(110deg, var(--gold), #FFF 45%, var(--gold) 60%); background-size:240% 100%; animation: pdmShine 4s linear infinite; }
-@keyframes pdmShine { from { background-position:120% 0; } to { background-position:-120% 0; } }
-.pdm-avatar {
-  position:relative; width:100%; height:100%; overflow:hidden; background:#07070B; color:#FFF;
-  display:flex; align-items:center; justify-content:center; font-family:'Anton',sans-serif; font-weight:400; font-size:52px;
-  clip-path: polygon(8% 7%, 95% 0, 98% 91%, 3% 100%);
-}
-.pdm-avatar img { width:100%; height:100%; object-fit:cover; }
-.pdm-avatar-hint {
-  position:absolute; bottom:-6px; right:-8px; width:28px; height:28px; background: var(--blade); color: var(--blade-ink);
-  display:flex; align-items:center; justify-content:center; font-family:'Anton',sans-serif; font-weight:400; font-size:16px;
-  clip-path: polygon(10% 0, 100% 12%, 90% 100%, 0 88%);
-}
-
-.pdm-hero-info { flex:1; min-width:0; }
 .pdm-level-name { font-family:'Anton',sans-serif; font-weight:400; font-size:36px; line-height:1.02; text-transform:uppercase; color:var(--fog); margin-bottom:5px; text-shadow: 3px 3px 0 color-mix(in srgb, var(--gold) 70%, transparent); overflow-wrap:anywhere; }
 .pdm-level-sub { font-family:'Space Mono',monospace; font-size:12px; color: var(--dim); margin-bottom: 12px; letter-spacing:0.03em; }
 .pdm-xpbar-row { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--dim); margin-bottom:5px; font-family:'Oswald',sans-serif; letter-spacing:0.03em; }
@@ -713,8 +680,6 @@ html, body {
 .pdm-home-snapshot .pdm-stat-tile-text b { font-size:31px; color:#FFF; line-height:1; }
 .pdm-home-snapshot .pdm-stat-tile-text span { font-size:12px; letter-spacing:0; color:#C9C9D6; }
 .pdm-home-snapshot .hot b { display:inline-block; background:#FFF; color:#07070B; padding:0 9px 2px; transform: rotate(-4deg); }
-.pdm-profile-photo { display:flex; align-items:center; gap:24px; margin:12px 8px 20px; }
-.pdm-profile-photo .pdm-field-hint { margin:0; }
 
 /* ---------- PROJETOS, LISTAS E ESTUDOS (js/projects-ui.js) ---------- */
 .pdm-quick-add { display:flex; gap:8px; margin:0 0 12px; }
@@ -1396,7 +1361,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 .pdm-pose.once.pdm-art--menu .pdm-pose-fig { transform: scaleX(-1); }
 .menu-open .pdm-art--menu { animation: pdmArtIn .38s .06s backwards cubic-bezier(.2,1.1,.4,1); }
 @keyframes pdmArtIn { from { transform: translateX(80%) rotate(6deg); } }
-/* Rosto no lugar da inicial, enquanto não houver foto de perfil. */
+/* Rosto do personagem no mini-perfil do cabeçalho. */
 .pdm-art--face { position:absolute; inset:0; }
 .pdm-art--face .pdm-art-fig { width:208%; left:-46%; top:4%; }
 .pdm-art--empty { width:min(250px, 74%); margin:-6px auto 14px; border-bottom:5px solid var(--gold); overflow:hidden; }
@@ -1439,7 +1404,6 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 /* ---------- FILL WIDER VIEWPORTS ---------- */
 @media (min-width: 640px) {
   .pdm-panel { padding: 30px 32px 34px; }
-  .pdm-frame-wrap { width: 124px; height: 132px; }
   .pdm-level-name { font-size: 46px; }
   .pdm-eyebrow { font-size: 23px; }
   .pdm-skills-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -1520,7 +1484,6 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 
   /* Escala */
   .pdm-eyebrow { font-size:27px; padding:7px 24px 9px 15px; margin-top:-6px; }
-  .pdm-frame-wrap { width:158px; height:168px; }
   .pdm-level-name { font-size:62px; }
   .pdm-stat-tile { padding:16px 18px; }
   .pdm-stat-tile b { font-size:36px; }
@@ -1620,9 +1583,6 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 @media (max-width: 359px) {
   .pdm-brand-text { letter-spacing:0.05em; }
   .pdm-mini-name { max-width:58px; }
-  .pdm-hero { gap:16px; }
-  .pdm-frame-wrap { width:74px; height:84px; }
-  .pdm-avatar { font-size:40px; }
   .pdm-level-name { font-size:30px; }
   .pdm-streak-badge { font-size:12px; gap:6px; padding:6px 11px 6px 9px; }
 }
@@ -2056,14 +2016,6 @@ if ('serviceWorker' in navigator) {
       <div class="pdm-view" data-view="perfil">
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Sua ficha</div>
-          <div class="pdm-profile-photo">
-            <div class="pdm-frame-wrap" data-stage="0" id="pdmFrameWrap" role="button" tabindex="0" aria-label="Trocar foto de perfil" onclick="pdmOpenPhotoPicker('profile')">
-              <div class="pdm-frame-ring"></div>
-              <div class="pdm-avatar" id="pdmAvatar">H</div>
-              <div class="pdm-avatar-hint">+</div>
-            </div>
-            <p class="pdm-field-hint">Toque na moldura pra trocar a foto. Ela muda conforme você sobe de nível.</p>
-          </div>
           <div class="pdm-stat-grid" id="pdmProfileStats" style="margin-top:6px;"></div>
         </div>
 
@@ -2080,6 +2032,17 @@ if ('serviceWorker' in navigator) {
   </div>
 
   <!-- Home quick-create modal (atalho do FAB) -->
+  <div class="pdm-modal-bg" id="pdmMainGoalModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal">
+      <h3>Objetivo principal</h3>
+      <div id="pdmMainGoalBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmMainGoalModal')">Fechar</button>
+        <button class="pdm-btn" onclick="pdmCloseModal('pdmMainGoalModal'); pdmOpenGoalForm();">Novo objetivo</button>
+      </div>
+    </div>
+  </div>
+
   <div class="pdm-modal-bg" id="pdmHomeQuickCreateModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Criar</h3>
@@ -2227,20 +2190,6 @@ if ('serviceWorker' in navigator) {
       <div class="pdm-modal-row">
         <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmCardioModal')">Cancelar</button>
         <button class="pdm-btn" onclick="pdmSubmitCardio()">Lançar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Photo modal -->
-  <div class="pdm-modal-bg" id="pdmPhotoModal" role="dialog" aria-modal="true">
-    <div class="pdm-modal">
-      <h3 id="pdmPhotoModalTitle">Foto</h3>
-      <img id="pdmPhotoModalImg" style="display:none;" />
-      <p id="pdmPhotoModalText"></p>
-      <input type="file" accept="image/*" class="pdm-file-input" id="pdmFileInput" onchange="pdmHandleFile(event)" />
-      <div class="pdm-modal-row">
-        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmPhotoModal')">Fechar</button>
-        <button class="pdm-btn" onclick="document.getElementById('pdmFileInput').click()">Enviar foto</button>
       </div>
     </div>
   </div>
@@ -2607,23 +2556,6 @@ const QUOTES = [
 // js/gamification-data.js (window.PdmGamification) — mesmo padrão de
 // GOAL_CATEGORIES em js/goals-data.js.
 
-// ---------------------------------------------------------------
-// FOTO DE PERFIL (as de evolução são de js/body-data.js)
-// ---------------------------------------------------------------
-let PROFILE_PHOTO = null;
-
-async function loadPhotos() {
-  try {
-    const p = await window.storage.get('mestre-profile-photo');
-    PROFILE_PHOTO = p ? JSON.parse(p.value).dataUrl : null;
-  } catch(e) { PROFILE_PHOTO = null; }
-}
-
-async function saveProfilePhoto() {
-  try { await window.storage.set('mestre-profile-photo', JSON.stringify({dataUrl: PROFILE_PHOTO})); }
-  catch(e) { pdmToast('Erro ao salvar a foto.'); }
-}
-
 // Ponte pro módulo de Hábitos & Missões e de Objetivos — hoje só o toast
 // genérico de erro; XP/nível/streak são responsabilidade exclusiva de
 // window.PdmGamification (js/gamification-data.js).
@@ -2681,11 +2613,8 @@ function renderHeader() {
   const totalXP = PdmGamification.getTotalXP();
   const info = PdmGamification.getLevelInfo(totalXP);
   const streak = PdmGamification.getStreak();
-  const avatarHtml = PROFILE_PHOTO ? '<img src="'+PROFILE_PHOTO+'" alt="">' : pdmArtHtml('face');
-  document.getElementById('pdmMiniAvatar').innerHTML = avatarHtml;
+  document.getElementById('pdmMiniAvatar').innerHTML = pdmArtHtml('face');
   document.getElementById('pdmMiniName').innerHTML = '<b>' + info.current.name + '</b>' + totalXP + ' XP';
-  document.getElementById('pdmAvatar').innerHTML = avatarHtml;
-  document.getElementById('pdmFrameWrap').dataset.stage = info.stage;
   document.getElementById('pdmLevelName').textContent = info.current.name;
   document.getElementById('pdmLevelSub').textContent = 'Nível geral: ' + totalXP + ' XP';
   document.getElementById('pdmXpToNext').textContent = info.toNext;
@@ -2820,14 +2749,6 @@ function renderAll() {
 // ---------------------------------------------------------------
 // PHOTO HANDLING
 // ---------------------------------------------------------------
-function pdmOpenPhotoPicker() {
-  const img = document.getElementById('pdmPhotoModalImg');
-  document.getElementById('pdmPhotoModalTitle').textContent = 'Foto de perfil';
-  document.getElementById('pdmPhotoModalText').textContent = 'Essa imagem aparece na sua moldura, que evolui conforme seu nível sobe.';
-  if (PROFILE_PHOTO) { img.src = PROFILE_PHOTO; img.style.display='block'; } else { img.style.display='none'; }
-  document.getElementById('pdmPhotoModal').classList.add('open');
-}
-
 function resizeImage(file, maxDim) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -2848,21 +2769,6 @@ function resizeImage(file, maxDim) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
-}
-
-async function pdmHandleFile(evt) {
-  const file = evt.target.files[0];
-  if (!file) return;
-  try {
-    PROFILE_PHOTO = await resizeImage(file, 500);
-    await saveProfilePhoto();
-    pdmToast('Foto salva.');
-    pdmCloseModal('pdmPhotoModal');
-    renderHeader();
-  } catch(e) {
-    pdmToast('Não foi possível processar a imagem.');
-  }
-  evt.target.value = '';
 }
 
 function pdmCloseModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -2937,8 +2843,6 @@ function pdmInitPassDrag() {
 // ---------------------------------------------------------------
 window.pdmGoto = pdmGoto;
 window.pdmOpenTierModal = pdmOpenTierModal;
-window.pdmOpenPhotoPicker = pdmOpenPhotoPicker;
-window.pdmHandleFile = pdmHandleFile;
 window.pdmResizeImage = resizeImage;
 window.pdmCloseModal = pdmCloseModal;
 window.pdmOpenModal = pdmOpenModal;
@@ -2961,7 +2865,6 @@ window.pdmToast = pdmToast;
   // depois pra decidir se semeia os hábitos padrão legados ou deixa o
   // Onboarding guiar a criação do primeiro hábito real.
   if (window.PdmOnboarding) await window.PdmOnboarding.init();
-  await loadPhotos();
   await window.PdmGamification.init();
   await window.PdmGoals.init();
   await window.PdmHM.init();

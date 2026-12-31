@@ -282,6 +282,7 @@
 
     html += '<div class="pdm-detail-actions">';
     html += '<button class="pdm-btn" onclick="pdmCloseModal(\'pdmGoalDetailModal\'); pdmOpenGoalForm(\'' + g.id + '\')">Editar objetivo</button>';
+    if (!g.archivedAt && g.status !== 'concluido' && !(g.main && g.main.on)) html += '<button class="pdm-btn-ghost" onclick="pdmCloseModal(\'pdmGoalDetailModal\'); pdmSetMain(\'goal\',\'' + g.id + '\')">Tornar principal</button>';
     if (g.archivedAt) html += '<button class="pdm-btn-ghost" onclick="pdmUIRestoreGoal(\'' + g.id + '\')">Restaurar</button>';
     else html += '<button class="pdm-btn-ghost" onclick="pdmUIArchiveGoal(\'' + g.id + '\')" style="border-color:var(--rose);color:var(--rose-pale);">Excluir objetivo</button>';
     html += '</div>';

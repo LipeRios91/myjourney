@@ -41,7 +41,7 @@
     'mestre-goal-categories',
     'mestre-gamification',
     'mestre-skills',
-    'mestre-profile-photo',
+    'mestre-profile-photo', // recurso removido na v46; fica aqui pra "Começar do zero" ainda apagar a antiga
     'mestre-monthly-photos',
     'mestre-weights',
     'mestre-diet-entries',

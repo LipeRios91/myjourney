@@ -376,12 +376,19 @@ delega pros handlers que já existem nos outros módulos.
   Persona 5): o personagem ajeitando os óculos em alta (`art/poster-*.webp`, duas
   camadas como as poses, mais o contorno recortado em SVG `AURA` e o fundo
   `art/estrelas.webp` usado como máscara), a data como calendário recortado, a
-  contagem do prazo mais próximo (projeto, plano ou objetivo; sem nenhum, some), a
+  contagem do objetivo principal, a
   placa do nível e o resumo do dia. Texto só em recorte preto ou branco, porque a
   cor de fundo é a que a pessoa escolher. `renderHomeFigure()` monta a figura uma
   vez só. Por isso o menu do PC fica sem personagem na Home (`VIEW_POSES.home`).
 - **Ranks** (`.pdm-ranks`): as 4 habilidades com mais XP. A sequência mora na placa,
-  e a moldura da foto de perfil mudou pra view `perfil`.
+  e não existe mais foto de perfil (tirada a pedido dele; o rosto do cabeçalho é
+  sempre o personagem). A chave `mestre-profile-photo` segue nas listas de nuvem e
+  backup só pra "Começar do zero" apagar a de quem já tinha.
+- **Objetivo principal** (`currentMain` em `home-ui.js`): a contagem do pôster é o
+  objetivo, projeto ou plano que a pessoa escolher tocando nela
+  (`#pdmMainGoalModal`); sem escolha, o prazo mais próximo. Sem data mostra o
+  percentual. A marca é `item.main = {on, at}` no próprio item (`markMain`) e, na
+  junção entre aparelhos, vale o `at` mais novo (`withMain`).
 - O painel "Frase do dia" (`#pdmQuoteText`/`#pdmQuoteAuthor`, renderizado por
   `renderQuote()` no script legado) mora no fim da Home — saiu do Passe pra
   cá, pedido explícito do usuário. Continua sendo os mesmos IDs/função de
@@ -1143,7 +1150,7 @@ guarda os princípios e os pisos de usabilidade;
 - É preferência de dispositivo, não progresso: `PdmTheme.setAccent`/
   `setMode`/`resetAccent` gravam em `localStorage` direto (`mestre-theme`),
   fora do fluxo de `window.storage`/`STATE`, e "Zerar todo o progresso" não
-  mexe nisso (mesmo tratamento da foto de perfil). `PdmTheme.init()` roda
+  mexe nisso (é preferência do aparelho). `PdmTheme.init()` roda
   logo no início do boot (`init()` no script legado, antes até de
   `loadPhotos()`), pra o tema já estar aplicado quando a tela carrega.
 
@@ -1231,8 +1238,8 @@ genérico: não troque por outra arte sem ele pedir.
   Lugares: o menu alterna retrato, `bracos` e `apontar` a cada abertura; `estudo`
   na contagem da prova; `relogio` no treino aberto; `bracos` na lista toda
   riscada; `vitoria`/`oculos` nas faixas e na subida de nível.
-- **Onde aparece**: menu, carregamento, moldura de perfil (só enquanto não há
-  foto), frase do dia (como diálogo), agenda/missões/dieta vazias, subida de
+- **Onde aparece**: menu, carregamento, cabeçalho e pôster da Home,
+  frase do dia (como diálogo), agenda/missões/dieta vazias, subida de
   nível, e o close dos olhos (`pdmShowCutin`) quando a última missão do dia é
   resolvida. **Não** em cada missão: repetido dez vezes por dia, vira estorvo.
 - Sempre `aria-hidden` e `pointer-events:none`. Respira e pisca por CSS (as

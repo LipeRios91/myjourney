@@ -81,6 +81,7 @@
       .slice()
       .sort((a, b) => (a.archivedAt ? 1 : 0) - (b.archivedAt ? 1 : 0) || a.name.localeCompare(b.name, 'pt-BR'));
   }
+  function setMain(id) { markMain(GOALS, id); saveGoals(); }
   function getGoal(id) { return GOALS.find((g) => g.id === id) || null; }
 
   function createGoal(data) {
@@ -256,6 +257,7 @@
     createGoalCategory,
     listGoals,
     getGoal,
+    setMain,
     createGoal,
     updateGoal,
     archiveGoal,
