@@ -75,17 +75,17 @@
   // tela atual. Cruzar os 900px (girar, redimensionar) refaz a arte certa.
   const wide = window.matchMedia('(min-width: 900px)');
   const VIEW_POSES = {
-    home: '', quests: 'lista', habits: 'relogio', projetos: 'apontar', goals: 'bracos', habilidades: 'treino', pass: 'vitoria',
+    home: null, quests: 'lista', habits: 'relogio', projetos: 'apontar', goals: 'bracos', habilidades: 'treino', pass: 'vitoria',
     diet: 'comer', treinos: 'treino', estatisticas: 'estudo', config: 'descanso', perfil: 'bracos',
   };
-  let sidePose = null;
+  let sidePose; // null: a Home já tem o personagem no pôster
   function syncSidePose() {
-    const pose = wide.matches ? VIEW_POSES[currentView] || '' : MENU_POSES[menuPose];
+    const pose = wide.matches ? VIEW_POSES[currentView] : MENU_POSES[menuPose];
     if (pose === sidePose) return;
-    sidePose = wide.matches ? pose : null;
-    document.querySelector('.pdm-nav [data-art]').innerHTML = pdmArtHtml('menu', pose);
+    sidePose = wide.matches ? pose : undefined;
+    document.querySelector('.pdm-nav [data-art]').innerHTML = pose === null ? '' : pdmArtHtml('menu', pose);
   }
-  wide.addEventListener('change', () => { sidePose = null; setMenu(false); syncSidePose(); });
+  wide.addEventListener('change', () => { sidePose = undefined; setMenu(false); syncSidePose(); });
 
   function setMenu(open) {
     if (!root() || open === isMenuOpen()) return;

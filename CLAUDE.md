@@ -372,6 +372,16 @@ delega pros handlers que já existem nos outros módulos.
   foram migrados silenciosamente continuam recebendo os hábitos padrão
   semeados automaticamente no primeiro uso (ver `PdmHM.init`), então esse
   estado vazio continua raro pra eles.
+- **O topo é um pôster** (`.pdm-poster-hero`, pedido do usuário com referências de
+  Persona 5): o personagem ajeitando os óculos em alta (`art/poster-*.webp`, duas
+  camadas como as poses, mais o contorno recortado em SVG `AURA` e o fundo
+  `art/estrelas.webp` usado como máscara), a data como calendário recortado, a
+  contagem do prazo mais próximo (projeto, plano ou objetivo; sem nenhum, some), a
+  placa do nível e o resumo do dia. Texto só em recorte preto ou branco, porque a
+  cor de fundo é a que a pessoa escolher. `renderHomeFigure()` monta a figura uma
+  vez só. Por isso o menu do PC fica sem personagem na Home (`VIEW_POSES.home`).
+- **Ranks** (`.pdm-ranks`): as 4 habilidades com mais XP. A sequência mora na placa,
+  e a moldura da foto de perfil mudou pra view `perfil`.
 - O painel "Frase do dia" (`#pdmQuoteText`/`#pdmQuoteAuthor`, renderizado por
   `renderQuote()` no script legado) mora no fim da Home — saiu do Passe pra
   cá, pedido explícito do usuário. Continua sendo os mesmos IDs/função de
@@ -384,13 +394,6 @@ delega pros handlers que já existem nos outros módulos.
   visual arredondado/claro da referência, só a estrutura). A antiga fileira
   de 3 botões fixos no topo saiu; as mesmas 3 ações continuam existindo, só
   que atrás do FAB, reduzindo o que aparece "sempre visível" na tela.
-- **"Resumo do dia" ganhou ícone por tile** (`homeStatTile()` em
-  `home-ui.js`, wrapper visual só — mesma marcação de `statTile()` por
-  baixo) — inspirado no "snapshot" com ícones da referência. `statTile()`
-  genérico de `js/utils.js` continua sem ícone, usado por todo o resto do
-  app (detalhe de hábito/objetivo etc.); a variante com ícone é específica
-  da Home, não virou padrão global pra não forçar ícone em lugares que não
-  pediram.
 
 ## Onboarding Inicial
 

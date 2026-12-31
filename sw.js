@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v44';
+const CACHE_NAME = 'jornada-do-heroi-v45';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,9 @@ const APP_SHELL = [
   './art/heroi-tinta.webp',
   './art/heroi-silhueta.webp',
   './art/heroi-olhos.webp',
+  './art/poster-tinta.webp',
+  './art/poster-silhueta.webp',
+  './art/estrelas.webp',
   './art/anim-apontar-silhueta.webp',
   './art/anim-apontar-tinta.webp',
   './art/anim-estudo-silhueta.webp',

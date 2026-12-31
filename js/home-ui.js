@@ -22,22 +22,48 @@
     const dateEl = document.getElementById('pdmHomeDate');
     if (!greetingEl || !dateEl) return;
     greetingEl.textContent = greetingText();
-    const dateStr = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-    dateEl.textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+    const d = new Date(), week = d.toLocaleDateString('pt-BR', { weekday: 'long' }).split('-')[0];
+    dateEl.setAttribute('role', 'img');
+    dateEl.setAttribute('aria-label', d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
+    dateEl.innerHTML = '<div class="pdm-cal-num"><b>' + d.getDate() + '</b><span>/' + (d.getMonth() + 1) + '</span></div><div class="pdm-cal-week">' +
+      Array.from(week).map((ch, i) => '<span class="pdm-cut pdm-cut-' + (i * 3 + 1) % 5 + '">' + ch.toUpperCase() + '</span>').join('') + '</div>';
   }
 
-  // Variante de statTile() com ícone — só usada no snapshot da Home (o
-  // statTile "puro" de js/utils.js continua servindo os outros lugares que
-  // não querem ícone, ex: detalhe de hábito/objetivo).
-  const SNAPSHOT_ICONS = {
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6L9 17l-5-5"/></svg>',
-    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
-    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>',
-    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
-  };
-  function homeStatTile(iconKey, value, label) {
-    return '<div class="pdm-stat-tile"><div class="pdm-stat-tile-icon">' + SNAPSHOT_ICONS[iconKey] + '</div>' +
-      '<div class="pdm-stat-tile-text"><b>' + value + '</b><span>' + label + '</span></div></div>';
+  // O pôster é montado uma vez só: redesenhar a cada toque recomeçaria o
+  // brilho da lente. As camadas são as mesmas do personagem (js/hero-art.js),
+  // mais o contorno recortado, que é um desenho à parte.
+  const AURA = 'M-330 921 L-196 846 -168 862 -84 796 -52 812 0 788 72 745 108 737 150 709 189 706 238 656 270 663 308 624 340 630 352 548 410 555 344 544 386 502 349 434 343 400 323 361 339 325 346 276 364 261 347 182 406 199 415 149 444 163 510 103 534 95 581 58 587 89 631 25 669 71 725 72 757 93 827 77 833 131 869 143 891 173 946 221 945 264 990 337 979 367 992 448 941 433 904 516 879 507 918 492 934 531 993 529 1001 581 1056 604 1057 641 1102 716 1073 760 1130 775 1094 811 1141 856 1121 890 1219 921 Z';
+  function renderHomeFigure() {
+    const el = document.getElementById('pdmHomeFigure');
+    if (el && !el.firstChild) el.innerHTML = '<svg viewBox="0 0 1189 916" preserveAspectRatio="none"><path d="' + AURA + '"/><path style="fill:#000" d="M-246 917L2 800V917Z"/></svg><i></i><b></b><u></u>';
+  }
+
+  // A prova, o prazo ou o objetivo com data mais próxima. Sem nenhum, some.
+  function renderHomeCountdown(goals) {
+    const today = todayISO();
+    const items = PdmProjects.listProjects().map((p) => ({ date: p.targetDate, name: p.title, open: 'pdmOpenProject(\'' + p.id + '\')' }))
+      .concat(goals.filter((g) => g.status !== 'concluido').map((g) => ({ date: g.targetDate, name: g.name, open: 'pdmOpenGoalDetail(\'' + g.id + '\')' })))
+      .filter((x) => x.date && x.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const next = items[0], left = next && daysBetween(today, next.date);
+    document.getElementById('pdmHomeCountdown').innerHTML = !next ? '' :
+      '<button type="button" class="pdm-poster-count" onclick="' + next.open + '"><b>' + (left || 'Hoje') + '</b><span>' +
+      (left ? (left === 1 ? 'dia para' : 'dias para') : 'é o dia') + '<small>' + escapeHtml(next.name) + '</small></span></button>';
+  }
+
+  // As habilidades mais evoluídas, em faixas com o rank.
+  function renderHomeRanks() {
+    const list = PdmGamification.getActiveSkills().map((s) => Object.assign({ name: s.name }, PdmGamification.getSkillLevelInfo(s.key)))
+      .sort((a, b) => b.xp - a.xp).slice(0, 4);
+    const el = document.getElementById('pdmHomeRanks');
+    el.style.display = list.length ? '' : 'none';
+    el.innerHTML = '<div class="pdm-section-head"><div class="pdm-eyebrow">Habilidades</div></div>' + list.map((s, i) =>
+      '<button type="button" class="pdm-rank' + (!i && s.xp ? ' top' : '') + '" style="--i:' + i + '" onclick="pdmGoto(\'habilidades\')">' +
+        '<span class="pdm-rank-kind">' + s.xp + ' XP</span><span class="pdm-rank-name">' + escapeHtml(s.name) + '</span>' +
+        '<span class="pdm-rank-num">Rank <b>' + s.level + '</b></span><span class="pdm-rank-bar"><i style="width:' + s.progressPct + '%"></i></span></button>').join('');
+  }
+
+  function homeStatTile(value, label, hot) {
+    return '<div class="pdm-stat-tile"><div class="pdm-stat-tile-text' + (hot ? ' hot' : '') + '"><b>' + value + '</b><span>' + label + '</span></div></div>';
   }
 
   function renderHomeSummary(missions) {
@@ -49,8 +75,8 @@
     const late = pendingList.filter((m) => m.time && m.time < nowHM).length;
     const consideredTotal = missions.filter((m) => m.status !== 'cancelada').length;
     const pct = consideredTotal ? Math.round((completed / consideredTotal) * 100) : 0;
-    grid.innerHTML = homeStatTile('check', completed, 'Concluídas') + homeStatTile('clock', pendingList.length, 'Pendentes') +
-      homeStatTile('alert', late, 'Atrasadas') + homeStatTile('target', pct + '%', 'Do dia');
+    grid.innerHTML = homeStatTile(completed, 'Concluídas') + homeStatTile(pendingList.length, 'Pendentes') +
+      homeStatTile(late, 'Atrasadas', late > 0) + homeStatTile(pct + '%', 'Do dia');
   }
 
   function nextMissionId(missions) {
@@ -120,10 +146,8 @@
   }
 
   function renderHomeStreak() {
-    const grid = document.getElementById('pdmHomeStreak');
-    if (!grid || !window.PdmGamification) return;
-    const s = window.PdmGamification.getStreak();
-    grid.innerHTML = statTile(s.count || 0, 'Sequência atual') + statTile(s.best || 0, 'Melhor sequência');
+    const s = PdmGamification.getStreak();
+    document.getElementById('pdmHomeBest').textContent = s.best > s.count ? 'Recorde: ' + s.best + ' dias' : '';
   }
 
   function renderHomeEmptyState() {
@@ -161,12 +185,15 @@
       contentEl.style.display = hasNothing ? 'none' : '';
       if (hasNothing) { renderHomeEmptyState(); return; }
 
+      renderHomeFigure();
       renderHomeGreeting();
+      renderHomeCountdown(activeGoals);
       renderHomeSummary(missions);
       renderHomeMissions(missions);
       renderHomeTasks();
       renderHomeGoals(activeGoals);
       renderHomeHabits(todaysHabits, today);
+      renderHomeRanks();
       renderHomeStreak();
     } catch (e) {
       contentEl.style.display = '';
