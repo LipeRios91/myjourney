@@ -15,20 +15,41 @@
     '<path fill="#FFF" d="M501 216C503 195 514 181 530 181C543 182 549 196 551 216C538 224 514 224 501 216Z"/>' +
     '<path fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" d="M504 205Q526 222 549 205"/>';
 
+  // Poses. As com `n` são folhas de quadros (art/anim-*): `s` é a duração e
+  // `once` toca uma vez e segura o último quadro. As demais são uma imagem só.
+  const POSES = {
+    treino: { n: 12, s: 1.5 }, estudo: { n: 12, s: 2.4 }, vitoria: { n: 8, s: 1 },
+    apontar: { n: 8, s: 0.8, once: true }, oculos: { n: 10, s: 1, once: true },
+    bracos: {}, comer: {}, lista: {}, descanso: {}, relogio: {},
+  };
+  function poseHtml(variant, name) {
+    const p = POSES[name], file = './art/' + (p.n ? 'anim-' : 'pose-') + name;
+    // As telas redesenham a cada toque: entrar no laço pelo relógio faz o
+    // personagem seguir o movimento em vez de recomeçar do primeiro quadro.
+    const phase = p.n && !p.once ? ';--d:-' + (Date.now() / 1000 % p.s).toFixed(2) + 's' : '';
+    return '<span class="pdm-art pdm-pose pdm-art--' + variant + (p.n ? ' anim' : '') + (p.once ? ' once' : '') + '" aria-hidden="true" style="--tinta:url(' + file + '-tinta.webp);--sil:url(' + file + '-silhueta.webp)' +
+      (p.n ? ';--n:' + p.n + ';--t:' + p.s + 's' : '') + phase + '"><span class="pdm-pose-fig"><i></i><b></b></span></span>';
+  }
+
   // `variant` só escolhe tamanho e enquadramento (classe pdm-art--<variant>).
-  function pdmArtHtml(variant) {
+  // Sem `pose` é o retrato original, que respira e pisca.
+  function pdmArtHtml(variant, pose) {
+    if (pose && POSES[pose]) return poseHtml(variant, pose);
     return '<span class="pdm-art pdm-art--' + variant + '" aria-hidden="true"><span class="pdm-art-fig">' +
       '<i></i><img src="./art/heroi-tinta.webp" width="900" height="677" alt="" draggable="false">' +
       '<svg viewBox="0 0 900 677">' + EYELIDS + '</svg></span></span>';
   }
 
-  // Faixa com o close dos olhos, pra quando o dia inteiro foi cumprido.
+  // Faixa que cruza a tela nos momentos raros: dia completo (close dos olhos,
+  // sem `pose`), recorde, treino terminado, meta batida.
   const CUTIN_MS = 1900;
-  function pdmShowCutin(title, detail) {
+  function pdmShowCutin(title, detail, pose) {
     const el = document.getElementById('pdmCutin');
     if (!el) return;
     document.getElementById('pdmCutinTitle').textContent = title;
     document.getElementById('pdmCutinDetail').textContent = detail || '';
+    el.classList.toggle('pose', !!pose);
+    document.getElementById('pdmCutinPose').innerHTML = pose ? pdmArtHtml('cutin', pose) : '';
     el.classList.remove('show');
     void el.offsetWidth; // reinicia a animação
     el.classList.add('show');
@@ -40,5 +61,5 @@
 
   // Lugares fixos no HTML declaram <x data-art="variante"> e são preenchidos
   // aqui, antes do boot: a tela de carregamento é um deles.
-  document.querySelectorAll('[data-art]').forEach((slot) => { slot.innerHTML = pdmArtHtml(slot.dataset.art); });
+  document.querySelectorAll('[data-art]').forEach((slot) => { slot.innerHTML = pdmArtHtml(slot.dataset.art, slot.dataset.pose); });
 })();

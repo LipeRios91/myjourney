@@ -108,6 +108,10 @@ Tudo roda 100% client-side:
   busca por nome via Open Food Facts) e `js/diet-ai.js`
   (`window.PdmDietAI`, reconhecimento por foto via Gemini) são independentes
   entre si e de `PdmDiet` — só a UI (`js/diet-ui.js`) os conecta.
+- `js/projects-data.js` (`window.PdmProjects`) + `js/study-plans.js` (modelos de
+  plano) + `js/projects-ui.js` — tarefas, listas, projetos e planos de estudo,
+  ver seção própria. `js/workouts-data.js` (`window.PdmWorkouts`) +
+  `js/workouts-ui.js` — treinos, ver seção própria.
 - `js/habits-missions-ui.js` — render + formulários + modais de Hábitos &
   Missões, expõe várias `window.pdmXxx` (mesma convenção do script legado).
 - `js/goals-ui.js` — render + formulário + detalhe de Objetivos, mesma
@@ -119,8 +123,11 @@ Tudo roda 100% client-side:
 - `js/gcal.js` — integração unidirecional com Google Agenda (ver seção
   própria abaixo), expõe `window.PdmGCal`. `js/gcal-ui.js` — status/botões
   na Agenda, mesma convenção `window.pdmXxx`.
-- `js/reminders.js` — lembretes best-effort via Notification API, expõe
-  `window.PdmReminders`. Só dispara com o app aberto (ver limitação abaixo).
+- `js/reminders.js` — lembretes best-effort de missões e tarefas, expõe
+  `window.PdmReminders`. Só dispara com o app aberto (ver limitação abaixo). A
+  notificação sai pelo service worker (`reg.showNotification`): o Chrome do
+  Android recusa `new Notification()`, e por isso até a v40 nenhum lembrete
+  tocava lá.
 - `js/merge.js` — junta duas versões do mesmo dado sem perder nenhuma
   (`window.PdmMerge`, funções puras), usado por `sync.js` e `window.storage`.
 - `js/sync.js` — sincronização em nuvem OPCIONAL via Firebase (ver seção
@@ -257,7 +264,8 @@ pelo chamador como parâmetro, nunca buscado de volta nos outros módulos.
   `mission.xp`/`habit.xp` (cadastro, positivo ao concluir, negativo — o
   mesmo valor — se virar `perdida`, ver seção "Hábitos & Missões"); as
   demais ações vivem centralizadas em `XP_RULES` no topo do arquivo
-  (`goalCompleted`, `dailyPlanCompleted`, `skillLevelUp`). Concluir uma
+  (`goalCompleted`, `dailyPlanCompleted`, `skillLevelUp`, `taskCompleted`,
+  `workoutCompleted`). Concluir uma
   missão soma XP tanto ao total geral quanto à habilidade da categoria dela
   (`STATE.skills[categoria]`) — é assim que "o XP contribui pro nível geral
   e pra habilidade correspondente" sem precisar de lógica duplicada. Nem
@@ -581,7 +589,8 @@ de backup manual exportar/importar.
 - **O que sincroniza** (`PdmSync.SYNCED_KEYS`) são **duas listas com pesos
   diferentes**, e misturá-las quebra a proteção de dados:
   - `PROGRESS_KEYS` — progresso de verdade (`mestre-habits`,
-    `mestre-missions`, `mestre-goals`, `mestre-goal-categories`,
+    `mestre-missions`, `mestre-projects`, `mestre-tasks`, `mestre-workouts`,
+    `mestre-workout-sessions`, `mestre-goals`, `mestre-goal-categories`,
     `mestre-gamification`, `mestre-skills`, `mestre-profile-photo`,
     `mestre-monthly-photos`, `mestre-diet-entries`, `mestre-diet-goals`,
     `mestre-onboarding`). É isto que `dataWeight()` pesa e o que decide
@@ -681,7 +690,8 @@ Como funciona (`js/sync.js` + `js/merge.js`):
 - **Junção de três pontas** (`PdmMerge.merge`, funções puras): compara os dois
   lados com a base, item por item. Só um mexeu, vale ele; sumiu de um e o outro
   não mexeu, é exclusão; os dois mexeram, regra por tipo (missão concluída vence
-  perdida; objetivo une o histórico; XP, contadores e sequência **somam o que
+  perdida, e tarefa feita vence aberta; projeto une etapas, simulados e erros;
+  treino fica com o exercício de mais séries feitas; objetivo une o histórico; XP, contadores e sequência **somam o que
   cada lado ganhou desde a base**). Sem base, é união pura. Acontece só no boot,
   antes de qualquer módulo ler os dados (`reconcile`, síncrona de propósito).
 - **Erro de leitura nunca é "nuvem vazia"** (`readCloud` é tudo ou erro). Sem
@@ -718,7 +728,8 @@ da view `config`, **não** no Perfil, porque é a ação que também apaga a
 cópia na nuvem — e nuvem/backup são o domínio desse painel.
 
 - **Não confundir com "Zerar todo o progresso"** (view `perfil`), que apaga
-  XP/hábitos/missões/objetivos e **preserva dieta e fotos de propósito**.
+  XP/hábitos/missões/objetivos e **preserva dieta, fotos, treinos, projetos e
+  tarefas de propósito**.
   "Começar do zero" apaga tudo: dieta, fotos, estado do onboarding e a
   nuvem. São duas ações distintas porque resolvem necessidades distintas; o
   texto de cada uma diz exatamente o que faz, pra ninguém escolher no escuro.
@@ -771,6 +782,66 @@ Regras que qualquer feature de persistência nova precisa respeitar:
   risco ("limpar o histórico apaga tudo", "armazenamento não é permanente").
   Não suavize isso: foi justamente a falsa sensação de segurança — "tenho
   sincronização, então estou protegido" — que fez a perda doer.
+
+## Projetos, tarefas, listas e planos de estudo
+
+View `projetos`. É a parte "Notion" do app, pedida pelo usuário: tirar da cabeça
+o que precisa ser feito, sem exigir objetivo nem hábito. **Tarefa não é missão**:
+missão vem de hábito, tem status e custa XP se for perdida; tarefa é solta, só
+tem feito ou não feito e nunca pune.
+
+- Duas chaves: `mestre-projects` (projetos, `kind` = `projeto`/`estudo`/`lista`,
+  com `sections`, `domains`, `mocks`, `errors`, `routine` dentro) e
+  `mestre-tasks` (todas as tarefas, com `projectId`/`sectionId` ou soltas).
+  Separadas de propósito: riscar uma tarefa não regrava o projeto, e a junção
+  entre aparelhos trabalha tarefa por tarefa.
+- **XP**: concluir tarefa dá `XP_RULES.taskCompleted` e conta pra sequência
+  (`PdmGamification.recordTaskCompleted`); reabrir estorna. **Item de lista não
+  dá XP** (`givesXp`), senão lista de mercado viraria fábrica de nível. Se o
+  projeto aponta uma habilidade, o XP vai pra ela.
+- **Captura rápida** (`parseQuickTask`): "Pagar luz amanhã 9h" vira data e hora.
+  Na dúvida ela não adivinha: "estudar 2h" é duração, "1/2 kg" não é data. Em
+  lista o texto entra literal. Mudou a regra? Teste esses casos.
+- **Tocar na linha**: em lista risca o item (é o que se faz no mercado), no
+  resto abre a tarefa.
+- **Plano de estudo**: etapas com data (a de hoje abre sozinha, `currentSection`),
+  rotina diária, simulados com meta e nota ponderada pelas áreas (`mockScore`,
+  `null` enquanto faltar área) e caderno de erros com revisão em 2, 7, 21 e 45
+  dias (`REVIEW_STEPS`). Nasce de modelo (`PdmStudyPlans.TEMPLATES`, que
+  `schedule()` distribui até a data da prova), de texto colado
+  (`parsePlanText`: `## Etapa (dd/mm a dd/mm)`, `- [x] tarefa`, `@prova`,
+  `@dominio`, `@rotina`, `@simulado`), da IA (devolve esse mesmo texto pra
+  pessoa ajustar antes) ou do zero.
+- **O repositório é público**: modelo é roteiro genérico. Dado pessoal de estudo
+  (data de prova, elegibilidade, notas) nunca entra em `study-plans.js`.
+- **Lembrete com o app fechado só pelo Google Agenda** (`pdmTaskToCalendar`): com
+  Client ID configurado cria o evento com o aviso; sem ele abre a tela de novo
+  evento já preenchida. O formulário diz isso na cara; não prometa o contrário.
+- Exclusão grande pedida pela pessoa (`clearDone`, `deleteProject`) passa por
+  `onPurpose()`, senão a proteção da nuvem segura o envio achando que é defeito.
+- Página do projeto é uma subpágina da view, registrada com `pdmNavSetSubpage()`
+  pra o Voltar retornar à lista. Treino em andamento usa o mesmo caminho.
+
+## Treinos
+
+View `treinos`, irmã da Dieta (alternador no topo das duas; o botão "Corpo" da
+barra inferior vale pelas duas e abre a última usada, ou o treino aberto).
+
+- `mestre-workouts` são as fichas (o que pretendo fazer) e
+  `mestre-workout-sessions` as sessões (o que foi feito). Sessão é retrato: copia
+  a ficha ao começar, então editar a ficha não reescreve o passado.
+- `finishedAt: null` = treino em andamento, no máximo um. **Cada série é salva na
+  hora**: fechar o app no meio não perde nada. Ao terminar, só as séries marcadas
+  viram histórico, e treino sem série nenhuma não conta.
+- **Exercício é identificado pelo nome** (sem acento nem caixa), não por id: o
+  "Supino reto" de duas fichas tem uma evolução só. Tipos em `TYPES`: `carga`,
+  `corpo`, `tempo`, `cardio`.
+- Séries novas já vêm com o que foi feito da última vez. Recorde compara a força
+  estimada pra uma repetição (Epley, até 12 reps) e **exige marca anterior**: a
+  primeira vez não bate recorde.
+- Terminar dá `XP_RULES.workoutCompleted` na habilidade `saude`; excluir estorna.
+- O descanso conta pelo relógio (`rest.until`), não por contagem: com a tela
+  apagada o navegador atrasa os timers.
 
 ## Dieta (registro de calorias e macronutrientes)
 
@@ -1075,16 +1146,22 @@ referencial do FAB (`position:fixed`), que pula de lugar. Anime os painéis.
 ### Navegação (`js/nav-ui.js`)
 
 - **Celular/tablet (< 900px)**: barra inferior `.pdm-dock` com Home, Missões,
-  Hábitos, Dieta e **Menu**, que abre `.pdm-nav` em tela cheia com as 11
-  telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
+  Projetos, Corpo (Dieta e Treinos) e **Menu**, que abre `.pdm-nav` em tela
+  cheia com as 13 telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
   podia nem estar visível. **≥ 900px**: o mesmo `.pdm-nav` vira a fila do topo.
 - `pdmGoto()` continua sendo o único jeito de trocar de view; ele avisa
   `window.pdmNavOnGoto(view)`. View nova precisa entrar em `VIEW_TITLES` e
   ganhar um botão em `.pdm-nav`.
 - O título da tela mora no cabeçalho (`#pdmViewTitle`, letras recortadas);
   não repita o nome dela numa etiqueta no primeiro painel.
+- **`.entering`** fica no `.pdm-root` só por 450 ms depois de trocar de tela.
+  Toda animação de entrada mora atrás dela: as views são redesenhadas inteiras a
+  cada toque, e sem isso a tela pisca.
+- **Riscar tem animação** (`pdmPlayDone()`): o dado é salvo na hora, e só o
+  redesenho da lista espera 430 ms. Nunca atrase a gravação pela animação.
+- Etiqueta curta dentro de uma linha (Agora, Atrasada, Recorde) é `.pdm-tag`.
 - **Botão Voltar do Android** desfaz uma camada por vez (modal → menu →
-  Home) em vez de fechar o app. Um `MutationObserver` na classe dos
+  subpágina → Home) em vez de fechar o app. Um `MutationObserver` na classe dos
   `.pdm-modal-bg` cobre qualquer modal que exista no HTML. Modais que pedem
   decisão sobre os dados (`STICKY_MODALS`: conflito e recuperação) não fecham
   por ele.
@@ -1104,6 +1181,15 @@ genérico: não troque por outra arte sem ele pedir.
 - `pdmArtHtml(variante)` devolve o personagem; a variante só muda tamanho e
   enquadramento (`.pdm-art--menu/face/empty/loading/dialog/level`). Lugar fixo
   no HTML usa `data-art="variante"`.
+- **Poses** (`pdmArtHtml(variante, pose)`, feitas a partir da mesma ilustração,
+  com aprovação dele): `treino`, `estudo`, `vitoria`, `apontar`, `oculos` são
+  animadas (`art/anim-*`, folha de quadros lado a lado trocados por `steps()`,
+  parada com movimento reduzido); `bracos`, `comer`, `lista`, `descanso`,
+  `relogio` são imagem única (`art/pose-*`). Todas têm as duas camadas, então
+  seguem a cor do tema. Arquivo novo entra no `APP_SHELL`.
+  Lugares: o menu alterna retrato, `bracos` e `apontar` a cada abertura; `estudo`
+  na contagem da prova; `relogio` no treino aberto; `bracos` na lista toda
+  riscada; `vitoria`/`oculos` nas faixas e na subida de nível.
 - **Onde aparece**: menu, carregamento, moldura de perfil (só enquanto não há
   foto), frase do dia (como diálogo), agenda/missões/dieta vazias, subida de
   nível, e o close dos olhos (`pdmShowCutin`) quando a última missão do dia é
@@ -1123,7 +1209,8 @@ de missões, navegável por dia — não é mais uma lista fixa, gera via
 (lista de objetivos + CRUD), `habilidades` (grid de habilidades editável —
 tem lugar só dela, pedido explícito do usuário), `pass` (passe de batalha
 com tiers), `evolution` (foto + peso mensais), `diet` (registro diário de
-calorias/macros — ver seção "Dieta"), `estatisticas` (Estatísticas e
+calorias/macros — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
+evolução), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
 Evolução — resumo, consistência/heatmap, missões, hábitos, objetivos,
 habilidades, gamificação, recordes, insights; ver seção própria acima),
 `config` (Configurações — Aparência, Sincronização em nuvem, Google Agenda,
@@ -1202,6 +1289,12 @@ Não há framework de testes automatizados ainda. Para qualquer mudança de UI:
 3. Se a mudança envolve `STATE`/persistência: marcar uma ação, recarregar a
    página, confirmar que persistiu via `localStorage`.
 4. Checar `page.on('pageerror')`/console antes de considerar concluído.
+
+Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`
+e `.claude/tools/fluxo-treinos.js` percorrem as telas inteiras e têm que terminar
+em "falhas 0 erros []"; `.claude/tools/auditoria-ui.js` mede toque, texto e
+contraste (o terceiro argumento é o tamanho da tela, ex. `320x568`);
+`.claude/tools/sync/bateria.js` prova que nada se perde.
 
 ## Deploy
 

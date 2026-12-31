@@ -9,7 +9,7 @@
   const VIEW_TITLES = {
     home: 'Herói', quests: 'Missões', habits: 'Hábitos', goals: 'Objetivos',
     habilidades: 'Habilidades', pass: 'Passe', evolution: 'Evolução',
-    diet: 'Dieta', estatisticas: 'Estatísticas', config: 'Configurações', perfil: 'Perfil',
+    diet: 'Dieta', treinos: 'Treinos', projetos: 'Projetos', estatisticas: 'Estatísticas', config: 'Configurações', perfil: 'Perfil',
   };
   // Modais que exigem uma decisão explícita: o Voltar não pode fechá-los,
   // senão o usuário descartaria sem querer a escolha entre duas versões dos
@@ -17,6 +17,10 @@
   const STICKY_MODALS = ['pdmSyncConflictModal', 'pdmRecoveryModal'];
 
   let currentView = null;
+  // Página aberta DENTRO da view (um projeto, um treino em andamento): quem
+  // abre registra aqui como voltar dela, e o Voltar passa por ela antes da Home.
+  let closeSubpage = null;
+  let bodyView = 'diet'; // última das duas telas de Corpo (Dieta e Treinos)
 
   const root = () => document.getElementById('pdmRoot');
   const isMenuOpen = () => root().classList.contains('menu-open');
@@ -42,8 +46,30 @@
   }
 
   // ---------------------------------------------------------------
+  // ITEM MARCADO
+  // ---------------------------------------------------------------
+  // Impacto na linha que a pessoa acabou de marcar (tarefa, missão, série). As
+  // telas redesenham inteiras a cada toque, então a classe entra depois do
+  // desenho, só na linha certa, e sai sozinha.
+  function pdmPlayDone(id) {
+    document.querySelectorAll('.pdm-view.active [data-row="' + id + '"]').forEach((row) => {
+      row.classList.add('just-done');
+      setTimeout(() => row.classList.remove('just-done'), 450);
+    });
+  }
+
+  // ---------------------------------------------------------------
   // MENU DE COMANDOS
   // ---------------------------------------------------------------
+  // O personagem troca de pose a cada abertura. A próxima é montada ao fechar,
+  // pra imagem já estar pronta quando o menu voltar.
+  const MENU_POSES = ['', 'bracos', 'apontar'];
+  let menuPose = 0;
+  function nextMenuPose() {
+    menuPose = (menuPose + 1) % MENU_POSES.length;
+    document.querySelector('.pdm-nav [data-art]').innerHTML = pdmArtHtml('menu', MENU_POSES[menuPose]);
+  }
+
   function setMenu(open) {
     if (!root() || open === isMenuOpen()) return;
     root().classList.toggle('menu-open', open);
@@ -52,8 +78,8 @@
     btn.querySelector('span').textContent = open ? 'Fechar' : 'Menu';
     if (open) {
       const active = document.querySelector('.pdm-nav-btn.active');
-      if (active) active.focus({ preventScroll: true });
-    }
+      if (active) { active.focus({ preventScroll: true }); active.scrollIntoView({ block: 'nearest' }); }
+    } else setTimeout(() => { if (!isMenuOpen()) nextMenuPose(); }, 300); // depois da cortina fechar
     syncBackGuard();
   }
   function pdmToggleMenu() { setMenu(!isMenuOpen()); }
@@ -66,20 +92,31 @@
     el.classList.add('run');
   }
 
+  // Os painéis só entram deslizando logo depois de trocar de tela.
+  function playEnter() {
+    const root = document.querySelector('.pdm-root');
+    root.classList.add('entering');
+    clearTimeout(playEnter._t);
+    playEnter._t = setTimeout(() => root.classList.remove('entering'), 450);
+  }
+
   function pdmNavOnGoto(view) {
     const changed = currentView !== null && currentView !== view;
     currentView = view;
+    closeSubpage = null;
+    if (view === 'diet' || view === 'treinos') bodyView = view;
     document.querySelectorAll('.pdm-nav-btn, .pdm-dock-btn[data-view]').forEach((b) => {
-      const on = b.dataset.view === view;
+      const on = b.dataset.view.split(' ').indexOf(view) !== -1; // um botão pode valer por duas views irmãs
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     // Views que não têm botão próprio na barra acendem o "Menu".
-    const inDock = !!document.querySelector('.pdm-dock-btn[data-view="' + view + '"]');
+    const inDock = !!document.querySelector('.pdm-dock-btn[data-view~="' + view + '"]');
     document.getElementById('pdmMenuBtn').classList.toggle('active', !inDock);
     renderTitle(view);
     setMenu(false);
     if (changed) { window.scrollTo(0, 0); playWipe(); }
+    playEnter();
     syncBackGuard();
   }
 
@@ -107,6 +144,7 @@
       return true;
     }
     if (isMenuOpen()) { setMenu(false); return true; }
+    if (closeSubpage) { const close = closeSubpage; closeSubpage = null; close(); return true; }
     return false;
   }
 
@@ -130,5 +168,9 @@
     modalObserver.observe(m, { attributes: true, attributeFilter: ['class'] })
   );
 
-  Object.assign(window, { pdmToggleMenu, pdmNavOnGoto });
+  // Com treino aberto, Corpo leva direto a ele.
+  function pdmGotoBody() { pdmGoto(window.PdmWorkouts && PdmWorkouts.getActive() ? 'treinos' : bodyView); }
+  function pdmNavSetSubpage(close) { closeSubpage = close || null; playEnter(); if (close) window.scrollTo(0, 0); }
+
+  Object.assign(window, { pdmToggleMenu, pdmNavOnGoto, pdmNavSetSubpage, pdmGotoBody, pdmPlayDone, pdmCutoutHtml: cutoutHtml });
 })();

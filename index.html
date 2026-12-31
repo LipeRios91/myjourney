@@ -38,6 +38,7 @@ html, body {
 }
 
 .pdm-root {
+  color-scheme: dark;
   --void: #07070B;
   --void-2: #0D0D14;
   --panel: #16161F;
@@ -77,6 +78,7 @@ html, body {
 }
 /* ---------- MODO CLARO (pastel) ---------- */
 .pdm-root[data-theme="light"] {
+  color-scheme: light; /* calendário, relógio e rolagem nativos */
   --void: #FDF3F8;
   --void-2: #FBE8F1;
   --panel: #FFFFFF;
@@ -111,6 +113,9 @@ html, body {
   clip-path: polygon(0 0, 100% 0, 100% 58%, 71% 72%, 77% 78%, 33% 91%, 37% 84%, 0 100%);
 }
 .pdm-root *, .pdm-root *::before, .pdm-root *::after { box-sizing: border-box; }
+/* Botão e campo não herdam fonte sozinhos: sem isto caem em Arial. O :where
+   zera a especificidade, então qualquer classe continua escolhendo a sua. */
+:where(.pdm-root) :where(button, input, select, textarea) { font-family: inherit; }
 .pdm-root h1, .pdm-root h2, .pdm-root h3, .pdm-root .pdm-display {
   font-family: 'Oswald', sans-serif;
   letter-spacing: 0.03em;
@@ -127,7 +132,7 @@ html, body {
 
 .pdm-container {
   max-width: 1440px; width:100%; margin: 0 auto; position:relative; z-index:1;
-  padding: calc(20px + env(safe-area-inset-top)) calc(clamp(16px, 3.5vw, 56px) + env(safe-area-inset-right)) calc(var(--dock-h) + 40px + env(safe-area-inset-bottom)) calc(clamp(16px, 3.5vw, 56px) + env(safe-area-inset-left));
+  padding: calc(20px + env(safe-area-inset-top)) calc(clamp(16px, 3.5vw, 56px) + env(safe-area-inset-right)) calc(var(--dock-h) + var(--dock-lift, 0px) + 40px + env(safe-area-inset-bottom)) calc(clamp(16px, 3.5vw, 56px) + env(safe-area-inset-left));
 }
 
 .pdm-root button, .pdm-root [onclick], .pdm-root .pdm-pass-col, .pdm-root .pdm-photo-slot {
@@ -173,9 +178,11 @@ html, body {
    Celular/tablet: barra inferior com as telas do dia a dia + menu de comandos
    em tela cheia com todas. A partir de 900px, .pdm-nav vira a fila do topo. */
 .pdm-nav {
-  position:fixed; inset:0; z-index:80; overflow:hidden auto; background: var(--gold);
-  display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
-  padding: calc(18px + env(safe-area-inset-top)) 20px calc(var(--dock-h) + 22px + env(safe-area-inset-bottom)) 24px;
+  /* As 13 telas dividem a altura que sobra. Só abaixo de 640px a lista rola. */
+  --row: clamp(42px, calc((100dvh - var(--dock-h) - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 13), 62px);
+  position:fixed; inset:0; z-index:80; overflow:hidden auto; overscroll-behavior:contain; background: var(--gold);
+  display:flex; flex-direction:column; align-items:flex-start;
+  padding: calc(14px + env(safe-area-inset-top)) 20px calc(var(--dock-h) + 20px + env(safe-area-inset-bottom)) 16px;
   visibility:hidden; clip-path: polygon(0 100%, 0 100%, 0 100%, 0 100%);
   transition: clip-path .28s cubic-bezier(.2,.9,.25,1), visibility 0s .28s;
 }
@@ -184,26 +191,28 @@ html, body {
   background-image: radial-gradient(circle, #07070B 2.4px, transparent 2.8px); background-size:15px 15px;
   -webkit-mask-image: linear-gradient(300deg, #000 0, transparent 62%); mask-image: linear-gradient(300deg, #000 0, transparent 62%);
 }
+/* Lâmina preta: um caco no alto e o chão de onde o personagem sai. Os últimos
+   itens da lista ficam sobre ela, e não sobre ele. */
 .pdm-nav::after {
-  content:''; position:fixed; right:-90px; top:0; bottom:0; width:260px; background:#07070B; pointer-events:none;
-  clip-path: polygon(62% 0, 100% 0, 100% 100%, 0 100%, 38% 64%, 22% 60%, 58% 30%, 44% 27%);
+  content:''; position:fixed; inset:0; z-index:1; background:#07070B; pointer-events:none;
+  clip-path: polygon(74% 0, 100% 0, 100% 73%, 66% 76.5%, 71% 78.5%, 22% 83%, 27% 86%, 0 90%, 0 100%, 100% 100%, 100% 26%, 90% 24%, 95% 17%, 80% 14%);
 }
 .menu-open .pdm-nav {
   visibility:visible; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   transition: clip-path .28s cubic-bezier(.2,.9,.25,1), visibility 0s;
 }
 .pdm-nav-btn {
-  position:relative; z-index:2; flex-shrink:0; display:flex; align-items:center; gap:12px;
-  min-height: clamp(44px, 7.1vh, 60px); padding: 0 26px 0 14px; background:none; border:none; cursor:pointer;
-  font-family:'Anton',sans-serif; font-weight:400; font-size: clamp(25px, 4.7vh, 38px); line-height:1; letter-spacing:0; text-transform:uppercase; white-space:nowrap;
+  position:relative; z-index:2; flex-shrink:0; display:flex; align-items:center; gap:11px;
+  min-height: var(--row); padding: 0 24px 0 10px; background:none; border:none; cursor:pointer;
+  font-family:'Anton',sans-serif; font-weight:400; font-size: min(calc(var(--row) * .6), 8.4vw, 36px); line-height:1; letter-spacing:0; text-transform:uppercase; white-space:nowrap;
   color:#FFF; isolation:isolate;
   /* Contorno por sombras: legível sobre a cor, a lâmina preta e o personagem. */
   text-shadow: 3px 0 #07070B, -3px 0 #07070B, 0 3px #07070B, 0 -3px #07070B, 2px 2px #07070B, -2px 2px #07070B, 2px -2px #07070B, -2px -2px #07070B, 5px 5px #07070B;
   transform: translateX(var(--step, 0)) rotate(var(--tilt, 0deg));
 }
-.pdm-nav-btn:nth-child(3n+1) { --tilt:-2.5deg; --step:4px; }
-.pdm-nav-btn:nth-child(3n+2) { --tilt:1.2deg; --step:20px; }
-.pdm-nav-btn:nth-child(3n)   { --tilt:-1deg; --step:10px; }
+.pdm-nav-btn:nth-child(3n+1) { --tilt:-2.5deg; --step:2px; }
+.pdm-nav-btn:nth-child(3n+2) { --tilt:1.2deg; --step:16px; }
+.pdm-nav-btn:nth-child(3n)   { --tilt:-1deg; --step:8px; }
 /* Item atual: lâmina preta com um caco branco por trás. */
 .pdm-nav-btn.active { color:#FFF; }
 .pdm-nav-btn.active::before, .pdm-nav-btn.active::after { content:''; position:absolute; z-index:-1; }
@@ -215,8 +224,9 @@ html, body {
 .menu-open .pdm-nav-btn:nth-child(n+10) { animation-delay:.12s; }
 @keyframes pdmCommandIn { from { opacity:0; transform: translateX(-70px) rotate(-9deg); } }
 
-.pdm-nav-btn svg { width:.72em; height:.72em; flex-shrink:0; stroke-width:2.4; color: var(--on-accent); }
-.pdm-nav-btn.active svg { color:inherit; }
+/* Ícone num caco preto: lido igual sobre a cor, o chão preto e o personagem. */
+.pdm-nav-btn svg { width:1.06em; height:1.06em; padding:.17em; flex-shrink:0; stroke-width:2.4; color:#FFF; background:#07070B; clip-path: polygon(8% 0, 100% 7%, 92% 100%, 0 93%); }
+.pdm-nav-btn.active svg { color: var(--on-accent); background: var(--gold); }
 
 .pdm-dock {
   position:fixed; left:0; right:0; bottom:0; z-index:90; display:flex; align-items:stretch;
@@ -250,9 +260,11 @@ html, body {
 .pdm-view.active { display:block; }
 /* Anima os painéis, não a view: um transform na view viraria o referencial
    do FAB (position:fixed) e ele pularia de lugar durante a animação. */
-.pdm-view.active .pdm-panel { animation: pdmPanelIn .3s backwards cubic-bezier(.2,.9,.3,1); }
-.pdm-view.active .pdm-panel:nth-child(2) { animation-delay:.05s; }
-.pdm-view.active .pdm-panel:nth-child(n+3) { animation-delay:.1s; }
+/* Só ao ENTRAR na tela (js/nav-ui.js põe a classe): redesenhar a view depois
+   de um toque recriava os painéis e fazia tudo piscar. */
+.entering .pdm-view.active .pdm-panel { animation: pdmPanelIn .3s backwards cubic-bezier(.2,.9,.3,1); }
+.entering .pdm-view.active .pdm-panel:nth-child(2) { animation-delay:.05s; }
+.entering .pdm-view.active .pdm-panel:nth-child(n+3) { animation-delay:.1s; }
 @keyframes pdmPanelIn { from { opacity:0; transform: translateX(26px) rotate(.8deg); } }
 
 /* ---------- PANEL (signature clipped card) ---------- */
@@ -277,6 +289,10 @@ html, body {
   background: var(--blade); color: var(--blade-ink);
   clip-path: polygon(0 10%, 100% 0, calc(100% - 9px) 100%, 5px 92%); transform: rotate(-1.2deg);
 }
+
+/* Etiqueta carimbada: "Agora", "Próximo treino", "Atrasada", "Recorde". */
+.pdm-tag { display:inline-block; font-style:normal; font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; line-height:1.5; letter-spacing:0; text-transform:uppercase; white-space:nowrap; padding:1px 10px; background: var(--gold); color: var(--on-accent); transform: rotate(-2deg); }
+.pdm-tag.late { background:#C4203A; color:#FFF; }
 
 /* ---------- HERO / DASHBOARD ---------- */
 .pdm-hero { display:flex; gap:20px; align-items:center; position:relative; z-index:1; }
@@ -368,7 +384,8 @@ html, body {
   content:''; position:absolute; inset:0; z-index:-2; background: linear-gradient(97deg, var(--gold) 0 56%, #07070B 56.3%);
   clip-path: polygon(0 22%, 62% 6%, 60% 0, 100% 10%, 100% 80%, 40% 92%, 43% 100%, 0 88%);
 }
-.pdm-art--level { position:absolute; z-index:-1; right:-11%; bottom:16%; width:min(88%, 620px); }
+/* A pose é vertical e estoura a faixa pra cima; embaixo é cortada pela borda dela. */
+.pdm-art--level { position:absolute; z-index:-1; right:-5%; bottom:13%; width:min(58%, 37vh, 400px); clip-path: polygon(0 -5%, 110% -5%, 110% 100%, 0 97%); }
 .pdm-levelup-overlay.show .pdm-art--level { animation: pdmArtIn .45s .16s backwards cubic-bezier(.2,1.2,.4,1); }
 .pdm-levelup-eyebrow { display:inline-block; font-family:'Oswald',sans-serif; font-weight:700; font-size:15px; background:#07070B; color:#FFF; padding:3px 12px; text-transform:uppercase; letter-spacing:0.1em; }
 .pdm-levelup-name { font-family:'Anton',sans-serif; font-weight:400; font-size: clamp(44px, 15vw, 96px); line-height:1.05; text-transform:uppercase; color:#FFF; -webkit-text-stroke:7px #07070B; paint-order:stroke fill; margin-top:6px; }
@@ -448,7 +465,7 @@ html, body {
 }
 .pdm-pass-col.reached .pdm-pass-cell-text { color: var(--fog); }
 .pdm-pass-col-xp {
-  text-align:center; font-family:'Space Mono',monospace; font-size: clamp(11px,1.1vw,13px); color: var(--dim);
+  text-align:center; font-family:'Space Mono',monospace; font-size: clamp(11.5px,1.1vw,13px); color: var(--dim);
   padding: 10px 4px 13px; border-top: 1px dashed var(--line-soft);
 }
 .pdm-pass-ribbon {
@@ -490,10 +507,12 @@ html, body {
 /* ---------- DIETA ---------- */
 .pdm-diet-summary { margin: 14px 0 6px; }
 .pdm-diet-kcal-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
-.pdm-diet-kcal-value { font-family:'Anton',sans-serif; font-weight:400; font-size:28px; color:var(--fog); }
-.pdm-diet-kcal-value span { font-family:'Space Mono',monospace; font-size:12px; color:var(--dim); font-weight:400; }
+.pdm-diet-kcal-value { display:flex; align-items:flex-end; gap:8px; min-width:0; color:var(--fog); }
+.pdm-diet-kcal-value b { font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(44px, 14vw, 58px); line-height:.95; text-shadow: 3px 3px 0 color-mix(in srgb, var(--gold) 70%, transparent); }
+.pdm-diet-kcal-value span { font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; line-height:1.3; text-transform:uppercase; }
+.pdm-diet-kcal-value em { display:block; width:max-content; margin-bottom:3px; }
 .pdm-diet-macros-grid { display:grid; grid-template-columns: 1fr; gap:12px; margin-top:16px; }
-.pdm-diet-macro-row { display:flex; justify-content:space-between; font-size:11.5px; color:var(--dim); margin-bottom:4px; font-family:'Oswald',sans-serif; letter-spacing:0.03em; }
+.pdm-diet-macro-row { display:flex; justify-content:space-between; font-size:13.5px; color:var(--dim); margin-bottom:4px; font-family:'Oswald',sans-serif; letter-spacing:0.03em; }
 .pdm-diet-macro-row b { color: var(--gold-pale); }
 
 .pdm-diet-entry { display:flex; align-items:center; gap:10px; padding:10px 12px 10px 18px; margin-bottom:8px; box-shadow: inset 6px 0 0 var(--gold); background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 2px)); }
@@ -560,13 +579,17 @@ html, body {
 
 /* Acima da barra inferior e à esquerda do FAB, pra não cobrir nenhum dos dois. */
 .pdm-toast {
-  position:fixed; left:14px; bottom: calc(var(--dock-h) + 20px + env(safe-area-inset-bottom)); max-width: min(420px, calc(100vw - 108px)); z-index:1000;
+  position:fixed; left:14px; bottom: calc(var(--dock-h) + var(--dock-lift, 0px) + 20px + env(safe-area-inset-bottom)); max-width: min(420px, calc(100vw - 108px)); z-index:1000;
   background: var(--blade); color: var(--blade-ink); font-family:'Oswald',sans-serif; font-weight:600; font-size:14px; line-height:1.3;
   padding:12px 24px 13px 18px; opacity:0; pointer-events:none; visibility:hidden;
   clip-path: polygon(0 9%, 100% 0, calc(100% - 11px) 100%, 7px 93%); transform: translateX(-60px) rotate(-5deg);
   transition: transform .26s cubic-bezier(.2,1.3,.4,1), opacity .2s, visibility 0s .26s;
 }
 .pdm-toast button { color:inherit; background:none; border:none; font:inherit; font-weight:700; text-decoration:underline; margin-left:6px; padding:8px; cursor:pointer; }
+/* Com o menu aberto o aviso vai pro alto, à direita: embaixo cobria os últimos itens. */
+.menu-open .pdm-toast { left:auto; right:14px; bottom:auto; top:calc(14px + env(safe-area-inset-top)); max-width:min(240px, 44vw); }
+/* Com um formulário aberto também: embaixo ele tapava Cancelar e Salvar. */
+.pdm-root:has(.pdm-modal-bg.open) .pdm-toast { left:auto; right:14px; bottom:auto; top:calc(10px + env(safe-area-inset-top)); max-width:min(300px, 72vw); }
 .pdm-toast.show { opacity:1; visibility:visible; pointer-events:auto; transform: rotate(-1.2deg); transition: transform .26s cubic-bezier(.2,1.3,.4,1), opacity .2s, visibility 0s; }
 
 .pdm-loading { text-align:center; padding: 60px 20px; color: var(--dim); font-family:'Oswald',sans-serif; letter-spacing:0.1em; text-transform:uppercase; font-size:13px; }
@@ -596,6 +619,241 @@ html, body {
 .pdm-home-snapshot .pdm-stat-tile-icon svg { width:18px; height:18px; stroke-width:2.2; }
 .pdm-home-snapshot .pdm-stat-tile-text b { font-size:25px; }
 .pdm-home-snapshot .pdm-stat-tile-text span { font-size:11.5px; letter-spacing:0; }
+
+/* ---------- PROJETOS, LISTAS E ESTUDOS (js/projects-ui.js) ---------- */
+.pdm-quick-add { display:flex; gap:8px; margin:0 0 12px; }
+.pdm-quick-add .pdm-input { flex:1; min-width:0; }
+.pdm-quick-add-btn { width:48px; min-height:46px; flex-shrink:0; border:none; padding:0; cursor:pointer; background: var(--gold); color: var(--on-accent); display:flex; align-items:center; justify-content:center; clip-path: polygon(8% 0, 100% 7%, 92% 100%, 0 93%); }
+.pdm-quick-add-btn svg { width:22px; height:22px; }
+.pdm-task-list { margin-top:14px; }
+.pdm-task {
+  position:relative; display:flex; align-items:center; gap:10px; min-height:58px; padding:6px 10px 6px 16px; margin-bottom:7px; cursor:pointer;
+  background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 2px));
+}
+.pdm-task.alta { box-shadow: inset 7px 0 0 var(--rose); }
+.pdm-task-body { flex:1; min-width:0; }
+.pdm-task-title { font-family:'Oswald',sans-serif; font-weight:500; font-size:16px; line-height:1.3; color: var(--fog); overflow-wrap:anywhere; }
+/* O risco é um fundo do texto: corre de uma linha pra outra como uma caneta. */
+.pdm-task.done .pdm-task-title { color: var(--dim); }
+.pdm-task.done .pdm-task-title span { background: linear-gradient(var(--gold), var(--gold)) no-repeat 0 57%/100% 3px; }
+.pdm-task.just-done .pdm-task-title span { animation: pdmStrike .34s .05s backwards cubic-bezier(.3,0,.2,1); }
+@keyframes pdmStrike { from { background-size:0 3px; } }
+/* A primeira de hoje = item selecionado do menu: lâmina invertida e torta. */
+.pdm-task.next { background: var(--blade); min-height:72px; margin:2px -8px 13px -5px; padding-right:16px; transform: rotate(-1.2deg); }
+.pdm-task.next .pdm-task-title { font-weight:600; font-size:19px; line-height:1.2; color: var(--blade-ink); }
+.pdm-task.next .pdm-task-meta, .pdm-task.next.done .pdm-task-title { color: var(--blade-dim); }
+.pdm-task.next .pdm-mission-check { border-color: var(--blade-ink); }
+.pdm-task-meta { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; margin-top:3px; font-size:12.5px; color: var(--dim); }
+.pdm-task-bell svg { width:14px; height:14px; display:block; }
+.pdm-task-proj::before { content:''; display:inline-block; width:8px; height:8px; margin-right:6px; background: var(--habit-color, var(--gold)); transform: rotate(45deg); }
+.pdm-task-edit { width:44px; height:44px; flex-shrink:0; border:none; background:none; color: var(--dim); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:24px; line-height:1; padding:0; }
+.pdm-task-edit svg { width:19px; height:19px; }
+.pdm-task.done .pdm-mission-check { background: var(--gold); border-color: var(--gold); color: var(--on-accent); }
+.pdm-btn-pair { display:flex; gap:10px; margin-top:12px; }
+.pdm-btn-pair > * { flex:1; margin-top:0; }
+.pdm-ghost-danger { color: var(--rose-pale); }
+#pdmWorkoutsRoot > .pdm-btn-ghost + .pdm-field { margin-top:20px; }
+.pdm-btn-wide { display:block; width:100%; min-height:58px; font-size:21px; }
+.pdm-link-btn { min-height:44px; padding:0; border:none; background:none; color: var(--dim); font-size:13.5px; text-decoration:underline; cursor:pointer; }
+.pdm-proj-card .pdm-skill-bar { margin-top:8px; }
+.pdm-proj-pct { font-family:'Anton',sans-serif; font-weight:400; font-size:21px; color: var(--fog); flex-shrink:0; }
+.pdm-proj-days { flex-shrink:0; min-width:58px; padding:7px 9px 6px; text-align:center; background: var(--blade); color: var(--blade-ink); font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; line-height:1.1; text-transform:uppercase; clip-path: polygon(7% 5%, 100% 0, 94% 100%, 0 94%); transform: rotate(3deg); }
+.pdm-proj-days b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:27px; line-height:1.08; }
+.pdm-proj-days.hot { background: var(--gold); color: var(--on-accent); }
+.pdm-list-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(max(116px, 22%), 1fr)); gap:10px; }
+.pdm-list-tile { min-height:128px; padding:14px 14px 16px; cursor:pointer; background: var(--void-2); box-shadow: inset 0 7px 0 var(--habit-color, var(--gold)); clip-path: polygon(0 3px, 100% 0, calc(100% - 6px) 100%, 4px calc(100% - 4px)); }
+.pdm-list-tile:nth-child(odd) { transform: rotate(-1.1deg); }
+.pdm-list-tile:nth-child(even) { transform: rotate(.9deg) translateY(4px); }
+.pdm-list-tile-head { display:flex; align-items:center; justify-content:space-between; color: var(--fog); }
+.pdm-list-tile-head svg { width:22px; height:22px; }
+.pdm-list-tile-head b { font-family:'Anton',sans-serif; font-weight:400; font-size:34px; line-height:1; }
+.pdm-list-tile.all-done .pdm-list-tile-name, .pdm-list-tile.all-done .pdm-list-tile-head { color: var(--dim); }
+.pdm-list-tile-name { font-family:'Oswald',sans-serif; font-weight:600; font-size:16px; line-height:1.2; color: var(--fog); margin:6px 0 4px; overflow-wrap:anywhere; }
+.pdm-list-tile-items { font-size:12.5px; line-height:1.45; color: var(--dim); }
+.pdm-list-tile-new { box-shadow:none; display:flex; flex-direction:column; align-items:center; justify-content:center; color: var(--gold-pale); }
+.pdm-list-tile-new svg { width:28px; height:28px; }
+.pdm-proj-hero h2, .pdm-session-head h2, .pdm-active-workout h2 { font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(26px, 8vw, 38px); line-height:1.08; text-transform:uppercase; margin:0; flex:1; min-width:0; color: var(--fog); overflow-wrap:anywhere; }
+.pdm-proj-hero-head { display:flex; align-items:center; gap:13px; }
+.pdm-proj-desc { font-size:14px; line-height:1.5; color: var(--dim); margin:10px 0; }
+/* Contagem regressiva: placa de cor com os dias recortados, do tamanho de um
+   cartaz. O personagem estuda ao lado e estoura a placa por cima. */
+.pdm-countdown { position:relative; isolation:isolate; max-width:640px; margin:16px -9px 16px -7px; padding:17px 14px 15px 17px; }
+.pdm-countdown::before { content:''; position:absolute; inset:0; z-index:-1; background: radial-gradient(circle, rgba(7,7,11,.26) 1.8px, transparent 2.2px) 0 0/10px 10px, var(--gold); clip-path: polygon(0 11%, 47% 0, 45% 7%, 100% 3%, 99% 100%, 30% 97%, 32% 100%, 2% 94%); }
+.pdm-countdown:not(.study) { display:flex; align-items:center; gap:14px; padding:12px 16px 13px 17px; }
+.pdm-countdown:not(.study) .pdm-countdown-num { font-size:clamp(48px, calc(34vw / var(--n)), 70px); }
+.pdm-countdown.study { margin-top:28px; padding-right:138px; }
+.pdm-countdown-num { display:flex; font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(58px, calc(46vw / var(--n)), 96px); line-height:1.02; }
+.pdm-countdown.study > span:not(.pdm-art) { margin-top:9px; }
+.pdm-countdown > span:not(.pdm-art) { display:inline-block; padding:3px 12px 4px; background:#07070B; color:#FFF; font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; line-height:1.3; text-transform:uppercase; transform: rotate(-1.5deg); }
+.pdm-art--study { position:absolute; z-index:-1; right:2px; bottom:0; width:138px; }
+.entering .pdm-countdown .pdm-cut { animation: pdmDigit .32s .14s backwards cubic-bezier(.2,1.5,.4,1); }
+.entering .pdm-countdown .pdm-cut:nth-child(2) { animation-delay:.2s; }
+.entering .pdm-countdown .pdm-cut:nth-child(n+3) { animation-delay:.26s; }
+@keyframes pdmDigit { from { opacity:0; transform: translateY(-46px) rotate(24deg) scale(1.5); } }
+.pdm-page-tabs { margin:0 0 12px; }
+.pdm-page-tabs .pdm-segmented button { flex:1; }
+.pdm-sec-title { flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.2; }
+.pdm-sec-title em { display:block; width:max-content; margin-bottom:6px; }
+.pdm-stats-section.pdm-sec > summary { padding:12px 16px 13px 12px; }
+.pdm-sec-n { width:42px; height:42px; margin-right:13px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:400; font-size:22px; letter-spacing:0; background: var(--void); color: var(--dim); clip-path: polygon(9% 0, 100% 8%, 91% 100%, 0 92%); }
+.pdm-sec.all-done .pdm-sec-n { color: var(--gold-pale); }
+/* A etapa de agora é a única em cor cheia, aberta ou fechada. */
+.pdm-stats-section.pdm-sec.now { background: linear-gradient(var(--gold), var(--gold)) 0 0/9px 100% no-repeat var(--panel); margin:2px -8px 16px; }
+.pdm-stats-section.pdm-sec.now > summary { padding:15px 18px 17px 16px; font-size:23px; background: var(--gold); color: var(--on-accent); }
+.pdm-sec.now .pdm-sec-n { width:52px; height:52px; font-size:31px; background:#07070B; color:#FFF; transform: rotate(-5deg); }
+.pdm-sec.now .pdm-sec-title em { background:#07070B; color:#FFF; }
+.pdm-sec-past { padding:0 9px 6px; }
+.pdm-sec-past .pdm-sec { background: var(--void-2); }
+.pdm-sec-title small { display:block; font-family:'Inter',sans-serif; font-weight:400; font-size:12.5px; letter-spacing:0; text-transform:none; color: var(--dim); margin-top:4px; }
+.pdm-stats-section[open] > summary .pdm-sec-title small { color: var(--blade-dim); }
+.pdm-stats-section.now > summary .pdm-sec-title small { color:inherit; font-size:13px; }
+.pdm-sec.all-done .pdm-sec-title { color: var(--dim); }
+.pdm-stats-section[open].all-done > summary .pdm-sec-title { color: var(--blade-ink); }
+.pdm-stats-section.now.all-done > summary .pdm-sec-title { color: var(--on-accent); }
+.pdm-routine { list-style:none; margin:0; padding:0; }
+.pdm-routine li { display:flex; gap:14px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line-soft); font-size:14.5px; line-height:1.4; }
+.pdm-routine b { width:36px; flex-shrink:0; text-align:right; font-family:'Anton',sans-serif; font-weight:400; font-size:23px; color: var(--gold-pale); }
+.pdm-mock { padding:13px 16px 13px 14px; margin-bottom:8px; cursor:pointer; background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 2px)); }
+.pdm-mock-head { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; font-family:'Oswald',sans-serif; font-weight:600; font-size:17px; line-height:1.25; }
+.pdm-mock-head em { display:block; width:max-content; margin-bottom:5px; }
+.pdm-mock-head b { flex-shrink:0; font-family:'Anton',sans-serif; font-weight:400; font-size:42px; line-height:1; }
+.pdm-mock-head small { font-family:'Oswald',sans-serif; font-weight:600; font-size:14px; margin-left:5px; }
+.pdm-mock.hit .pdm-mock-head b { color: var(--gold-pale); }
+/* O próximo a fazer = item selecionado. */
+.pdm-mock.next { background: var(--blade); color: var(--blade-ink); margin:4px -8px 14px -5px; padding:16px 20px 17px 18px; transform: rotate(-1deg); }
+.pdm-mock.next .pdm-mock-head { font-size:22px; }
+.pdm-mock.next .pdm-habit-meta { color: var(--blade-dim); }
+.pdm-mock.next .pdm-mock-bar { background: var(--blade-dim); }
+.pdm-mock.next .pdm-mock-bar u { background: var(--gold); width:7px; margin-left:-3px; box-shadow:0 0 0 2px var(--blade-ink); }
+.pdm-mock-bar { position:relative; height:12px; margin:6px 0 9px; background: var(--void); }
+.pdm-mock-bar i { display:block; height:100%; background: var(--dim); }
+.pdm-mock.hit .pdm-mock-bar i { background: var(--gold); }
+.pdm-mock-bar u { position:absolute; top:-4px; bottom:-4px; width:4px; margin-left:-2px; background: var(--fog); }
+.pdm-mock-domains { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-size:13px; color: var(--dim); }
+.pdm-mock-domains b { color: var(--fog); }
+/* Carta de revisão: a pista na placa de cor; a regra entra por cima, virada. */
+.pdm-review-card { position:relative; isolation:isolate; margin:2px -8px 18px -6px; padding:20px 20px 22px 22px; }
+.pdm-review-card::before { content:''; position:absolute; inset:0; z-index:-2; background: var(--gold); clip-path: polygon(0 6%, 62% 0, 60% 5%, 100% 2%, 98% 96%, 40% 100%, 42% 95%, 2% 98%); }
+.pdm-review-card.ask { padding-right:96px; min-height:132px; }
+.pdm-review-card.ask::after { content:'?'; position:absolute; right:16px; top:-10px; z-index:-1; font-family:'Anton',sans-serif; font-size:138px; line-height:1.1; color: color-mix(in srgb, var(--gold) 78%, #07070B); transform: rotate(9deg); }
+.pdm-review-cue { font-family:'Anton',sans-serif; font-weight:400; font-size:25px; line-height:1.22; margin:0; color: var(--on-accent); overflow-wrap:anywhere; }
+.pdm-review-rule { font-family:'Oswald',sans-serif; font-weight:500; font-size:19px; line-height:1.4; margin:16px -6px 0 -4px; overflow-wrap:anywhere; background: var(--blade); color: var(--blade-ink); padding:15px 18px 16px; clip-path: polygon(0 4px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 4px)); transform: rotate(-1.4deg); }
+.pdm-review-rule.in { animation: pdmFlip .34s cubic-bezier(.2,1.3,.4,1); }
+@keyframes pdmFlip { from { transform: perspective(600px) rotateX(-88deg) rotate(-7deg); } }
+/* Lista zerada: a única vez que ele cruza os braços fora do menu. */
+.pdm-list-clear { position:relative; isolation:isolate; min-height:138px; margin:30px -9px 18px -7px; padding:20px 134px 18px 20px; }
+.pdm-list-clear::before { content:''; position:absolute; inset:0; z-index:-2; background: var(--blade); clip-path: polygon(0 8%, 100% 0, 98% 100%, 2% 95%); }
+.pdm-list-clear b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(28px, 9vw, 38px); line-height:1.02; text-transform:uppercase; color: var(--blade-ink); }
+.pdm-list-clear .pdm-btn { margin-top:13px; padding-left:18px; padding-right:18px; }
+.pdm-art--proud { position:absolute; z-index:-1; right:4px; bottom:0; width:128px; }
+.pdm-error-rule { font-size:15px; line-height:1.45; overflow-wrap:anywhere; }
+.pdm-rank { display:grid; grid-template-columns:1fr auto; gap:3px 10px; margin-bottom:10px; font-size:14px; }
+.pdm-rank .pdm-skill-bar { grid-column:1/-1; }
+.pdm-check-item { display:flex; align-items:center; margin-bottom:8px; }
+.pdm-check-item .pdm-checkbox-row { flex:1; min-width:0; margin:0; text-transform:none; letter-spacing:0; }
+.pdm-check-item span { font-family:'Inter',sans-serif; font-weight:400; font-size:15px; text-transform:none; overflow-wrap:anywhere; }
+.pdm-textarea-tall { min-height:200px; }
+.pdm-choice-list { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+.pdm-choice { display:block; width:100%; text-align:left; padding:13px 18px 14px; border:none; cursor:pointer; background: var(--void); color: var(--fog); clip-path: polygon(0 4px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 3px)); }
+.pdm-choice b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:21px; text-transform:uppercase; }
+.pdm-choice span { display:block; font-family:'Inter',sans-serif; font-size:13.5px; line-height:1.45; color: var(--dim); margin-top:2px; }
+.pdm-choice.active, .pdm-choice:active { background: var(--blade); color: var(--blade-ink); }
+.pdm-choice.active span, .pdm-choice:active span { color: var(--blade-dim); }
+
+/* ---------- TREINOS (js/workouts-ui.js) ---------- */
+.pdm-body-tabs { margin-bottom:12px; }
+/* As abas ficam em cima da placa de cor do cabeçalho, então a ativa não pode
+   ser da mesma cor: é a mesma lâmina branca da barra inferior. */
+.pdm-body-tabs .pdm-segmented { gap:12px; }
+.pdm-body-tabs .pdm-segmented button { position:relative; isolation:isolate; flex:1; min-height:48px; background:none; clip-path:none; transform:none; color:#C9C9D6; font-family:'Anton',sans-serif; font-weight:400; font-size:19px; }
+.pdm-body-tabs button::before, .pdm-body-tabs button::after { content:''; position:absolute; inset:0; z-index:-1; background:#07070B; clip-path: polygon(5px 0, 100% 6%, calc(100% - 7px) 100%, 0 93%); }
+.pdm-body-tabs .pdm-segmented button.active { color:#07070B; font-size:23px; }
+.pdm-body-tabs button.active::before { inset:-3px -7px -8px 3px; transform: rotate(1.6deg); }
+.pdm-body-tabs button.active::after { inset:-4px 0 -2px; background:#FFF; transform: rotate(-1.6deg); }
+.pdm-stat-grid.pdm-workout-stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.pdm-bar-val { font-family:'Space Mono',monospace; font-weight:700; font-size:12px; color: var(--fog); }
+#pdmWorkoutsRoot .pdm-stats-bars { height:140px; gap:5px; }
+#pdmWorkoutsRoot .pdm-stats-bar-col { flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; min-width:26px; }
+/* Altura em fração do espaço que sobra do número e da data. */
+#pdmWorkoutsRoot .pdm-stats-bar { height: calc((100% - 44px) * var(--h)); flex-shrink:0; }
+#pdmWorkoutsRoot .pdm-stats-bar-label { font-size:12px; color: var(--dim); white-space:nowrap; }
+/* Só a barra que importa (a semana de agora, o recorde) vem em cor cheia. */
+#pdmWorkoutsRoot .pdm-stats-bar-col:not(.best) .pdm-stats-bar { background: color-mix(in srgb, var(--gold) 42%, var(--panel)); }
+#pdmWorkoutsRoot .best .pdm-stats-bar-label { color: var(--fog); font-weight:700; }
+#pdmWorkoutsRoot .best .pdm-bar-val { padding:0 5px; background: var(--blade); color: var(--blade-ink); transform: rotate(-3deg); }
+.pdm-workout { display:flex; align-items:center; gap:10px; padding:12px 14px 14px 16px; margin-bottom:9px; background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 2px)); }
+.pdm-workout-body { flex:1; min-width:0; cursor:pointer; }
+.pdm-workout-list { font-size:12.5px; line-height:1.45; color: var(--dim); margin-top:5px; }
+.pdm-workout-go { width:auto; flex-shrink:0; margin:0; padding-left:18px; padding-right:18px; }
+/* As fichas que não são a da vez não disputam a cor com ela. */
+.pdm-workout:not(.next) .pdm-workout-go { background: var(--line-soft); color: var(--fog); }
+.pdm-workout:not(.next) .pdm-workout-go:active { background: var(--blade); color: var(--blade-ink); }
+.pdm-workout.next { flex-wrap:wrap; gap:14px; background: var(--blade); margin:4px -9px 16px -7px; padding:18px 20px 21px 19px; transform: rotate(-1.1deg); }
+.pdm-workout.next .pdm-workout-body { flex-basis:100%; }
+.pdm-workout.next .pdm-habit-name { font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(25px, 7.6vw, 34px); line-height:1.1; letter-spacing:0; color: var(--blade-ink); margin:8px 0 5px; }
+.pdm-workout.next .pdm-habit-meta, .pdm-workout.next .pdm-workout-list { color: var(--blade-dim); }
+.pdm-workout.next .pdm-workout-go { width:100%; min-height:56px; font-size:23px; }
+/* Treino aberto: ele olha o relógio, esperando. */
+.pdm-active-workout { padding-right:clamp(112px, 35vw, 150px); min-height:196px; }
+.pdm-active-workout .pdm-eyebrow { white-space:nowrap; }
+.pdm-active-workout h2 { font-size:clamp(23px, 6.6vw, 34px); }
+.pdm-active-workout .pdm-btn { margin-top:4px; }
+/* A placa atrás disfarça o corte reto dos braços, que é a borda do desenho. */
+.pdm-art--wait { position:absolute; right:10px; bottom:13px; width:clamp(104px, 32vw, 134px); isolation:isolate; }
+.pdm-art--wait::before { content:''; position:absolute; inset:26% 0 0; z-index:-1; background: var(--gold); clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%); }
+.pdm-ex-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.pdm-ex-head h3 { font-family:'Anton',sans-serif; font-weight:400; font-size:23px; line-height:1.15; text-transform:uppercase; margin:0; color: var(--fog); overflow-wrap:anywhere; }
+.pdm-ex.all-done .pdm-ex-head h3 { color: var(--dim); }
+.pdm-ex-head em { display:block; width:max-content; margin-bottom:5px; }
+.pdm-session-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:12px; }
+.pdm-session-score { flex-shrink:0; font-family:'Anton',sans-serif; font-size:23px; line-height:1; color: var(--dim); text-align:right; }
+.pdm-session-score b { font-weight:400; font-size:50px; color: var(--gold-pale); }
+.pdm-session-score small { display:block; font-family:'Oswald',sans-serif; font-weight:600; font-size:12.5px; text-transform:uppercase; margin-top:3px; }
+.pdm-ex-last { font-size:13px; line-height:1.45; color: var(--dim); margin:2px 0 12px; }
+.pdm-set { display:flex; align-items:center; gap:8px; padding:7px 8px 7px 4px; margin-bottom:6px; background: var(--void-2); }
+.pdm-set-n { width:26px; text-align:center; flex-shrink:0; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; color: var(--dim); }
+.pdm-set-field { flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
+.pdm-set-field .pdm-input { min-width:0; padding:8px 4px; text-align:center; font-family:'Anton',sans-serif; font-size:21px; }
+.pdm-set-field span { font-size:12.5px; color: var(--dim); flex-shrink:0; }
+/* A série da vez é a lâmina; a feita vira um bloco cheio de cor, e os blocos
+   vão se empilhando até fechar o exercício. */
+.pdm-set.now { background: var(--blade); margin:8px -9px 12px -7px; padding:11px 13px 11px 7px; clip-path: polygon(0 4px, 100% 0, calc(100% - 7px) 100%, 4px calc(100% - 3px)); transform: rotate(-.7deg); }
+.pdm-set.now .pdm-set-n { color: var(--blade-ink); font-size:29px; }
+.pdm-set.now .pdm-set-field span { color: var(--blade-dim); }
+.pdm-set.now .pdm-mission-check { border-color: var(--blade-ink); }
+.pdm-set.done { background: var(--gold); }
+.pdm-set.done .pdm-set-n, .pdm-set.done .pdm-set-field span { color: var(--on-accent); }
+.pdm-set.done .pdm-input { background:none; border-color:transparent; color: var(--on-accent); }
+.pdm-set.done .pdm-mission-check { background:#07070B; border-color:#07070B; color:#FFF; }
+.pdm-set.just-done { overflow:hidden; }
+.pdm-set.record { position:relative; margin-top:13px; }
+.pdm-set.record .pdm-tag { position:absolute; z-index:1; left:30px; top:-11px; background: var(--blade); color: var(--blade-ink); }
+.pdm-wk-row { padding:10px 4px 12px 14px; margin-bottom:8px; background: var(--void); }
+.pdm-wk-row-head { display:flex; align-items:center; font-family:'Oswald',sans-serif; font-weight:600; font-size:15.5px; }
+.pdm-wk-row-head span { flex:1; min-width:0; }
+.pdm-wk-row-steps { display:flex; gap:8px; }
+.pdm-step { flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; background: var(--panel); }
+.pdm-step button { width:42px; height:44px; padding:0; border:none; background:none; color: var(--gold-pale); cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.pdm-step button svg { width:18px; height:18px; }
+.pdm-step span { font-size:12px; color: var(--dim); text-align:center; }
+.pdm-step b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:19px; line-height:1.1; color: var(--fog); }
+.pdm-ex-option { display:block; width:100%; min-height:46px; padding:10px 14px; margin-bottom:5px; border:none; text-align:left; cursor:pointer; background: var(--void); color: var(--fog); font-family:'Oswald',sans-serif; font-weight:500; font-size:16px; }
+.pdm-ex-option:active { background: var(--blade); color: var(--blade-ink); }
+/* Cronômetro de descanso: faixa acima da barra, visível em qualquer tela.
+   Nos últimos segundos ela troca de cor inteira: é hora de levantar. */
+.pdm-rest { position:fixed; left:0; right:0; bottom:calc(var(--dock-h) + env(safe-area-inset-bottom)); z-index:70; display:none; align-items:center; gap:8px; padding:12px 14px 10px 18px; background: var(--blade); color: var(--blade-ink); clip-path: polygon(0 9px, 100% 0, 100% 100%, 0 100%); }
+.pdm-rest.open { display:flex; }
+/* Tudo que mora embaixo sobe junto, senão o aviso cobria o relógio. */
+.pdm-root.resting { --dock-lift: 66px; }
+.pdm-rest b { font-family:'Anton',sans-serif; font-weight:400; font-size:38px; line-height:1; min-width:86px; font-variant-numeric:tabular-nums; }
+.pdm-rest span { flex:1; font-family:'Oswald',sans-serif; font-weight:600; font-size:14px; text-transform:uppercase; }
+.pdm-rest button { min-height:44px; padding:0 14px; border:none; cursor:pointer; background: var(--gold); color: var(--on-accent); font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; }
+.pdm-rest i { position:absolute; left:0; bottom:0; height:7px; background: var(--gold); transition: width .25s linear; }
+.pdm-rest.ending { background: var(--gold); color: var(--on-accent); }
+.pdm-rest.ending button { background:#07070B; color:#FFF; }
+.pdm-rest.ending i { background:#07070B; }
+.pdm-rest.ending b { animation: pdmBeat 1s infinite cubic-bezier(.2,1.4,.4,1); }
+@keyframes pdmBeat { 0% { transform: scale(1.22) rotate(-4deg); } 40% { transform:none; } }
 
 /* ---------- PROTEÇÃO DE DADOS (painel "Seus dados" + conflito) ---------- */
 .pdm-cloud-alert p { font-size:14px; line-height:1.5; margin:0; }
@@ -649,6 +907,8 @@ html, body {
 .pdm-agenda-date-label span { display:block; font-family:'Inter',sans-serif; font-size:12.5px; color:var(--dim); text-transform:none; margin-top:6px; }
 
 .pdm-week-strip { display:flex; gap:4px; margin-bottom:16px; }
+/* Tela estreita: sete dias só chegam a 40px de toque usando a margem do painel. */
+@media (max-width: 374px) { .pdm-week-strip { gap:0; margin-left:-13px; margin-right:-13px; } }
 .pdm-week-day {
   flex:1; min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   background: var(--void); border:none; color:var(--fog); cursor:pointer; padding:6px 0 5px; clip-path: polygon(5px 0, 100% 4%, calc(100% - 5px) 100%, 0 96%);
@@ -664,7 +924,7 @@ html, body {
 .pdm-week-day.active .pdm-week-day-dot { background: var(--on-accent); }
 
 .pdm-fab {
-  position:fixed; right:calc(12px + env(safe-area-inset-right)); bottom:calc(var(--dock-h) + 12px + env(safe-area-inset-bottom));
+  position:fixed; right:calc(12px + env(safe-area-inset-right)); bottom:calc(var(--dock-h) + var(--dock-lift, 0px) + 12px + env(safe-area-inset-bottom));
   width:68px; height:68px; background:none; color:var(--on-accent); border:none; isolation:isolate;
   display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:60; transition: transform .15s;
 }
@@ -723,6 +983,12 @@ html, body {
 .pdm-mission-check:active { transform: rotate(8deg) scale(1.15); }
 .pdm-mission.status-concluida .pdm-mission-check { background: var(--gold); border-color: var(--gold); color: var(--on-accent); }
 .pdm-mission-check.is-future { border-style:dashed; }
+/* Marcou: o check carimba e um corte de cor atravessa a linha (pdmPlayDone). */
+.just-done { position:relative; }
+.just-done::before { content:''; position:absolute; inset:-2px -30px; z-index:3; pointer-events:none; background:linear-gradient(105deg, transparent 0 26%, var(--gold) 26% 60%, #FFF 60% 66%, transparent 66%); animation: pdmSlash .32s both cubic-bezier(.3,0,.2,1); }
+.just-done .pdm-mission-check { animation: pdmStamp .38s backwards cubic-bezier(.2,1.6,.4,1); }
+@keyframes pdmSlash { from { transform: translateX(-105%); } to { transform: translateX(115%); } }
+@keyframes pdmStamp { 0% { transform: rotate(26deg) scale(1.75); } 55% { transform: rotate(-12deg) scale(.86); } }
 
 /* habit card */
 .pdm-habit {
@@ -761,14 +1027,20 @@ html, body {
 .pdm-input:focus, .pdm-select:focus, .pdm-textarea:focus { border-color: var(--gold); }
 .pdm-textarea { resize: vertical; min-height:64px; font-family:'Inter',sans-serif; }
 .pdm-select { appearance:none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808098' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position: right 12px center; background-size:16px; padding-right:36px; }
-.pdm-field-row { display:flex; gap:10px; }
+.pdm-field-row { display:flex; flex-wrap:wrap; gap:0 10px; }
 .pdm-field-row .pdm-field { flex:1; min-width:0; }
+/* Data inteira visível: quando não cabem lado a lado, uma desce. */
+.pdm-field-row .pdm-field:has([type="date"]) { min-width:148px; }
+.pdm-field-row .pdm-field:has([type="time"]) { min-width:104px; }
 .pdm-field-hint { font-size:12px; color:var(--dim); margin-top:6px; line-height:1.45; }
 .pdm-field-error { font-size:13px; color: var(--rose-pale); margin-top:6px; display:none; }
 .pdm-field.has-error .pdm-input, .pdm-field.has-error .pdm-select { border-color: var(--rose); }
 .pdm-field.has-error .pdm-field-error { display:block; }
-.pdm-checkbox-row { display:flex; align-items:center; gap:10px; cursor:pointer; min-height:44px; }
-.pdm-checkbox-row input { width:22px; height:22px; accent-color: var(--gold); flex-shrink:0; }
+label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:pointer; min-height:44px; margin:0; text-transform:none; letter-spacing:0; }
+.pdm-checkbox-row input { appearance:none; -webkit-appearance:none; display:grid; place-items:center; width:26px; height:26px; margin:0; flex-shrink:0; border:3px solid var(--dim); transform: rotate(-4deg); cursor:pointer; }
+.pdm-checkbox-row input:checked { background: var(--gold); border-color: var(--gold); }
+.pdm-checkbox-row input:checked::before { content:''; width:7px; height:13px; margin-top:-4px; border:solid var(--on-accent); border-width:0 3px 3px 0; transform: rotate(45deg); }
+.pdm-check-item input:checked + span { color: var(--dim); }
 .pdm-checkbox-row span { font-size:13px; color:var(--fog); }
 
 .pdm-segmented { display:flex; flex-wrap:wrap; gap:6px; }
@@ -807,6 +1079,8 @@ html, body {
 .pdm-modal-tabs { display:flex; gap:8px; margin-bottom:16px; }
 .pdm-modal-back { background:none; border:none; color:var(--fog); cursor:pointer; display:flex; align-items:center; gap:6px; font-family:'Oswald',sans-serif; font-weight:600; font-size:13px; text-transform:uppercase; min-height:44px; padding:0 12px 0 0; }
 .pdm-modal-back svg { width:14px; height:14px; }
+/* Voltar de uma página interna: caco preto, porque cai na beira da placa de cor. */
+.pdm-modal-back.page { background:#07070B; color:#FFF; padding:0 18px 0 11px; margin:-6px 0 12px; font-size:14px; clip-path: polygon(0 6%, 100% 0, calc(100% - 9px) 100%, 5px 94%); }
 
 .pdm-detail-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
 .pdm-detail-actions .pdm-btn, .pdm-detail-actions .pdm-btn-ghost { margin-top:0; flex:1; text-align:center; min-width:120px; justify-content:center; }
@@ -1000,8 +1274,27 @@ html, body {
 @keyframes pdmBreathe { 50% { transform: translateY(1.2%) scale(1.006,.984) rotate(-.5deg); } }
 @keyframes pdmBlink { 0%, 100% { opacity:0; } 46% { opacity:1; } 48.5% { opacity:0; } 51% { opacity:1; } 53% { opacity:0; } 93% { opacity:1; } 96% { opacity:0; } }
 
-/* Menu: em pé na lâmina preta, atrás dos comandos. */
-.pdm-art--menu { position:absolute; z-index:1; right:-27vw; bottom: calc(var(--dock-h) + env(safe-area-inset-bottom) - 6px); width: min(96vw, 64vh, 470px); }
+/* Poses: mesma receita de duas camadas, com a imagem vindo por variável. As
+   animadas são uma folha de quadros lado a lado, trocados em degraus. */
+.pdm-pose-fig { display:block; position:relative; aspect-ratio:560/748; transform-origin:50% 100%; animation: pdmBreathe 3.8s ease-in-out infinite; }
+.pdm-pose-fig > * { position:absolute; inset:0; }
+.pdm-pose-fig i { background: var(--gold); -webkit-mask: var(--sil) 0 0/100% 100% no-repeat; mask: var(--sil) 0 0/100% 100% no-repeat; }
+.pdm-pose-fig b { background: var(--tinta) 0 0/100% 100% no-repeat; }
+.pdm-pose.anim .pdm-pose-fig { aspect-ratio:340/460; animation:none; }
+.pdm-pose.anim .pdm-pose-fig > * { animation: pdmFrames var(--t) steps(var(--n), jump-none) infinite; animation-delay: var(--d, 0s); }
+.pdm-pose.anim .pdm-pose-fig i { -webkit-mask-size: calc(var(--n) * 100%) 100%; mask-size: calc(var(--n) * 100%) 100%; }
+.pdm-pose.anim .pdm-pose-fig b { background-size: calc(var(--n) * 100%) 100%; }
+/* Parada (sem animação), a que toca uma vez mostra o último quadro. */
+.pdm-pose.once .pdm-pose-fig > * { animation-iteration-count:1; animation-fill-mode:both; background-position:100% 0; -webkit-mask-position:100% 0; mask-position:100% 0; }
+@keyframes pdmFrames { from { background-position:0 0; -webkit-mask-position:0 0; mask-position:0 0; } to { background-position:100% 0; -webkit-mask-position:100% 0; mask-position:100% 0; } }
+.pdm-pose.pdm-art--empty { width:min(190px, 56%); }
+
+/* Menu: sai de trás do chão preto, com o rosto na altura dos nomes curtos
+   (Passe, Dieta, Treinos). Fixo: a lista rola por cima dele. */
+.pdm-art--menu { position:fixed; right:-31vw; bottom:17vh; width: min(94vw, 56vh, 470px); }
+.pdm-pose.pdm-art--menu { right:-15vw; bottom:7.5vh; width: min(80vw, 42vh, 400px); }
+/* Espelhado, a mão que aponta fica do lado de fora da lista. */
+.pdm-pose.once.pdm-art--menu .pdm-pose-fig { transform: scaleX(-1); }
 .menu-open .pdm-art--menu { animation: pdmArtIn .38s .06s backwards cubic-bezier(.2,1.1,.4,1); }
 @keyframes pdmArtIn { from { transform: translateX(80%) rotate(6deg); } }
 /* Rosto no lugar da inicial, enquanto não houver foto de perfil. */
@@ -1026,13 +1319,21 @@ html, body {
 .pdm-cutin-window { position:absolute; inset:9px 0; background: repeating-linear-gradient(96deg, #07070B 0 34px, #15151F 34px 40px); overflow:hidden; }
 /* Arte própria em alta: ampliar a figura inteira borrava em telas nítidas. */
 .pdm-cutin-window img { position:absolute; top:50%; left:50%; height:138%; width:auto; max-width:none; background: var(--gold); }
-.pdm-cutin-title { position:relative; align-self:flex-end; margin:-26px 14px 0 0; padding:6px 20px 9px 16px; background: var(--gold); color: var(--on-accent); font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(34px, 10vw, 60px); line-height:1.1; text-transform:uppercase; transform:rotate(-5deg); clip-path: polygon(0 9%, 100% 0, calc(100% - 13px) 100%, 7px 92%); }
-.pdm-cutin-detail { align-self:flex-end; margin:-2px 26px 0 0; padding:3px 14px; background:#07070B; color:#FFF; font-family:'Oswald',sans-serif; font-weight:600; font-size:18px; transform:rotate(-5deg); }
+.pdm-cutin.pose .pdm-cutin-window > img { display:none; }
+/* Com pose, o punho e o cabelo estouram a faixa por cima; o corte de baixo
+   continua. O rosto fica à esquerda e o título entra pela direita. */
+.pdm-cutin.pose .pdm-cutin-window { overflow:visible; clip-path: inset(-90% 0 0); }
+.pdm-art--cutin { position:absolute; left: max(10%, calc(50% - 330px)); top:-52%; height:178%; transform: rotate(5deg); }
+.pdm-art--cutin .pdm-pose-fig { height:100%; }
+.pdm-cutin.show .pdm-art--cutin { animation: pdmPosePop .42s .08s backwards cubic-bezier(.2,1.3,.4,1); }
+@keyframes pdmPosePop { from { transform: translate(-60%, 34%) rotate(-9deg); } }
+.pdm-cutin-title { position:relative; align-self:flex-end; margin:-22px max(14px, calc(50vw - 400px)) 0 0; padding:6px 20px 9px 16px; background: var(--gold); color: var(--on-accent); font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(34px, 10vw, 60px); line-height:1.1; text-transform:uppercase; transform:rotate(-5deg); clip-path: polygon(0 9%, 100% 0, calc(100% - 13px) 100%, 7px 92%); }
+.pdm-cutin-detail { align-self:flex-end; max-width:calc(100vw - 40px); margin:-2px max(26px, calc(50vw - 388px)) 0 0; padding:3px 14px; background:#07070B; color:#FFF; font-family:'Oswald',sans-serif; font-weight:600; font-size:18px; transform:rotate(-5deg); }
 .pdm-cutin.show .pdm-cutin-band { animation: pdmCutBand 1.9s both; }
 .pdm-cutin.show .pdm-cutin-window img { animation: pdmCutPan 1.9s linear both; }
 .pdm-cutin.show .pdm-cutin-title { animation: pdmCutText 1.9s both; }
 .pdm-cutin.show .pdm-cutin-detail { animation: pdmCutText 1.9s .05s both; }
-@keyframes pdmCutBand { 0% { clip-path: polygon(0 50%,100% 50%,100% 50%,0 50%); } 10%, 88% { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); } 100% { clip-path: polygon(100% 0,100% 0,100% 100%,100% 100%); } }
+@keyframes pdmCutBand { 0% { clip-path: polygon(0 50%,100% 50%,100% 50%,0 50%); } 10%, 88% { clip-path: polygon(0 -90%,100% -90%,100% 100%,0 100%); } 100% { clip-path: polygon(100% -90%,100% -90%,100% 100%,100% 100%); } }
 @keyframes pdmCutPan { from { transform: translate(-43%, -50%) rotate(6deg); } to { transform: translate(-55%, -50%) rotate(6deg); } }
 @keyframes pdmCutText { 0%, 8% { transform: translateX(130%) rotate(-5deg); } 18%, 86% { transform: rotate(-5deg); } 100% { transform: translateX(130%) rotate(-5deg); } }
 
@@ -1044,9 +1345,15 @@ html, body {
   .pdm-eyebrow { font-size: 23px; }
   .pdm-skills-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .pdm-photo-grid { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 14px; }
+  .pdm-workout.next { flex-wrap:nowrap; padding:22px 30px 24px 24px; }
+  .pdm-workout.next .pdm-workout-body { flex-basis:0; }
+  .pdm-workout.next .pdm-workout-go { width:auto; min-width:220px; }
+  .pdm-active-workout { padding-right:200px; }
+  .pdm-art--wait { right:22px; }
 }
 @media (min-width: 900px) {
   .pdm-quest-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .pdm-quest-grid > .pdm-stats-chart-title, .pdm-quest-grid > .pdm-empty-state { grid-column:1/-1; margin-bottom:0; }
   /* Tela larga: a fila de abas cabe inteira, então dispensa menu e barra. A
      placa de cor encolhe pra terminar antes das abas. */
   .pdm-root::after { height:112px; clip-path: polygon(0 0, 100% 0, 100% 76%, 64% 88%, 67% 93%, 0 100%); }
@@ -1059,7 +1366,7 @@ html, body {
   .pdm-nav::before, .pdm-nav::after { content:none; }
   .pdm-nav .pdm-art { display:none; }
   .pdm-nav-btn { --step:0px !important; min-height:44px; padding:0 18px 0 14px; font-size:18px; gap:8px; color: var(--fog); text-shadow:none; }
-  .pdm-nav-btn svg { color:inherit; }
+  .pdm-nav-btn svg, .pdm-nav-btn.active svg { width:.78em; height:.78em; padding:0; color:inherit; background:none; clip-path:none; }
   .pdm-nav-btn:hover { color: var(--gold-pale); }
   .pdm-nav-btn.active, .pdm-nav-btn.active:hover { color: var(--blade-ink); }
   .pdm-nav-btn.active::before { inset:-3px -2px -4px -3px; background: var(--gold); }
@@ -1172,6 +1479,10 @@ if ('serviceWorker' in navigator) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
           Hábitos
         </button>
+        <button class="pdm-nav-btn" data-view="projetos" onclick="pdmGoto('projetos')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg>
+          Projetos
+        </button>
         <button class="pdm-nav-btn" data-view="goals" onclick="pdmGoto('goals')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
           Objetivos
@@ -1191,6 +1502,10 @@ if ('serviceWorker' in navigator) {
         <button class="pdm-nav-btn" data-view="diet" onclick="pdmGoto('diet')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v20M4 2v5a3 3 0 006 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8.5V13h4"/></svg>
           Dieta
+        </button>
+        <button class="pdm-nav-btn" data-view="treinos" onclick="pdmGoto('treinos')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12h2M20 12h2M7 12h10M5 8v8M7 6v12M17 6v12M19 8v8"/></svg>
+          Treinos
         </button>
         <button class="pdm-nav-btn" data-view="estatisticas" onclick="pdmGoto('estatisticas')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
@@ -1214,15 +1529,21 @@ if ('serviceWorker' in navigator) {
         <button type="button" class="pdm-dock-btn" data-view="quests" onclick="pdmGoto('quests')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><span>Missões</span>
         </button>
-        <button type="button" class="pdm-dock-btn" data-view="habits" onclick="pdmGoto('habits')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg><span>Hábitos</span>
+        <button type="button" class="pdm-dock-btn" data-view="projetos" onclick="pdmGoto('projetos')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Projetos</span>
         </button>
-        <button type="button" class="pdm-dock-btn" data-view="diet" onclick="pdmGoto('diet')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 2v20M4 2v5a3 3 0 006 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8.5V13h4"/></svg><span>Dieta</span>
+        <button type="button" class="pdm-dock-btn" data-view="diet treinos" onclick="pdmGotoBody()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12h2M20 12h2M7 12h10M5 8v8M7 6v12M17 6v12M19 8v8"/></svg><span>Corpo</span>
         </button>
         <button type="button" class="pdm-dock-btn" id="pdmMenuBtn" onclick="pdmToggleMenu()" aria-expanded="false" aria-controls="pdmNav">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7l18-2M3 13l14-1M3 19l18-2"/></svg><span>Menu</span>
         </button>
+      </div>
+      <div class="pdm-rest" id="pdmRest" role="timer" aria-label="Descanso">
+        <b id="pdmRestClock">0:00</b><span>Descanso</span>
+        <button type="button" onclick="pdmRestAdd(30)" aria-label="Mais 30 segundos">+30 s</button>
+        <button type="button" onclick="pdmStopRest()">Pular</button>
+        <i id="pdmRestFill"></i>
       </div>
       <div class="pdm-wipe" id="pdmWipe" aria-hidden="true"></div>
 
@@ -1243,7 +1564,7 @@ if ('serviceWorker' in navigator) {
               </div>
               <div class="pdm-hero-info">
                 <div class="pdm-level-name" id="pdmLevelName">Perdido</div>
-                <div class="pdm-level-sub" id="pdmLevelSub">Nível geral — 0 XP</div>
+                <div class="pdm-level-sub" id="pdmLevelSub">Nível geral: 0 XP</div>
                 <div class="pdm-xpbar-row"><span>Próximo tier</span><b id="pdmXpToNext">—</b></div>
                 <div class="pdm-xpbar"><div class="pdm-xpbar-fill" id="pdmXpFill" style="width:0%"></div></div>
                 <div class="pdm-streak-badge">
@@ -1265,6 +1586,17 @@ if ('serviceWorker' in navigator) {
             <div id="pdmHomeMissions"></div>
           </div>
 
+          <div class="pdm-panel" id="pdmHomeTasksPanel">
+            <div class="pdm-section-head">
+              <div class="pdm-eyebrow">Tarefas</div>
+              <button class="pdm-head-btn" onclick="pdmGoto('projetos')">
+                Ver todas
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div id="pdmHomeTasks"></div>
+          </div>
+
           <div class="pdm-panel">
             <div class="pdm-section-head">
               <div class="pdm-eyebrow">Objetivos em destaque</div>
@@ -1278,7 +1610,7 @@ if ('serviceWorker' in navigator) {
 
           <div class="pdm-panel">
             <div class="pdm-eyebrow">Hábitos do dia</div>
-            <p style="font-size:13px;color:var(--dim);margin:-2px 0 12px;">Só informativo — a execução acontece na missão gerada por cada hábito.</p>
+            <p style="font-size:13px;color:var(--dim);margin:-2px 0 12px;">Só pra acompanhar. Você conclui pela missão que cada hábito gera.</p>
             <div id="pdmHomeHabits"></div>
           </div>
 
@@ -1355,7 +1687,7 @@ if ('serviceWorker' in navigator) {
               Novo objetivo
             </button>
           </div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Todo hábito existe pra contribuir com um objetivo — essa é a camada estratégica da Jornada do Herói.</p>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Todo hábito existe pra contribuir com um objetivo. É ele que dá sentido ao resto.</p>
           <div id="pdmGoalsList"></div>
           <div id="pdmGoalsArchivedWrap" style="display:none;">
             <button type="button" class="pdm-btn-ghost" onclick="pdmToggleArchivedGoals()" id="pdmGoalsArchivedToggle">Mostrar arquivados</button>
@@ -1406,8 +1738,23 @@ if ('serviceWorker' in navigator) {
         </div>
       </div>
 
+      <!-- ===== PROJETOS ===== -->
+      <div class="pdm-view" data-view="projetos">
+        <div id="pdmProjectsRoot"></div>
+        <button class="pdm-fab" id="pdmProjectsFab" onclick="pdmOpenModal('pdmProjectCreateModal')" aria-label="Criar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <!-- ===== TREINOS ===== -->
+      <div class="pdm-view" data-view="treinos">
+        <div class="pdm-body-tabs" id="pdmBodyTabsTreino"><div class="pdm-segmented"><button type="button" onclick="pdmGoto('diet')">Dieta</button><button type="button" class="active" onclick="pdmGoto('treinos')">Treino</button></div></div>
+        <div id="pdmWorkoutsRoot"></div>
+      </div>
+
       <!-- ===== DIETA ===== -->
       <div class="pdm-view" data-view="diet">
+        <div class="pdm-body-tabs"><div class="pdm-segmented"><button type="button" class="active" onclick="pdmGoto('diet')">Dieta</button><button type="button" onclick="pdmGoto('treinos')">Treino</button></div></div>
         <div class="pdm-panel" style="padding-bottom:86px;">
           <div class="pdm-agenda-nav">
             <button class="pdm-agenda-nav-btn" onclick="pdmDietShift(-1)" aria-label="Dia anterior">
@@ -1435,7 +1782,7 @@ if ('serviceWorker' in navigator) {
       <div class="pdm-view" data-view="config">
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Aparência</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Escolha o modo e a cor de destaque do app — botões, barras de progresso, navegação e badges usam essa cor.</p>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Escolha o modo e a cor de destaque. Botões, barras, menu e personagem mudam junto.</p>
           <div class="pdm-field">
             <label>Modo</label>
             <div class="pdm-segmented">
@@ -1456,13 +1803,13 @@ if ('serviceWorker' in navigator) {
 
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Sincronização em nuvem</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Mantenha seu progresso igual no celular e na web, usando um projeto Firebase gratuito e só seu — os dados continuam privados, só passam a viver também na sua conta Google. Não é em tempo real: envia a cada mudança e busca ao abrir o app.</p>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Mantenha seu progresso igual no celular e na web, usando um projeto Firebase gratuito e só seu. Os dados continuam privados, só passam a viver também na sua conta Google. Não é em tempo real: envia a cada mudança e busca ao abrir o app.</p>
           <div class="pdm-sync-status" id="pdmSyncStatus"></div>
         </div>
 
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Google Agenda</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Envia suas missões pro Google Agenda (só nesse sentido — edições feitas direto no Google não voltam pro app). Usa um Client ID OAuth seu, gratuito.</p>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Envia suas missões pro Google Agenda (só nesse sentido: edições feitas direto no Google não voltam pro app). Usa um Client ID OAuth seu, gratuito.</p>
           <div class="pdm-sync-status" id="pdmGCalConfigStatus"></div>
         </div>
 
@@ -1474,7 +1821,7 @@ if ('serviceWorker' in navigator) {
 
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Seus dados</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Com a sincronização ligada, seu progresso é salvo na nuvem <b>sozinho, a cada mudança</b> — e volta sozinho se você limpar o navegador ou trocar de aparelho (basta entrar com o Google). O backup em arquivo abaixo é opcional: serve pra guardar uma cópia fora da nuvem, se você quiser.</p>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Com a sincronização ligada, seu progresso é salvo na nuvem <b>sozinho, a cada mudança</b>, e volta sozinho se você limpar o navegador ou trocar de aparelho (basta entrar com o Google). O backup em arquivo abaixo é opcional: serve pra guardar uma cópia fora da nuvem, se você quiser.</p>
           <div class="pdm-sync-status" id="pdmBackupStatus"></div>
           <div id="pdmStorageStatus"></div>
           <input type="file" accept="application/json,.json" class="pdm-file-input" id="pdmBackupFileInput" onchange="pdmHandleBackupFile(event)">
@@ -1511,6 +1858,10 @@ if ('serviceWorker' in navigator) {
     <div class="pdm-modal">
       <h3>Criar</h3>
       <div class="pdm-quick-create-list">
+        <button type="button" class="pdm-quick-create-row" onclick="pdmCloseModal('pdmHomeQuickCreateModal'); pdmOpenTask(null);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12l5 5L20 6"/></svg>
+          Tarefa
+        </button>
         <button type="button" class="pdm-quick-create-row" onclick="pdmCloseModal('pdmHomeQuickCreateModal'); pdmOpenMissionForm();">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
           Missão
@@ -1526,6 +1877,99 @@ if ('serviceWorker' in navigator) {
       </div>
       <div class="pdm-modal-row">
         <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmHomeQuickCreateModal')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projetos: criar (atalho do FAB), tarefa, projeto e itens do projeto -->
+  <div class="pdm-modal-bg" id="pdmProjectCreateModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal">
+      <h3>Criar</h3>
+      <div class="pdm-quick-create-list">
+        <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('tarefa')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12l5 5L20 6"/></svg>
+          Tarefa
+        </button>
+        <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('lista')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9"/></svg>
+          Lista
+        </button>
+        <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('projeto')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg>
+          Projeto
+        </button>
+        <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('estudo')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h6a2 2 0 012 2v14a2 2 0 00-2-2H4zM20 4h-6a2 2 0 00-2 2v14a2 2 0 012-2h6z"/></svg>
+          Plano de estudo
+        </button>
+      </div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmProjectCreateModal')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmTaskModal" role="dialog" aria-modal="true" aria-labelledby="pdmTaskModalTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmTaskModalTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmTaskModalBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmTaskModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitTask()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmProjectFormModal" role="dialog" aria-modal="true" aria-labelledby="pdmProjectFormTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmProjectFormTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmProjectFormBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmProjectFormModal')">Cancelar</button>
+        <button class="pdm-btn" id="pdmProjectFormBtn" onclick="pdmSubmitProject()">Criar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmProjectItemModal" role="dialog" aria-modal="true" aria-labelledby="pdmProjectItemTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmProjectItemTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmProjectItemBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmProjectItemModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitProjectItem()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Treinos: ficha, treino já feito e escolha de exercício -->
+  <div class="pdm-modal-bg" id="pdmWorkoutFormModal" role="dialog" aria-modal="true" aria-labelledby="pdmWorkoutFormTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmWorkoutFormTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmWorkoutFormBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmWorkoutFormModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitWorkout()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmSessionModal" role="dialog" aria-modal="true" aria-labelledby="pdmSessionTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmSessionTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmSessionBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmSessionModal')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmExerciseModal" role="dialog" aria-modal="true" aria-labelledby="pdmExerciseTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmExerciseTitle">Escolher exercício</h3>
+      <div class="pdm-modal-scroll" id="pdmExerciseBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmExerciseModal')">Fechar</button>
       </div>
     </div>
   </div>
@@ -1634,7 +2078,7 @@ if ('serviceWorker' in navigator) {
   <div class="pdm-modal-bg" id="pdmGCalConfigModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Conectar Google Agenda</h3>
-      <p>Pra enviar suas missões pro Google Agenda, você precisa de um <b>Client ID OAuth</b> (gratuito, é só seu). Com a sincronização ligada, você cola uma vez só — ele vai junto pros seus outros aparelhos.</p>
+      <p>Pra enviar suas missões pro Google Agenda, você precisa de um <b>Client ID OAuth</b> (gratuito, é só seu). Com a sincronização ligada, você cola uma vez só: ele vai junto pros seus outros aparelhos.</p>
       <p style="margin-top:-8px;">
         1. Abra o <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="color:var(--gold-pale);">Google Cloud Console → Credenciais</a><br>
         2. Crie um projeto (se não tiver) e um <b>ID do cliente OAuth</b> do tipo "Aplicativo da Web"<br>
@@ -1657,7 +2101,7 @@ if ('serviceWorker' in navigator) {
     <div class="pdm-modal pdm-modal-lg">
       <h3>Configurar sincronização</h3>
       <div class="pdm-modal-scroll">
-        <p>Sincronizar entre aparelhos usa um <b>projeto Firebase</b> (gratuito, é só seu — fica salvo neste navegador).</p>
+        <p>Sincronizar entre aparelhos usa um <b>projeto Firebase</b> (gratuito, é só seu, fica salvo neste navegador).</p>
         <p style="margin-top:-8px;">
           1. Abra o <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" style="color:var(--gold-pale);">Firebase Console</a> e crie um projeto<br>
           2. Adicione um "App da Web" ao projeto e copie os campos de configuração abaixo<br>
@@ -1699,7 +2143,7 @@ service cloud.firestore {
   <div class="pdm-modal-bg" id="pdmDietGoalsModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Metas diárias</h3>
-      <p>Deixe em branco o que não quiser acompanhar — as barras só aparecem pros nutrientes com meta definida.</p>
+      <p>Deixe em branco o que não quiser acompanhar. As barras só aparecem pros nutrientes com meta definida.</p>
       <div class="pdm-field"><label>Calorias (kcal)</label><input class="pdm-input" type="number" id="dietGoalKcal" placeholder="Ex: 2000"></div>
       <div class="pdm-field"><label>Proteína (g)</label><input class="pdm-input" type="number" id="dietGoalProtein" placeholder="Ex: 120"></div>
       <div class="pdm-field"><label>Carboidratos (g)</label><input class="pdm-input" type="number" id="dietGoalCarbs" placeholder="Ex: 250"></div>
@@ -1739,7 +2183,7 @@ service cloud.firestore {
   <div class="pdm-modal-bg" id="pdmRecoveryModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Recuperar seus dados</h3>
-      <p>Este aparelho está sem nada salvo — mas seu progresso pode estar guardado na sua conta Google. Entre pra trazer tudo de volta.</p>
+      <p>Este aparelho está sem nada salvo, mas seu progresso pode estar guardado na sua conta Google. Entre pra trazer tudo de volta.</p>
       <div class="pdm-conflict-hint" style="margin-bottom:16px;">Se você acabou de limpar os dados do navegador, é isso mesmo que aconteceu: o navegador apagou a cópia local, <b>não a da nuvem</b>.</div>
       <button class="pdm-btn" id="pdmRecoveryBtn" style="width:100%;display:block;text-align:center;" onclick="pdmRecoverFromCloud()">Entrar com Google</button>
       <div class="pdm-modal-row" style="margin-top:12px;">
@@ -1767,7 +2211,7 @@ service cloud.firestore {
   <div class="pdm-modal-bg" id="pdmFreshStartModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Começar do zero</h3>
-      <p>Isso apaga tudo e recomeça a Jornada — inclusive a cópia na nuvem, pra não voltar no próximo acesso.</p>
+      <p>Isso apaga tudo e recomeça a Jornada, inclusive a cópia na nuvem, pra não voltar no próximo acesso.</p>
       <div class="pdm-conflict-hint" style="margin-bottom:14px;">
         Se tem alguma chance de você querer isso de volta, <b>baixe o backup primeiro</b>. Conectado à nuvem, também fica um ponto em "Voltar no tempo", mas sem as fotos.
       </div>
@@ -1819,7 +2263,7 @@ service cloud.firestore {
 
   <!-- Close dos olhos quando o dia inteiro é cumprido (js/hero-art.js) -->
   <div class="pdm-cutin" id="pdmCutin">
-    <div class="pdm-cutin-band"><div class="pdm-cutin-window"><img src="./art/heroi-olhos.webp" alt="" loading="eager"></div></div>
+    <div class="pdm-cutin-band"><div class="pdm-cutin-window"><img src="./art/heroi-olhos.webp" alt="" loading="eager"><div id="pdmCutinPose"></div></div></div>
     <div class="pdm-cutin-title" id="pdmCutinTitle"></div>
     <div class="pdm-cutin-detail" id="pdmCutinDetail"></div>
   </div>
@@ -1827,7 +2271,7 @@ service cloud.firestore {
   <!-- Animação de subida de nível — discreta, não bloqueia interação -->
   <div class="pdm-levelup-overlay" id="pdmLevelUpOverlay">
     <div class="pdm-levelup-card">
-      <div data-art="level"></div>
+      <div data-art="level" data-pose="vitoria"></div>
       <div class="pdm-levelup-eyebrow">Novo nível</div>
       <div class="pdm-levelup-name" id="pdmLevelUpName">—</div>
     </div>
@@ -1850,6 +2294,9 @@ service cloud.firestore {
 <script src="./js/onboarding-data.js"></script>
 <script src="./js/stats-data.js"></script>
 <script src="./js/diet-data.js"></script>
+<script src="./js/projects-data.js"></script>
+<script src="./js/study-plans.js"></script>
+<script src="./js/workouts-data.js"></script>
 <script src="./js/diet-foodsearch.js"></script>
 <script src="./js/diet-ai.js"></script>
 <script src="./js/gcal.js"></script>
@@ -1857,6 +2304,8 @@ service cloud.firestore {
 <script src="./js/goals-ui.js"></script>
 <script src="./js/diet-ui.js"></script>
 <script src="./js/gcal-ui.js"></script>
+<script src="./js/projects-ui.js"></script>
+<script src="./js/workouts-ui.js"></script>
 <script src="./js/gamification-ui.js"></script>
 <script src="./js/stats-ui.js"></script>
 <script src="./js/home-ui.js"></script>
@@ -1964,6 +2413,8 @@ function pdmGoto(view) {
   if (view === 'perfil' && window.pdmRenderPerfil) window.pdmRenderPerfil();
   if (view === 'habilidades' && window.pdmRenderSkills) window.pdmRenderSkills();
   if (view === 'diet' && window.pdmRenderDiet) window.pdmRenderDiet();
+  if (view === 'projetos' && window.pdmEnterProjects) window.pdmEnterProjects();
+  if (view === 'treinos' && window.pdmEnterWorkouts) window.pdmEnterWorkouts();
   if (view === 'config') pdmRenderConfig();
   if (view === 'estatisticas' && window.pdmRenderStats) window.pdmRenderStats();
 }
@@ -1997,7 +2448,7 @@ function renderHeader() {
   document.getElementById('pdmAvatar').innerHTML = avatarHtml;
   document.getElementById('pdmFrameWrap').dataset.stage = info.stage;
   document.getElementById('pdmLevelName').textContent = info.current.name;
-  document.getElementById('pdmLevelSub').textContent = 'Nível geral — ' + totalXP + ' XP acumulados';
+  document.getElementById('pdmLevelSub').textContent = 'Nível geral: ' + totalXP + ' XP';
   document.getElementById('pdmXpToNext').textContent = info.toNext;
   document.getElementById('pdmXpFill').style.width = info.progressPct + '%';
   const mult = PdmGamification.getMultiplier(streak.count);
@@ -2009,7 +2460,7 @@ function renderQuote() {
   const idx = (dayOfYear() + new Date().getFullYear()) % QUOTES.length;
   const item = QUOTES[idx];
   document.getElementById('pdmQuoteText').textContent = '"' + item.q + '"';
-  document.getElementById('pdmQuoteAuthor').textContent = '— ' + item.a;
+  document.getElementById('pdmQuoteAuthor').textContent = item.a;
 }
 
 function splitReward(str) {
@@ -2031,7 +2482,7 @@ function renderPass() {
     if (tier.t === 22) {
       const div = document.createElement('div');
       div.className = 'pdm-pass-season-col';
-      div.innerHTML = '<span>TEMPORADA 2 — RUMO AO LENDÁRIO</span>';
+      div.innerHTML = '<span>TEMPORADA 2: RUMO AO LENDÁRIO</span>';
       track.appendChild(div);
     }
     const reached = totalXP >= tier.xp;
@@ -2069,10 +2520,10 @@ function renderPass() {
 function pdmOpenTierModal(t) {
   const tier = PdmGamification.getTiers().find(x => x.t === t);
   if (!tier) return;
-  document.getElementById('pdmTierModalTitle').textContent = 'Tier ' + tier.t + (tier.name ? ' — ' + tier.name : '');
+  document.getElementById('pdmTierModalTitle').textContent = 'Tier ' + tier.t + (tier.name ? ': ' + tier.name : '');
   document.getElementById('pdmTierModalXp').textContent = tier.xp.toLocaleString('pt-BR') + ' XP acumulados';
   const rewardsEl = document.getElementById('pdmTierModalRewards');
-  rewardsEl.innerHTML = tier.rewards.length ? tier.rewards.join('<br>') : 'Ponto de partida — sem prêmio, é o dia zero.';
+  rewardsEl.innerHTML = tier.rewards.length ? tier.rewards.join('<br>') : 'Ponto de partida: sem prêmio, é o dia zero.';
   document.getElementById('pdmTierModal').classList.add('open');
 }
 
@@ -2139,7 +2590,7 @@ function pdmRenderOnboardingHelp() {
   const st = window.PdmOnboarding.getState();
   if (!st.completed && !st.skipped) {
     el.innerHTML =
-      '<span class="pdm-mission-badge" style="border-color:var(--gold);color:var(--gold-pale);">Em andamento — passo ' + (st.currentStep + 1) + ' de 7</span>' +
+      '<span class="pdm-mission-badge" style="border-color:var(--gold);color:var(--gold-pale);">Em andamento: passo ' + (st.currentStep + 1) + ' de 7</span>' +
       '<button class="pdm-head-btn" onclick="pdmOnbReopenFromSettings()">Continuar onboarding</button>';
   } else {
     el.innerHTML =
@@ -2162,6 +2613,8 @@ function renderAll() {
   if (window.pdmRenderSkills) window.pdmRenderSkills();
   renderEvolution();
   if (window.pdmRenderDiet) window.pdmRenderDiet();
+  if (window.pdmRenderProjects) window.pdmRenderProjects(); // só desenham se a view está aberta
+  if (window.pdmRenderWorkouts) window.pdmRenderWorkouts();
   pdmRenderConfig();
 }
 
@@ -2184,7 +2637,7 @@ function pdmOpenPhotoPicker(target, month) {
   } else {
     const [y,mm] = month.split('-');
     const label = new Date(y, mm-1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
-    title.textContent = 'Registro — ' + label;
+    title.textContent = 'Registro: ' + label;
     text.textContent = 'Só você vê essa foto e esse peso. Ficam salvos na sua linha do tempo de evolução.';
     const entry = MONTHLY_PHOTOS[month];
     if (entry && entry.photo) { img.src = entry.photo; img.style.display='block'; } else { img.style.display='none'; }
@@ -2262,7 +2715,7 @@ function pdmOpenModal(id) { document.getElementById(id).classList.add('open'); }
 function pdmConfirmFullReset() {
   const modal = document.getElementById('pdmConfirmModal');
   document.getElementById('pdmConfirmTitle').textContent = 'Zerar todo o progresso';
-  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. As fotos e o registro de dieta não são apagados. Essa ação não pode ser desfeita.';
+  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, dieta, treinos, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
   const btn = document.getElementById('pdmConfirmBtn');
   btn.onclick = async () => {
     // Zerar é destrutivo DE PROPÓSITO — sem isso o guard de sincronização
@@ -2354,6 +2807,8 @@ window.pdmToast = pdmToast;
   await window.PdmGoals.init();
   await window.PdmHM.init();
   if (window.PdmDiet) await window.PdmDiet.init();
+  if (window.PdmProjects) await window.PdmProjects.init();
+  if (window.PdmWorkouts) await window.PdmWorkouts.init();
   if (syncResult && syncResult.sync && syncResult.sync.merged) window.PdmHM.recomputeAllStats();
   const missed = window.PdmHM.processMissedMissions();
   document.getElementById('pdmLoading').style.display = 'none';
@@ -2362,7 +2817,7 @@ window.pdmToast = pdmToast;
   pdmInitPassDrag();
   pdmGoto('home');
   if (missed && missed.count) {
-    pdmToast(missed.count + (missed.count === 1 ? ' missão perdida' : ' missões perdidas') + ' — -' + missed.xpLost + ' XP');
+    pdmToast(missed.count + (missed.count === 1 ? ' missão perdida' : ' missões perdidas') + ': -' + missed.xpLost + ' XP');
   }
   if (window.PdmReminders) window.PdmReminders.scheduleTodayReminders();
 

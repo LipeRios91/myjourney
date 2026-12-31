@@ -126,6 +126,8 @@
   // ---------------------------------------------------------------
   const XP_RULES = {
     goalCompleted: 100,     // concluir um Objetivo
+    taskCompleted: 10,      // concluir uma tarefa de projeto ou plano de estudo
+    workoutCompleted: 30,   // terminar um treino
     dailyPlanCompleted: 30, // resolver todas as missões do dia (bônus único/dia)
     skillLevelUp: 15,       // uma habilidade sobe de nível
   };
@@ -144,6 +146,9 @@
     { key: 'streak_30', icon: '🔥', name: 'Um Mês Inteiro', description: '30 dias seguidos de disciplina.', check: (s) => s.streak.best >= 30 },
     { key: 'missions_100', icon: '💯', name: 'Centena', description: '100 missões concluídas.', check: (s) => s.lifetime.missionsCompleted >= 100 },
     { key: 'habits_365', icon: '📅', name: 'Um Ano de Hábitos', description: '365 execuções de hábitos.', check: (s) => s.lifetime.habitMissionsCompleted >= 365 },
+    { key: 'tasks_50', icon: '📌', name: 'Fora do Papel', description: '50 tarefas concluídas.', check: (s) => s.lifetime.tasksCompleted >= 50 },
+    { key: 'first_workout', icon: '🏋️', name: 'Primeiro Treino', description: 'Registrou o primeiro treino.', check: (s) => s.lifetime.workoutsCompleted >= 1 },
+    { key: 'workouts_50', icon: '💪', name: 'Rotina de Ferro', description: '50 treinos registrados.', check: (s) => s.lifetime.workoutsCompleted >= 50 },
     { key: 'hours_100', icon: '⏳', name: '100 Horas', description: '100 horas investidas em missões.', check: (s) => s.lifetime.minutesLogged >= 6000 },
   ];
 
@@ -154,7 +159,7 @@
       totalXP: 0,
       skills: { saude: 0, hobbies: 0, trabalho: 0 },
       streak: { count: 0, best: 0, lastDate: null, totalActiveDays: 0 },
-      lifetime: { missionsCompleted: 0, habitMissionsCompleted: 0, minutesLogged: 0, goalsCompleted: 0, habitsCreated: 0, skillLevelUps: 0 },
+      lifetime: { missionsCompleted: 0, habitMissionsCompleted: 0, minutesLogged: 0, goalsCompleted: 0, habitsCreated: 0, skillLevelUps: 0, tasksCompleted: 0, workoutsCompleted: 0 },
       lastDailyPlanBonusDate: null,
       achievements: [], // [{ key, unlockedAt }]
       history: [], // [{ id, type, xp, label, at }]
@@ -190,7 +195,7 @@
       await save();
     }
     // Garante que estados antigos (de versões intermediárias) tenham todos os campos.
-    STATE.lifetime = Object.assign({ missionsCompleted: 0, habitMissionsCompleted: 0, minutesLogged: 0, goalsCompleted: 0, habitsCreated: 0, skillLevelUps: 0 }, STATE.lifetime);
+    STATE.lifetime = Object.assign({ missionsCompleted: 0, habitMissionsCompleted: 0, minutesLogged: 0, goalsCompleted: 0, habitsCreated: 0, skillLevelUps: 0, tasksCompleted: 0, workoutsCompleted: 0 }, STATE.lifetime);
     STATE.streak = Object.assign({ count: 0, best: 0, lastDate: null, totalActiveDays: 0 }, STATE.streak);
     if (!Array.isArray(STATE.achievements)) STATE.achievements = [];
     if (!Array.isArray(STATE.history)) STATE.history = [];
@@ -271,8 +276,8 @@
   }
 
   // Um dia "conta" pra sequência se pelo menos um critério mínimo foi
-  // cumprido nele (hoje: concluir ao menos uma missão) — chamado de dentro
-  // de recordMissionCompleted, nunca direto por outro módulo.
+  // cumprido nele (concluir uma missão, uma tarefa ou um treino) — chamado de
+  // dentro dos eventos abaixo, nunca direto por outro módulo.
   function registerStreakDay() {
     const t = todayISO();
     const s = STATE.streak;
@@ -366,6 +371,26 @@
     save();
     return result;
   }
+
+  // Tarefa de projeto e treino seguem a missão em tudo (multiplicador,
+  // sequência, conquistas), menos no bônus de dia completo, que continua
+  // sendo só das missões: tarefa sem data não tem "dia" pra completar.
+  function recordExtra(type, xp, counter, opts) {
+    const mult = getMultiplier(STATE.streak.count);
+    const gained = Math.round(xp * mult);
+    const result = applyXp(gained, opts.category);
+    result.mult = mult;
+    STATE.lifetime[counter] = (STATE.lifetime[counter] || 0) + 1;
+    if (opts.durationMin) STATE.lifetime.minutesLogged += opts.durationMin;
+    pushHistory(type, gained, opts.label);
+    result.streakIncreased = registerStreakDay();
+    result.streak = Object.assign({}, STATE.streak);
+    result.achievementsUnlocked = evaluateAchievements();
+    save();
+    return result;
+  }
+  function recordTaskCompleted(opts) { return recordExtra('task_completed', XP_RULES.taskCompleted, 'tasksCompleted', opts); }
+  function recordWorkoutCompleted(opts) { return recordExtra('workout_completed', XP_RULES.workoutCompleted, 'workoutsCompleted', opts); }
 
   // Estorna o XP de uma missão reaberta/excluída (sem mexer em streak ou
   // nos contadores vitalícios — conquista e sequência já conquistadas não
@@ -476,7 +501,9 @@
     archiveSkill,
     restoreSkill,
     recordMissionCompleted,
-    revertMissionCompletion,
+    recordTaskCompleted,
+    recordWorkoutCompleted,
+    revertMissionCompletion, // serve também pra tarefa e treino
     recordMissionMissed,
     revertMissionMissed,
     recordHabitCreated,

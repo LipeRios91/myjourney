@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v40';
+const CACHE_NAME = 'jornada-do-heroi-v41';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,26 @@ const APP_SHELL = [
   './art/heroi-tinta.webp',
   './art/heroi-silhueta.webp',
   './art/heroi-olhos.webp',
+  './art/anim-apontar-silhueta.webp',
+  './art/anim-apontar-tinta.webp',
+  './art/anim-estudo-silhueta.webp',
+  './art/anim-estudo-tinta.webp',
+  './art/anim-oculos-silhueta.webp',
+  './art/anim-oculos-tinta.webp',
+  './art/anim-treino-silhueta.webp',
+  './art/anim-treino-tinta.webp',
+  './art/anim-vitoria-silhueta.webp',
+  './art/anim-vitoria-tinta.webp',
+  './art/pose-bracos-silhueta.webp',
+  './art/pose-bracos-tinta.webp',
+  './art/pose-comer-silhueta.webp',
+  './art/pose-comer-tinta.webp',
+  './art/pose-descanso-silhueta.webp',
+  './art/pose-descanso-tinta.webp',
+  './art/pose-lista-silhueta.webp',
+  './art/pose-lista-tinta.webp',
+  './art/pose-relogio-silhueta.webp',
+  './art/pose-relogio-tinta.webp',
   './js/icons.js',
   './js/theme.js',
   './js/gamification-data.js',
@@ -26,6 +46,11 @@ const APP_SHELL = [
   './js/onboarding-data.js',
   './js/stats-data.js',
   './js/diet-data.js',
+  './js/projects-data.js',
+  './js/study-plans.js',
+  './js/projects-ui.js',
+  './js/workouts-data.js',
+  './js/workouts-ui.js',
   './js/diet-foodsearch.js',
   './js/diet-ai.js',
   './js/gcal.js',
@@ -59,6 +84,14 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
+  );
+});
+
+// Toque no lembrete: volta pro app aberto ou abre um novo (js/reminders.js).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => (list.length ? list[0].focus() : self.clients.openWindow('./')))
   );
 });
 

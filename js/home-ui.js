@@ -65,11 +65,20 @@
     const wrap = document.getElementById('pdmHomeMissions');
     if (!wrap) return;
     if (!missions.length) {
-      wrap.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty') + '<div>Nenhuma missão pra hoje. Toque no + pra criar uma.</div></div>';
+      wrap.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'descanso') + '<div>Nenhuma missão pra hoje. Toque no + pra criar uma.</div></div>';
       return;
     }
     const nextId = nextMissionId(missions);
     wrap.innerHTML = missions.map((m) => window.pdmMissionRowHtml(m, { highlight: m.id === nextId })).join('');
+  }
+
+  // Atrasadas e de hoje (até 5) e a etapa atual de cada plano de estudo. Sem
+  // nada disso o painel some: a Home não ganha bloco vazio.
+  function renderHomeTasks() {
+    const tasks = PdmProjects.listInbox('hoje'), study = pdmStudyNowHtml();
+    document.getElementById('pdmHomeTasksPanel').style.display = tasks.length || study ? '' : 'none';
+    document.getElementById('pdmHomeTasks').innerHTML = study + tasks.slice(0, 5).map((t) => pdmTaskRowHtml(t, { showProject: true })).join('') +
+      (tasks.length > 5 ? '<p class="pdm-field-hint">Mais ' + (tasks.length - 5) + ' em Projetos.</p>' : '');
   }
 
   function renderHomeGoals(goals) {
@@ -121,13 +130,14 @@
     const el = document.getElementById('pdmHomeEmptyState');
     if (!el) return;
     el.innerHTML =
-      '<div class="pdm-panel" style="text-align:center;padding:40px 20px;">' +
+      '<div class="pdm-panel" style="text-align:center;padding:40px 20px;">' + pdmArtHtml('empty', 'apontar') +
         '<div class="pdm-eyebrow" style="justify-content:center;">Comece por aqui</div>' +
-        '<p style="font-size:13px;color:var(--dim);margin:0 0 20px;">Ainda não há nada cadastrado. A Jornada do Herói funciona assim: um Objetivo dá propósito aos seus Hábitos, que geram Missões — as ações do dia a dia.</p>' +
+        '<p style="font-size:13px;color:var(--dim);margin:0 0 20px;">Ainda não há nada cadastrado. A Jornada do Herói funciona assim: um Objetivo dá propósito aos seus Hábitos, que geram Missões, as ações do dia a dia.</p>' +
         '<div style="display:flex;flex-direction:column;gap:10px;max-width:280px;margin:0 auto;">' +
           '<button class="pdm-btn" onclick="pdmOpenGoalForm()">Criar meu primeiro objetivo</button>' +
           '<button class="pdm-btn-ghost" onclick="pdmOpenHabitForm()">Criar meu primeiro hábito</button>' +
           '<button class="pdm-btn-ghost" onclick="pdmOpenMissionForm()">Criar minha primeira missão</button>' +
+          '<button class="pdm-btn-ghost" onclick="pdmGoto(\'projetos\')">Só anotar uma tarefa</button>' +
         '</div>' +
       '</div>';
   }
@@ -145,7 +155,8 @@
       const todaysHabits = allHabits.filter((h) => PdmHM.habitOccursOnDate(h, today));
       const activeGoals = PdmGoals.listGoals();
 
-      const hasNothing = activeGoals.length === 0 && allHabits.length === 0 && missions.length === 0;
+      const hasNothing = activeGoals.length === 0 && allHabits.length === 0 && missions.length === 0 &&
+        !PdmProjects.listProjects().length && !PdmProjects.listInbox('hoje').length;
       emptyEl.style.display = hasNothing ? 'block' : 'none';
       contentEl.style.display = hasNothing ? 'none' : 'block';
       if (hasNothing) { renderHomeEmptyState(); return; }
@@ -153,6 +164,7 @@
       renderHomeGreeting();
       renderHomeSummary(missions);
       renderHomeMissions(missions);
+      renderHomeTasks();
       renderHomeGoals(activeGoals);
       renderHomeHabits(todaysHabits, today);
       renderHomeStreak();

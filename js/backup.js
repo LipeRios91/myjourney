@@ -33,6 +33,10 @@
   const DATA_KEYS = [
     'mestre-habits',
     'mestre-missions',
+    'mestre-projects',
+    'mestre-tasks',
+    'mestre-workouts',
+    'mestre-workout-sessions',
     'mestre-goals',
     'mestre-goal-categories',
     'mestre-gamification',
@@ -70,6 +74,10 @@
       case 'mestre-missions':
       case 'mestre-goals':
       case 'mestre-diet-entries':
+      case 'mestre-projects':
+      case 'mestre-tasks':
+      case 'mestre-workouts':
+      case 'mestre-workout-sessions':
         return Array.isArray(data) ? data.length : 0;
 
       // Só o que o usuário criou conta — as padrão vêm de fábrica.
@@ -142,6 +150,10 @@
     'mestre-habits': ['hábito', 'hábitos'],
     'mestre-missions': ['missão', 'missões'],
     'mestre-goals': ['objetivo', 'objetivos'],
+    'mestre-projects': ['projeto ou lista', 'projetos e listas'],
+    'mestre-tasks': ['tarefa', 'tarefas'],
+    'mestre-workouts': ['ficha de treino', 'fichas de treino'],
+    'mestre-workout-sessions': ['treino feito', 'treinos feitos'],
     'mestre-gamification': ['evento de XP', 'eventos de XP'],
     'mestre-diet-entries': ['registro de dieta', 'registros de dieta'],
     'mestre-monthly-photos': ['mês com foto/peso', 'meses com foto/peso'],

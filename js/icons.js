@@ -15,6 +15,9 @@ const HABIT_ICONS = {
   run: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="13.5" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M5 21l3.5-6 2.8 1.8L13 12M9 11.5L11.5 8l3 1.5 3.5-1M13 12l3 2 2.5 6"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 21V4"/><path d="M5 4h13l-3 4.5L18 13H5"/></svg>',
+  briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h18v12H3z"/><path d="M8 8V4h8v4M3 13h18M12 12v3"/></svg>',
+  checklist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6l2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9M3 20h5"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>',
 };
 
 const HABIT_ICON_KEYS = Object.keys(HABIT_ICONS);
@@ -23,6 +26,7 @@ const HABIT_ICON_KEYS = Object.keys(HABIT_ICONS);
 const HABIT_ICON_NAMES = {
   dumbbell: 'haltere', book: 'livro', guitar: 'guitarra', globe: 'globo', droplet: 'gota', moon: 'lua', heart: 'coração',
   target: 'alvo', pencil: 'lápis', coffee: 'café', run: 'corrida', sun: 'sol', flag: 'bandeira',
+  briefcase: 'maleta', checklist: 'lista', cart: 'carrinho',
 };
 
 const HABIT_COLORS = [

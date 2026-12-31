@@ -29,7 +29,7 @@
     const entries = PdmDiet.listEntriesForDate(dietDate);
     const listEl = document.getElementById('pdmDietMealList');
     if (!entries.length) {
-      listEl.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty') + '<div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
+      listEl.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'comer') + '<div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
     } else {
       listEl.innerHTML = PdmDiet.listMealTypes().map((mt) => {
         const mtEntries = entries.filter((e) => e.mealType === mt.key);
@@ -42,19 +42,22 @@
   function pdmDietShift(delta) { dietDate = addDaysISO(dietDate || todayISO(), delta); pdmRenderDiet(); }
   function pdmDietGoToday() { dietDate = todayISO(); pdmRenderDiet(); }
 
+  const grams = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
   function macroBarHtml(label, value, goal) {
     const pct = goal ? clampPct((value / goal) * 100) : 0;
-    const goalText = goal ? ' / ' + Math.round(goal) + 'g' : '';
+    const goalText = goal ? ' / ' + Math.round(goal) + ' g' : '';
     return '<div class="pdm-diet-macro">' +
-        '<div class="pdm-diet-macro-row"><span>' + label + '</span><b>' + value.toFixed(1) + 'g' + goalText + '</b></div>' +
+        '<div class="pdm-diet-macro-row"><span>' + label + '</span><b>' + grams(value) + (goal ? '' : ' g') + goalText + '</b></div>' +
         '<div class="pdm-skill-bar"><div class="pdm-skill-bar-fill" style="width:' + pct + '%"></div></div>' +
       '</div>';
   }
 
   function renderDietSummary(totals, goals) {
     const kcalPct = goals.kcal ? clampPct((totals.kcal / goals.kcal) * 100) : 0;
+    const left = goals.kcal ? Math.round(goals.kcal - totals.kcal) : null;
+    const hint = left == null ? '' : left > 0 ? 'faltam ' + left.toLocaleString('pt-BR') : left === 0 ? 'meta batida' : 'passou ' + (-left).toLocaleString('pt-BR');
     return '<div class="pdm-diet-kcal-row">' +
-        '<div class="pdm-diet-kcal-value"><b>' + Math.round(totals.kcal) + '</b> kcal' + (goals.kcal ? ' <span>/ ' + Math.round(goals.kcal) + '</span>' : '') + '</div>' +
+        '<div class="pdm-diet-kcal-value"><b>' + Math.round(totals.kcal).toLocaleString('pt-BR') + '</b><span>kcal' + (hint ? '<em class="pdm-tag">' + hint + '</em>' : '') + '</span></div>' +
         '<button class="pdm-head-btn" onclick="pdmOpenDietGoalsModal()">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>' +
           'Metas' +
@@ -84,7 +87,7 @@
     return '<div class="pdm-diet-entry">' +
         '<div class="pdm-diet-entry-body">' +
           '<div class="pdm-diet-entry-name">' + escapeHtml(e.name) + '</div>' +
-          '<div class="pdm-diet-entry-meta">' + (e.grams ? e.grams + 'g · ' : '') + 'P ' + dietNum(e.protein).toFixed(1) + 'g · C ' + dietNum(e.carbs).toFixed(1) + 'g · G ' + dietNum(e.fat).toFixed(1) + 'g</div>' +
+          '<div class="pdm-diet-entry-meta">' + (e.grams ? e.grams + 'g · ' : '') + 'P ' + grams(dietNum(e.protein)) + ' · C ' + grams(dietNum(e.carbs)) + ' · G ' + grams(dietNum(e.fat)) + '</div>' +
         '</div>' +
         '<div class="pdm-diet-entry-kcal">' + Math.round(dietNum(e.kcal)) + ' kcal</div>' +
         '<button class="pdm-diet-entry-del" onclick="pdmDietConfirmDelete(\'' + e.id + '\')" aria-label="Excluir registro">' +
@@ -178,7 +181,7 @@
     return '<button type="button" class="pdm-modal-back" onclick="pdmDietBackToPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button>' +
       field('Alimento', '<div class="pdm-diet-picked-name">' + escapeHtml(p.name) + (p.brand ? ' <span>' + escapeHtml(p.brand) + '</span>' : '') + '</div>') +
       field('Porção (gramas)', '<input class="pdm-input" type="number" min="1" id="pdmDietGramsInput" value="' + dietAdd.grams + '" oninput="pdmDietRecalcPortion()">') +
-      '<p style="font-size:12px;color:var(--dim);margin:10px 0 6px;">Estimativa — ajuste os valores se souber o número exato (ex: rótulo).</p>' +
+      '<p style="font-size:12px;color:var(--dim);margin:10px 0 6px;">Estimativa: ajuste os valores se souber o número exato (ex: rótulo).</p>' +
       '<div class="pdm-stat-grid" id="pdmDietPortionTotals">' + portionEditableFields(totals) + '</div>';
   }
   function pdmDietRecalcPortion() {
@@ -293,7 +296,7 @@
 
   function renderCameraStep() {
     if (!window.PdmDietAI || !PdmDietAI.isConfigured()) {
-      return '<p style="font-size:12.5px;color:var(--dim);margin-bottom:12px;">Reconhecimento por foto usa uma IA (Gemini) — você ainda não configurou sua chave.</p>' +
+      return '<p style="font-size:12.5px;color:var(--dim);margin-bottom:12px;">Reconhecimento por foto usa uma IA (Gemini). Você ainda não configurou sua chave.</p>' +
         '<button type="button" class="pdm-btn-ghost" onclick="pdmOpenGeminiConfigModal()">Configurar IA de fotos</button>';
     }
     let html = '<input type="file" accept="image/*" capture="environment" class="pdm-file-input" id="pdmDietCameraInput" onchange="pdmDietCameraCapture(event)">';

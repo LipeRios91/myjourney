@@ -36,6 +36,10 @@
   const PROGRESS_KEYS = [
     'mestre-habits',
     'mestre-missions',
+    'mestre-projects',
+    'mestre-tasks',
+    'mestre-workouts',
+    'mestre-workout-sessions',
     'mestre-goals',
     'mestre-goal-categories',
     'mestre-gamification',
@@ -325,7 +329,8 @@
   function planMerge(cloud, ignoreBase) {
     const changes = {}, keys = {}, undo = [];
     let merged = false;
-    // Missões antes da gamificação: o XP depende das duplicatas descartadas.
+    // Missões, tarefas e treinos antes da gamificação (nesta ordem em
+    // PROGRESS_KEYS): o XP depende das duplicatas descartadas.
     const order = SYNCED_KEYS.slice().sort((a, b) => (a === 'mestre-missions' ? -1 : b === 'mestre-missions' ? 1 : 0));
     order.forEach((k) => {
       const c = cloud.map[k], local = localStorage.getItem(k);

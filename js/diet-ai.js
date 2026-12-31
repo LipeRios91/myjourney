@@ -48,11 +48,10 @@
     return { mime: m[1], base64: m[2] };
   }
 
-  // Chamada de baixo nível compartilhada pelas duas features (foto/texto) —
-  // envia as `parts` do prompt, pede saída em JSON, valida e devolve o
-  // objeto já no formato "por 100g + porção" que a UI usa pra confirmar a
-  // porção antes de salvar (mesmo formato de PdmFoodSearch.searchByName).
-  async function callGemini(parts) {
+  // Chamada de baixo nível: envia as `parts` do prompt e devolve o JSON da
+  // resposta. É genérica de propósito, pra montar plano de estudo com a mesma
+  // chave (js/projects-ui.js) sem uma segunda integração com a API.
+  async function askJson(parts) {
     const apiKey = getApiKey();
     if (!apiKey) throw new Error('gemini-not-configured');
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
@@ -69,8 +68,12 @@
     const text = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
       data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
     if (!text) throw new Error('gemini-empty-response');
-    let parsed;
-    try { parsed = JSON.parse(text); } catch (e) { throw new Error('gemini-invalid-json'); }
+    try { return JSON.parse(text); } catch (e) { throw new Error('gemini-invalid-json'); }
+  }
+
+  // Mesmo formato "por 100g + porção" de PdmFoodSearch.searchByName.
+  async function askFood(parts) {
+    const parsed = await askJson(parts);
     return {
       name: String(parsed.name || 'Alimento não identificado'),
       estimatedGrams: Math.round(Number(parsed.estimatedGrams) || 100),
@@ -94,7 +97,7 @@
   // Retorna { name, estimatedGrams, kcal100, protein100, carbs100, fat100 }.
   async function recognizeFood(imageDataUrl) {
     const { mime, base64 } = dataUrlToBase64(imageDataUrl);
-    return callGemini([{ text: PHOTO_PROMPT }, { inline_data: { mime_type: mime, data: base64 } }]);
+    return askFood([{ text: PHOTO_PROMPT }, { inline_data: { mime_type: mime, data: base64 } }]);
   }
 
   // Fallback quando a busca por nome (base brasileira + Open Food Facts) não
@@ -115,8 +118,8 @@
   async function estimateFromName(query) {
     const q = (query || '').trim();
     if (!q) throw new Error('empty-query');
-    return callGemini([{ text: textPrompt(q) }]);
+    return askFood([{ text: textPrompt(q) }]);
   }
 
-  window.PdmDietAI = { getApiKey, setApiKey, clearApiKey, isConfigured, recognizeFood, estimateFromName };
+  window.PdmDietAI = { getApiKey, setApiKey, clearApiKey, isConfigured, recognizeFood, estimateFromName, askJson };
 })();

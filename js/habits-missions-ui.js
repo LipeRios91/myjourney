@@ -75,7 +75,7 @@
     if (m.durationMin) metaParts.push(m.durationMin + ' min');
     const meta = (metaParts.length ? '<span>' + escapeHtml(metaParts.join(' · ')) + '</span>' : '') + badges.join('');
     return (
-      '<div class="pdm-mission' + (opts.highlight ? ' pdm-mission-next' : '') + ' status-' + m.status + '" style="--habit-color:' + colorHex + '" role="button" tabindex="0" onclick="pdmOpenMissionDetail(\'' + m.id + '\')">' +
+      '<div class="pdm-mission' + (opts.highlight ? ' pdm-mission-next' : '') + ' status-' + m.status + '" data-row="' + m.id + '" style="--habit-color:' + colorHex + '" role="button" tabindex="0" onclick="pdmOpenMissionDetail(\'' + m.id + '\')">' +
         '<div class="pdm-mission-icon">' + habitIconSvg(m.icon) + '</div>' +
         '<div class="pdm-mission-body">' +
           '<div class="pdm-mission-name">' + escapeHtml(m.name) + '</div>' +
@@ -120,7 +120,7 @@
       let html = '';
       for (let i = 0; i < 7; i++) {
         const day = addDaysISO(start, i);
-        const hasMissions = PdmHM.listMissionsForDate(day).length > 0;
+        const hasMissions = PdmHM.listMissionsForDate(day).length > 0 || PdmProjects.listTasksForDate(day).length > 0;
         const isSel = day === agendaDate;
         const isTod = day === today;
         html += '<button type="button" class="pdm-week-day' + (isSel ? ' active' : '') + (isTod ? ' today' : '') + '" onclick="pdmAgendaSelectDay(\'' + day + '\')">' +
@@ -134,10 +134,12 @@
     const missions = PdmHM.listMissionsForDate(agendaDate);
     const list = document.getElementById('pdmQuestList');
     if (!missions.length) {
-      list.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty') + '<div>Nenhuma missão pra esse dia. Toque no + pra criar uma.</div></div>';
+      list.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'descanso') + '<div>Nenhuma missão pra esse dia. Toque no + pra criar uma.</div></div>';
     } else {
       list.innerHTML = missions.map(missionRowHtml).join('');
     }
+    const tasks = PdmProjects.listTasksForDate(agendaDate);
+    if (tasks.length) list.innerHTML += '<div class="pdm-stats-chart-title">Tarefas do dia</div>' + tasks.map((t) => pdmTaskRowHtml(t, { showProject: true })).join('');
     const done = missions.filter((m) => m.status === 'concluida').length;
     document.getElementById('pdmQuestProgress').innerHTML = '<b>' + done + '/' + missions.length + '</b> missões concluídas';
   }
@@ -158,7 +160,7 @@
       return;
     }
     if (m.date > todayISO()) {
-      pdmToast('Essa missão é de um dia futuro — só dá pra concluir a partir da data.');
+      pdmToast('Essa missão é de um dia futuro. Só dá pra concluir na data.');
       return;
     }
     // Missão perdida: reabre (estorna a penalidade) e já completa em
@@ -167,6 +169,7 @@
     const result = PdmHM.completeMission(id);
     if (result == null) return;
     window.pdmRenderAll();
+    pdmPlayDone(id);
     if (window.pdmShowGamificationFeedback) {
       window.pdmShowGamificationFeedback(result, { undoLabel: 'Desfazer', onUndo: () => { PdmHM.reopenMission(id); window.pdmRenderAll(); } });
     }
@@ -272,7 +275,7 @@
 
     const goals = window.PdmGoals ? window.PdmGoals.listGoals() : [];
     if (!goals.length) {
-      html += field('Objetivo', '<p class="pdm-field-hint">Todo hábito existe pra contribuir com um objetivo. Você ainda não tem nenhum — <button type="button" class="pdm-btn-ghost" style="margin-top:6px;" onclick="pdmCloseModal(\'pdmHabitFormModal\'); pdmOpenGoalForm();">criar um objetivo</button> e depois volte pra criar o hábito.</p>');
+      html += field('Objetivo', '<p class="pdm-field-hint">Todo hábito existe pra contribuir com um objetivo. Você ainda não tem nenhum: <button type="button" class="pdm-btn-ghost" style="margin-top:6px;" onclick="pdmCloseModal(\'pdmHabitFormModal\'); pdmOpenGoalForm();">criar um objetivo</button> e depois volte pra criar o hábito.</p>');
     } else {
       html += field('Objetivo', '<select class="pdm-select" id="hfGoalId">' + goals.map((g) => '<option value="' + g.id + '"' + (g.id === d.goalId ? ' selected' : '') + '>' + escapeHtml(g.name) + '</option>').join('') + '</select>');
     }
@@ -633,7 +636,7 @@
       });
       html += '</div>';
     }
-    if (habit) html += '<p class="pdm-field-hint">Reagendar ou editar aqui muda só esta execução — o hábito continua configurado normalmente.</p>';
+    if (habit) html += '<p class="pdm-field-hint">Reagendar ou editar aqui muda só esta execução. O hábito continua igual.</p>';
 
     html += '<div id="pdmMissionRescheduleBox" style="display:none;margin-top:10px;">' +
       field('Nova data', '<input type="date" class="pdm-input" id="mfNewDate" value="' + m.date + '">') +
@@ -660,7 +663,7 @@
     }
     btns.push('<button class="pdm-btn-ghost" onclick="pdmSwitchMissionModalToEdit(\'' + m.id + '\')">Editar</button>');
     btns.push('<button class="pdm-btn-ghost" onclick="pdmUIDeleteMission(\'' + m.id + '\')" style="border-color:var(--rose);color:var(--rose-pale);">Excluir</button>');
-    const hint = isFuture ? '<p class="pdm-field-hint">Essa missão é de um dia futuro — iniciar/concluir só ficam disponíveis a partir da data marcada.</p>' : '';
+    const hint = isFuture ? '<p class="pdm-field-hint">Essa missão é de um dia futuro. Dá pra concluir a partir da data marcada.</p>' : '';
     return hint + '<div class="pdm-detail-actions">' + btns.join('') + '</div>';
   }
 
@@ -691,7 +694,7 @@
     html += field('Prioridade', buildSegmented([['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']], missionFormDraft.priority, 'pdmMissionFormSetPriority'));
     html += field('Observações (opcional)', '<textarea class="pdm-textarea" id="mfNotes">' + escapeHtml(m.notes || '') + '</textarea>');
     if (existing && existing.habitId) {
-      html += '<p class="pdm-field-hint">Essa missão veio de um hábito. Editar aqui muda só esta execução — o hábito continua igual.</p>';
+      html += '<p class="pdm-field-hint">Essa missão veio de um hábito. Editar aqui muda só esta execução. O hábito continua igual.</p>';
     }
     return html;
   }

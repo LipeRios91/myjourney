@@ -103,17 +103,21 @@
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     let start, end;
     if (m.time) {
+      const endTime = addMinutes(m.time, m.durationMin || 30);
+      const endDate = endTime > m.time ? m.date : addDaysISO(m.date, 1); // passou da meia-noite
       start = { dateTime: m.date + 'T' + m.time + ':00', timeZone: tz };
-      end = { dateTime: m.date + 'T' + addMinutes(m.time, m.durationMin || 30) + ':00', timeZone: tz };
+      end = { dateTime: endDate + 'T' + endTime + ':00', timeZone: tz };
     } else {
       start = { date: m.date };
-      end = { date: m.date };
+      end = { date: addDaysISO(m.date, 1) }; // o Google conta o fim como "até antes de"
     }
     const descParts = [];
     if (m.description) descParts.push(m.description);
     if (m.notes) descParts.push('Observações: ' + m.notes);
     descParts.push('Criado pela Jornada do Herói.');
-    return { summary: m.name, description: descParts.join('\n\n'), start, end };
+    const body = { summary: m.name, description: descParts.join('\n\n'), start, end };
+    if (m.remind != null) body.reminders = { useDefault: false, overrides: [{ method: 'popup', minutes: m.remind }] };
+    return body;
   }
 
   // Cria (ou atualiza, se já enviada antes) o evento no Google Agenda

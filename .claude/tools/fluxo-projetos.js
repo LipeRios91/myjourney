@@ -1,0 +1,55 @@
+const {chromium,devices}=require('playwright');const OUT=(process.argv[2]||'.')+'/'; // pasta dos prints
+let ok=0,bad=0;const t=(n,c,x)=>{if(c)ok++;else{bad++;console.log('FALHOU',n,x===undefined?'':JSON.stringify(x));}};
+(async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],deviceScaleFactor:1,serviceWorkers:'block'});const p=await c.newPage();p.setDefaultTimeout(4000);const errs=[];
+p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push(m.text())});
+await p.addInitScript(()=>{localStorage.setItem('mestre-onboarding',localStorage.getItem('mestre-onboarding')||JSON.stringify({completed:true,skipped:false,step:7}));});
+await p.goto('http://localhost:8765/');await p.waitForSelector('#pdmApp',{state:'visible'});
+await p.evaluate(()=>{const m=document.getElementById('pdmRecoveryModal');if(m)m.classList.remove('open')});
+const shot=(n,full)=>p.screenshot({path:OUT+n+'.png',fullPage:!!full});
+const wait=(ms)=>p.waitForTimeout(ms);
+const ls=(k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),k);
+await p.click('.pdm-dock-btn[data-view=projetos]');await wait(700);await shot('01-proj-vazio',1);
+t('titulo',(await p.textContent('#pdmViewTitle')).replace(/\s/g,'').toLowerCase().includes('projetos'),await p.textContent('#pdmViewTitle'));
+// captura rápida
+await p.fill('#pdmInboxAdd','Pagar a luz amanhã 9h');await p.keyboard.press('Enter');await wait(100);
+let T=await ls('mestre-tasks');t('captura',T.length===1&&T[0].title==='Pagar a luz'&&T[0].time==='09:00'&&T[0].remind===0,T);
+t('filtro foi pra proximas',await p.textContent('.pdm-segmented .active').then(x=>x.startsWith('Próximas')));
+await p.fill('#pdmInboxAdd','Ligar pro banco hoje');await p.keyboard.press('Enter');await wait(100);
+t('foco continua no campo',await p.evaluate(()=>document.activeElement.id==='pdmInboxAdd'));
+// marcar tarefa enquanto digita outra
+await p.fill('#pdmInboxAdd','rascunho');await p.click('.pdm-view.active .pdm-task .pdm-mission-check');await wait(200);
+t('rascunho sobrevive',await p.inputValue('#pdmInboxAdd')==='rascunho');await p.fill('#pdmInboxAdd','');
+t('xp da tarefa',(await p.evaluate(()=>PdmGamification.getTotalXP()))===10,await p.evaluate(()=>PdmGamification.getTotalXP()));
+await p.click('#pdmToastAction');await wait(100);t('desfazer devolve xp',(await p.evaluate(()=>PdmGamification.getTotalXP()))===0);
+// lista
+await p.click('#pdmProjectsFab');await wait(300);await shot('02-criar');await p.click('#pdmProjectCreateModal >> text=Lista');
+await p.fill('#pjTitle','Mercado');await wait(200);await shot('03-form-lista');await p.click('#pdmProjectFormBtn');await wait(300);
+for(const i of ['2 leite 1/2 gordo','Pão','Café']){await p.fill('#pdmProjAdd',i);await p.keyboard.press('Enter');await wait(60);}
+T=await ls('mestre-tasks');t('lista entra literal',T.some(x=>x.title==='2 leite 1/2 gordo'&&!x.date));
+await p.click('.pdm-view.active .pdm-task >> nth=1');await wait(100);T=await ls('mestre-tasks');t('tocar risca o item',T.find(x=>x.title==='Pão').done&&!T.find(x=>x.title==='Pão').xpAwarded);
+await shot('04-lista',1);
+await p.goBack();await wait(200);t('voltar vai pra lista de projetos',await p.isVisible('#pdmInboxAdd'));
+// plano PMP
+await p.evaluate(()=>pdmOpenProjectForm('estudo'));const target=await p.evaluate(()=>addDaysISO(todayISO(),107));await p.fill('#pjTarget',target);await p.dispatchEvent('#pjTarget','change');await wait(200);await shot('05-form-estudo');
+console.log(await p.textContent('#pjPlanHint'));
+await p.click('#pdmProjectFormBtn');await wait(400);await shot('06-plano',1);
+const P=(await ls('mestre-projects')).find(x=>x.kind==='estudo');t('plano 16 etapas',P&&P.sections.length===16&&P.mocks.length===4&&P.domains.length===3,P&&P.sections.length);
+await p.click('.pdm-view.active .pdm-page-tabs >> text=Simulados');await wait(150);await p.click('.pdm-view.active .pdm-mock >> nth=0');await wait(200);
+await p.fill('#itScore0','60');await p.fill('#itScore1','70');await p.fill('#itScore2','50');await shot('07-form-simulado');await p.click('#pdmProjectItemModal .pdm-btn');await wait(700);await shot('08-metabatida');await wait(1600);await shot('09-simulados',1);
+const P2=(await ls('mestre-projects')).find(x=>x.kind==='estudo');t('nota ponderada',await p.evaluate(id=>{const q=PdmProjects.getProject(id);return PdmProjects.mockScore(q,q.mocks[0])},P.id)===62,await p.evaluate(id=>{const q=PdmProjects.getProject(id);return PdmProjects.mockScore(q,q.mocks[0])},P.id));
+await p.click('.pdm-view.active .pdm-page-tabs >> text=Erros');await wait(100);await p.click('text=Guardar erro');await wait(200);await p.fill('#itRule','Avalio o impacto antes de levar ao comitê');await p.fill('#itCue','Chegou um pedido de mudança. E agora?');await shot('10-form-erro');await p.click('#pdmProjectItemModal .pdm-btn');await wait(200);
+await p.evaluate(id=>{const q=PdmProjects.getProject(id);PdmProjects.updateItem(id,'errors',q.errors[0].id,{reviewAt:todayISO()});pdmRenderProjects();},P.id);await wait(100);await shot('11-erros',1);
+await p.click('text=Mostrar a regra');await wait(100);await shot('12-regra');await p.click('text=Lembrei >> nth=0');await wait(200);console.log(await p.textContent('#pdmToastMsg'));
+// tarefa completa
+await p.evaluate(()=>pdmOpenTask(null));await p.fill('#tkTitle','Reunião com o contador');await p.click('text=Amanhã');await p.fill('#tkTime','15:30');await p.selectOption('#tkRemind','30');await p.fill('#tkCheck','Levar recibos');await p.click('[aria-label="Adicionar passo"]');await p.click('#pdmTaskModal >> text=Alta');
+t('form preserva ao redesenhar',await p.inputValue('#tkTitle')==='Reunião com o contador'&&await p.inputValue('#tkTime')==='15:30'&&await p.inputValue('#tkRemind')==='30');
+await shot('13-form-tarefa');await p.evaluate(()=>{document.querySelector('#pdmTaskModal .pdm-modal').scrollTop=600});await wait(100);await shot('14-form-tarefa2');
+await p.click('#pdmTaskModal .pdm-modal-row .pdm-btn');await wait(200);T=await ls('mestre-tasks');t('tarefa completa',T.some(x=>x.title==='Reunião com o contador'&&x.remind===30&&x.checklist.length===1&&x.priority==='alta'));
+// home e agenda
+await p.click('.pdm-dock-btn[data-view=home]');await wait(600);t('home mostra tarefas',await p.isVisible('#pdmHomeTasksPanel'));await shot('15-home',1);
+await p.click('.pdm-dock-btn[data-view=quests]');await wait(600);await p.evaluate(()=>pdmAgendaSelectDay(addDaysISO(todayISO(),1)));await wait(100);await shot('16-agenda',1);t('agenda mostra tarefa',(await p.textContent('#pdmQuestList')).includes('contador'));
+await p.click('.pdm-dock-btn[data-view=projetos]');await wait(600);await shot('17-proj',1);
+// colar texto
+const res=await p.evaluate(()=>{const pl=PdmProjects.parsePlanText('# X\n@prova 20/06/2027\n@dominio Pessoas | 33\n@simulado S1 | 15/05/2027 | 55\n@rotina 15 | revisar\n## A (30/12 a 03/01)\n- [x] um\n- dois');const q=PdmProjects.createFromPlan({kind:'estudo',title:'X',targetDate:pl.targetDate},pl);const r={q:PdmProjects.getProject(q.id),tasks:PdmProjects.listTasks(q.id)};PdmProjects.deleteProject(q.id);return r});
+t('plano colado',res.q.targetDate==='2027-06-20'&&res.q.domains[0].id&&res.q.mocks[0].target===55&&res.tasks.length===2&&res.tasks.filter(x=>x.done).length===1,res);
+console.log('ok',ok,'falhas',bad,'erros',errs);await b.close();})().catch(e=>{console.error(e);process.exit(1)});

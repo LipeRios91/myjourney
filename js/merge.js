@@ -17,6 +17,7 @@
   // Listas: qual campo identifica o item.
   const LIST_ID = {
     'mestre-habits': 'id', 'mestre-missions': 'id', 'mestre-goals': 'id', 'mestre-diet-entries': 'id',
+    'mestre-projects': 'id', 'mestre-tasks': 'id', 'mestre-workouts': 'id', 'mestre-workout-sessions': 'id',
     'mestre-goal-categories': 'key', 'mestre-skills': 'key',
   };
   // Objetos em que cada campo é independente (um mês, uma meta).
@@ -87,7 +88,57 @@
     return 0;
   }
 
+  // ---------------------------------------------------------------
+  // PROJETOS, TAREFAS E TREINOS
+  // ---------------------------------------------------------------
+  const newest = (l, c) => ((c.updatedAt || '') > (l.updatedAt || '') ? [c, l] : [l, c]);
+  // Une duas sub-listas por id; no item que existe nas duas, vale o mais novo.
+  function unionById(a, b) {
+    const out = new Map();
+    (a || []).concat(b || []).forEach((x) => {
+      if (!x || x.id == null) return;
+      const seen = out.get(x.id);
+      out.set(x.id, seen ? newest(seen, x)[0] : x);
+    });
+    return Array.from(out.values());
+  }
+  function mergeProject(l, c) {
+    const [a, b] = newest(l, c);
+    const out = Object.assign({}, b, a);
+    ['sections', 'domains', 'mocks', 'errors', 'routine'].forEach((k) => { if (a[k] || b[k]) out[k] = unionById(a[k], b[k]); });
+    return out;
+  }
+  // O XP só pode contar uma vez quando os dois aparelhos concluíram o mesmo item.
+  function undoXp(kept, dropped, undo) {
+    if (kept.xpAwarded && dropped.xpAwarded) undo.push({ status: 'concluida', xpAwarded: dropped.xpAwarded, category: dropped.xpCategory });
+  }
+  function mergeTask(l, c, undo) {
+    const [a, b] = newest(l, c);
+    const kept = a.done || !b.done ? a : b, dropped = kept === a ? b : a; // trabalho feito vence
+    undoXp(kept, dropped, undo);
+    const checked = {};
+    (b.checklist || []).forEach((i) => { if (i.done) checked[i.id] = true; });
+    return Object.assign({}, b, a, {
+      done: kept.done, completedAt: kept.completedAt || null, xpAwarded: kept.xpAwarded || null, xpCategory: kept.xpCategory || null,
+      gcalEventId: a.gcalEventId || b.gcalEventId || null,
+      checklist: unionById(a.checklist, b.checklist).map((i) => (checked[i.id] && !i.done ? Object.assign({}, i, { done: true }) : i)),
+    });
+  }
+  function mergeSession(l, c, undo) {
+    const [a, b] = newest(l, c);
+    const kept = a.finishedAt || !b.finishedAt ? a : b, dropped = kept === a ? b : a;
+    undoXp(kept, dropped, undo);
+    const count = (e) => (e.sets || []).filter((s) => s.done).length;
+    const other = new Map((dropped.exercises || []).map((e) => [e.id, e]));
+    const exercises = (kept.exercises || []).map((e) => { const o = other.get(e.id); other.delete(e.id); return o && count(o) > count(e) ? o : e; });
+    return Object.assign({}, dropped, kept, { exercises: exercises.concat(Array.from(other.values()).filter(count)) });
+  }
+
   function pickBoth(key, l, c, undo) {
+    if (key === 'mestre-projects') return mergeProject(l, c);
+    if (key === 'mestre-tasks') return mergeTask(l, c, undo);
+    if (key === 'mestre-workout-sessions') return mergeSession(l, c, undo);
+    if (key === 'mestre-workouts') return newest(l, c)[0];
     if (key === 'mestre-missions') {
       const win = betterMission(l, c);
       undo.push(win === l ? c : l);
@@ -174,8 +225,9 @@
   // ---------------------------------------------------------------
   // PONTO DE ENTRADA
   // ---------------------------------------------------------------
-  // `undo` acumula as versões de missão descartadas: junte 'mestre-missions'
-  // antes de 'mestre-gamification' com o MESMO array, pra o XP fechar.
+  // `undo` acumula as versões descartadas de missão, tarefa e treino: junte
+  // essas chaves antes de 'mestre-gamification' com o MESMO array, pra o XP
+  // fechar.
   function merge(key, base, localStr, cloudStr, undo) {
     undo = undo || [];
     if (localStr === cloudStr || cloudStr == null) return localStr;

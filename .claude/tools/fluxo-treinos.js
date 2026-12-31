@@ -1,0 +1,31 @@
+const {chromium,devices}=require('playwright');const OUT=(process.argv[2]||'.')+'/'; // pasta dos prints
+let ok=0,bad=0;const t=(n,c,x)=>{if(c)ok++;else{bad++;console.log('FALHOU',n,x===undefined?'':JSON.stringify(x));}};
+(async()=>{const b=await chromium.launch();const c=await b.newContext({...devices['Pixel 7'],deviceScaleFactor:1,serviceWorkers:'block'});const p=await c.newPage();p.setDefaultTimeout(4000);const errs=[];
+p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push(m.text())});
+await p.addInitScript(()=>{localStorage.setItem('mestre-onboarding',localStorage.getItem('mestre-onboarding')||JSON.stringify({completed:true,skipped:false,step:7}));});
+await p.goto('http://localhost:8765/');await p.waitForSelector('#pdmApp',{state:'visible'});
+await p.evaluate(()=>{const m=document.getElementById('pdmRecoveryModal');if(m)m.classList.remove('open')});
+const shot=(n,full)=>p.screenshot({path:OUT+n+'.png',fullPage:!!full});
+const wait=(ms)=>p.waitForTimeout(ms);
+const ls=(k)=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),k);
+await p.click('.pdm-dock-btn >> text=Corpo');await wait(600);await shot('20-dieta',1);await p.click('.pdm-view.active .pdm-body-tabs >> text=Treino');await wait(600);await shot('21-treino-vazio',1);
+await p.click('.pdm-view.active .pdm-choice >> nth=0');await wait(200);t('abc cria 3',(await ls('mestre-workouts')).length===3);await shot('22-fichas',1);
+await p.click('.pdm-view.active .pdm-workout-go >> nth=0');await wait(300);await shot('23-sessao',1);
+await p.click('.pdm-view.active .pdm-set .pdm-mission-check >> nth=0');await wait(100);
+const kg=p.locator('.pdm-view.active .pdm-set-field input').nth(0);await kg.fill('60');await wait(50);let S=await ls('mestre-workout-sessions');t('kg salvo na hora',S[0].exercises[0].sets[0].kg===60,S[0].exercises[0].sets[0]);
+t('serie 1 feita com reps sugeridas',S[0].exercises[0].sets[0].done&&S[0].exercises[0].sets[0].reps===10,S[0].exercises[0].sets[0]);
+t('descanso abriu',await p.evaluate(()=>document.getElementById('pdmRest').classList.contains('open')));await shot('24-descanso');
+await p.reload();await p.waitForSelector('#pdmApp',{state:'visible'});await wait(300);await p.evaluate(()=>document.querySelectorAll('.pdm-modal-bg.open').forEach(m=>m.classList.remove('open')));await p.click('.pdm-dock-btn >> text=Corpo');await wait(600);t('treino aberto sobrevive',await p.isVisible('.pdm-active-workout'));await shot('25-aberto',1);
+await p.click('text=Continuar');await wait(200);await p.click('text=Terminar treino');await wait(200);t('confirma faltando',await p.isVisible('#pdmConfirmModal'));await p.click('#pdmConfirmBtn');await wait(700);await shot('26-feito');await wait(1500);
+S=await ls('mestre-workout-sessions');t('so serie feita fica',S[0].finishedAt&&S[0].exercises.length===1&&S[0].exercises[0].sets.length===1&&S[0].xpAwarded===30,S[0]);
+// histórico falso pra evolução
+await p.evaluate(()=>{for(let i=1;i<=7;i++){const s=PdmWorkouts.startSession(PdmWorkouts.listWorkouts()[0].id,addDaysISO(todayISO(),-i*6));s.exercises.forEach(e=>e.sets.forEach(x=>{if(e.type==='carga'){x.kg=60-i*2.5;x.reps=10}else{x.sec=40}x.done=true}));PdmWorkouts.finishSession(s.id,52);}pdmGoto('treinos')});await wait(700);await shot('27-treinos',1);
+await p.evaluate(()=>pdmOpenExercise('Supino reto'));await wait(300);await shot('28-exercicio',1);await p.goBack();await wait(200);t('voltar do exercicio',await p.isVisible('.pdm-workout-go'));
+await p.evaluate(()=>pdmStartWorkout(PdmWorkouts.listWorkouts()[0].id));await wait(300);await p.locator('.pdm-view.active .pdm-set-field input').nth(0).fill('72,5');await p.click('.pdm-view.active .pdm-set .pdm-mission-check >> nth=0');await wait(800);await shot('29-recorde');await wait(1500);await shot('30-sessao2',1);
+t('virgula decimal',(await ls('mestre-workout-sessions')).find(s=>!s.finishedAt).exercises[0].sets[0].kg===72.5);
+await p.click('text=Adicionar exercício');await wait(300);await p.fill('#exQuery','burpee');await wait(100);await shot('31-escolher');await p.click('text=Só repetições');await p.click('text=Criar exercício');await wait(200);t('exercicio criado',(await ls('mestre-workout-sessions')).find(s=>!s.finishedAt).exercises.some(e=>e.name==='burpee'&&e.type==='corpo'));
+await p.click('#pdmWorkoutsRoot >> text=Descartar');await wait(200);await p.click('#pdmConfirmBtn');await wait(200);t('descartou',!(await ls('mestre-workout-sessions')).some(s=>!s.finishedAt));
+await p.evaluate(()=>pdmOpenWorkoutForm(PdmWorkouts.listWorkouts()[0].id));await wait(300);await p.fill('#wkName','Empurrar');await p.click('[aria-label^="Mais série"] >> nth=0');t('nome sobrevive ao passo',await p.inputValue('#wkName')==='Empurrar');await shot('32-ficha');await p.click('#pdmWorkoutFormModal .pdm-modal-row .pdm-btn');await wait(150);
+await p.evaluate(()=>pdmOpenSessionDetail(PdmWorkouts.listSessions()[1].id));await wait(200);await shot('33-detalhe');await p.goBack();await wait(200);
+await p.click('#pdmMenuBtn');await wait(700);await shot('34-menu');
+console.log('ok',ok,'falhas',bad,'erros',errs);await b.close();})().catch(e=>{console.error(e);process.exit(1)});
