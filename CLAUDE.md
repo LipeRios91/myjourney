@@ -904,6 +904,9 @@ não chamam `PdmGamification` nem são chamados por ela.
     de campos traria de volta os valores do registro anterior.
 - **Saldo do dia = meta + gasto do cardio** (`kcalBudget`). A UI da dieta lê de
   `PdmWorkouts`/`PdmBody`; sentido único, `PdmDiet` continua sem saber deles.
+- **Colar histórico** (`parseHistory` em `js/body-ui.js`): uma linha por dia, em kg
+  ou kcal, com data completa. Só preenche data sem registro (`PdmBody.addMissing`,
+  `PdmDiet.addMissingDays`); nunca troca o que existe.
 - **Média de 7 dias** (`PdmDiet.weekKcal`, `renderDietWeek`): os 7 dias fechados
   antes de hoje, ou os 7 que terminam no dia aberto quando é passado. Dia sem
   registro fica fora da conta (não é zero) e hoje só entra amanhã. A meta

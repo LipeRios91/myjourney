@@ -502,7 +502,9 @@ html, body {
 .pdm-weight-chart:not(.probing) :is(.cross, .focus, .pdm-weight-tip) { visibility:hidden; }
 .pdm-weight-tip { position:absolute; pointer-events:none; padding:6px 13px 7px; white-space:nowrap; background: var(--blade); color: var(--blade-ink); font-size:12.5px; clip-path: polygon(0 5%, 100% 0, calc(100% - 5px) 100%, 4px 94%); }
 .pdm-weight-tip b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; line-height:1.15; }
-.pdm-weight-add { width:100%; margin:14px 0 20px; }
+.pdm-weight-add { width:100%; margin:14px 0 10px; }
+.pdm-weight-paste { width:100%; margin:0 0 20px; }
+#pdmHistorySave[disabled] { opacity:.5; }
 .pdm-weight-row { display:flex; align-items:center; gap:12px; min-height:54px; padding:8px 14px 8px 12px; margin-bottom:6px; cursor:pointer; background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 7px) 100%, 4px calc(100% - 2px)); }
 .pdm-weight-row img { width:42px; height:52px; object-fit:cover; flex-shrink:0; }
 .pdm-weight-row div { flex:1; min-width:0; }
@@ -828,7 +830,7 @@ html, body {
 .pdm-check-item { display:flex; align-items:center; margin-bottom:8px; }
 .pdm-check-item .pdm-checkbox-row { flex:1; min-width:0; margin:0; text-transform:none; letter-spacing:0; }
 .pdm-check-item span { font-family:'Inter',sans-serif; font-weight:400; font-size:15px; text-transform:none; overflow-wrap:anywhere; }
-.pdm-textarea-tall { min-height:200px; }
+.pdm-textarea.pdm-textarea-tall { min-height:170px; }
 .pdm-choice-list { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
 .pdm-choice { display:block; width:100%; text-align:left; padding:13px 18px 14px; border:none; cursor:pointer; background: var(--void); color: var(--fog); clip-path: polygon(0 4px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 3px)); }
 .pdm-choice b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:21px; text-transform:uppercase; }
@@ -2200,6 +2202,21 @@ if ('serviceWorker' in navigator) {
       <div class="pdm-modal-row">
         <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmBodyModal')">Cancelar</button>
         <button class="pdm-btn" onclick="pdmSubmitBody()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histórico de peso e calorias colado de outro app -->
+  <div class="pdm-modal-bg" id="pdmHistoryModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal">
+      <h3>Colar histórico</h3>
+      <div class="pdm-field"><label for="pdmHistoryText">Uma linha por dia</label>
+        <textarea class="pdm-textarea pdm-textarea-tall" id="pdmHistoryText" oninput="pdmHistoryPreview()" placeholder="30/12/2026 78,4 kg&#10;30/12/2026 1.950 kcal"></textarea>
+        <p class="pdm-field-hint">Só preenche dias vazios. O que você já registrou não muda.</p></div>
+      <div id="pdmHistoryPreview" aria-live="polite"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmHistoryModal')">Cancelar</button>
+        <button class="pdm-btn" id="pdmHistorySave" onclick="pdmSubmitHistory()">Adicionar</button>
       </div>
     </div>
   </div>

@@ -93,6 +93,18 @@
     return entry;
   }
 
+  // Histórico colado: um "Total do dia" em cada data sem nenhum registro. O id
+  // sai da data, então colar o mesmo texto em dois aparelhos não duplica.
+  function addMissingDays(rows) {
+    const added = rows.filter((r) => !listEntriesForDate(r.date).length);
+    added.forEach((r) => ENTRIES.push({
+      id: 'diet_hist_' + r.date, date: r.date, mealType: 'dia', name: 'Total do dia', grams: 0,
+      kcal: round1(r.kcal), protein: 0, carbs: 0, fat: 0, source: 'history', createdAt: new Date().toISOString(),
+    }));
+    if (added.length) saveEntries();
+    return added.length;
+  }
+
   function updateEntry(id, data) {
     const e = ENTRIES.find((x) => x.id === id);
     if (!e) return null;
@@ -153,7 +165,7 @@
     init,
     listMealTypes, getMealTypeName,
     kcalFromMacros,
-    listEntriesForDate, getEntry, addEntry, updateEntry, deleteEntry,
+    listEntriesForDate, getEntry, addEntry, addMissingDays, updateEntry, deleteEntry,
     computeDayTotals, weekKcal, getGoals, setGoals,
   };
 })();

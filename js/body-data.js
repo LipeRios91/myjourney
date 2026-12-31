@@ -69,6 +69,17 @@
     catch (e) { PHOTOS = before; return { photoFailed: true }; }
   }
 
+  // Histórico colado: só entra em data sem peso. O que já existe nunca muda.
+  const hasWeight = (date) => { const r = get(date); return !!(r && r.kg); };
+  async function addMissing(rows) {
+    const before = WEIGHTS;
+    const added = rows.filter((r) => isValidKg(r.kg) && !hasWeight(r.date));
+    WEIGHTS = Object.assign({}, WEIGHTS);
+    added.forEach((r) => { WEIGHTS[r.date] = { kg: Math.round(r.kg * 10) / 10, updatedAt: new Date().toISOString() }; });
+    try { if (added.length) await saveWeights(); } catch (e) { WEIGHTS = before; throw e; }
+    return added.length;
+  }
+
   // Tirar o último registro esvazia a chave, e a proteção da nuvem seguraria
   // esse envio achando que é defeito.
   async function onPurpose(fn) {
@@ -81,5 +92,5 @@
     return onPurpose(async () => { await saveWeights(); await savePhotos(); });
   }
 
-  window.PdmBody = { init, list, get, weightOn, isValidKg, save, remove };
+  window.PdmBody = { init, list, get, weightOn, isValidKg, hasWeight, addMissing, save, remove };
 })();

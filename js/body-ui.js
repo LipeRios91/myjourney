@@ -101,7 +101,7 @@
     const root = el('pdmBodyRoot');
     if (!root || !window.PdmBody || !root.closest('.pdm-view').classList.contains('active')) return;
     const all = PdmBody.list(), weighed = all.filter((r) => r.kg);
-    const addBtn = '<button type="button" class="pdm-btn pdm-weight-add" onclick="pdmOpenBodyForm()">Registrar peso</button>';
+    const addBtn = '<button type="button" class="pdm-btn pdm-weight-add" onclick="pdmOpenBodyForm()">Registrar peso</button><button type="button" class="pdm-btn-ghost pdm-weight-paste" onclick="pdmOpenHistory()">Colar histórico</button>';
     if (!all.length) {
       root.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'oculos') + '<div>Registre seu peso e acompanhe a linha dele aqui. A foto é opcional.</div></div>' + addBtn;
       return;
@@ -200,7 +200,59 @@
     });
   }
 
+  // ---------------------------------------------------------------
+  // COLAR HISTÓRICO (peso e calorias de outro app)
+  // ---------------------------------------------------------------
+  // Uma linha por dia: "30/12/2026 78,4 kg" ou "30/12/2026 1.890 kcal". Só
+  // preenche data vazia, e a prévia diz o que entra antes de gravar.
+  function parseHistory(text) {
+    const out = { kg: [], kcal: [], bad: [] }, seen = {};
+    text.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line) => {
+      const d = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(line), n = /(\d[\d.,]*)\s*(kg|kcal)\b/i.exec(d ? line.replace(d[0], ' ') : '');
+      const day = d && new Date(d[3], d[2] - 1, d[1]), date = day && day.getDate() === Number(d[1]) && day.getMonth() === d[2] - 1 ? dateToISO(day) : null;
+      const unit = n && n[2].toLowerCase();
+      const value = !n ? NaN : unit === 'kg' ? Number(n[1].replace(',', '.')) : Number(n[1].replace(/[.,](?=\d{3}(?!\d))/g, '').replace(',', '.'));
+      if (!date || date > todayISO() || !(unit === 'kg' ? PdmBody.isValidKg(value) : value > 0 && value <= 20000)) { out.bad.push(line); return; }
+      if (seen[unit + date]) return;
+      seen[unit + date] = true;
+      out[unit].push(unit === 'kg' ? { date, kg: value } : { date, kcal: value });
+    });
+    out.newKg = out.kg.filter((r) => !PdmBody.hasWeight(r.date));
+    out.newKcal = out.kcal.filter((r) => !PdmDiet.listEntriesForDate(r.date).length);
+    out.kept = out.kg.length + out.kcal.length - out.newKg.length - out.newKcal.length;
+    return out;
+  }
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  function pdmOpenHistory() {
+    el('pdmHistoryText').value = '';
+    pdmHistoryPreview();
+    el('pdmHistoryModal').classList.add('open');
+  }
+  function pdmHistoryPreview() {
+    const h = parseHistory(el('pdmHistoryText').value), total = h.newKg.length + h.newKcal.length;
+    const lines = [];
+    if (h.newKg.length) lines.push('<b>Entram ' + count(h.newKg.length, 'peso', 'pesos') + '</b>: ' + h.newKg.map((r) => short(r.date)).join(', ') + '.');
+    if (h.newKcal.length) lines.push('<b>Entram ' + count(h.newKcal.length, 'dia de calorias', 'dias de calorias') + '</b>: ' + h.newKcal.map((r) => short(r.date)).join(', ') + '.');
+    if (h.kept) lines.push(count(h.kept, 'linha é de um dia que já tem registro e fica', 'linhas são de dias que já têm registro e ficam') + ' de fora.');
+    if (h.bad.length) lines.push('Não entendi: ' + escapeHtml(h.bad.slice(0, 3).join(' | ')) + (h.bad.length > 3 ? ' e mais ' + (h.bad.length - 3) : '') + '.');
+    el('pdmHistoryPreview').innerHTML = lines.map((l) => '<p class="pdm-diet-budget">' + l + '</p>').join('');
+    el('pdmHistorySave').disabled = !total;
+    el('pdmHistorySave').textContent = total ? 'Adicionar ' + total : 'Adicionar';
+  }
+  async function pdmSubmitHistory() {
+    const h = parseHistory(el('pdmHistoryText').value);
+    el('pdmHistorySave').disabled = true; // toque duplo
+    let kg;
+    try { kg = await PdmBody.addMissing(h.newKg); }
+    catch (e) { pdmToast('Não deu pra salvar: o aparelho está sem espaço.'); el('pdmHistorySave').disabled = false; return; }
+    const kcal = PdmDiet.addMissingDays(h.newKcal);
+    pdmCloseModal('pdmHistoryModal');
+    window.pdmRenderAll();
+    pdmToast('Histórico adicionado: ' + [kg && count(kg, 'peso', 'pesos'), kcal && count(kcal, 'dia de calorias', 'dias de calorias')].filter(Boolean).join(' e ') + '.');
+  }
+
   Object.assign(window, {
+    pdmOpenHistory, pdmHistoryPreview, pdmSubmitHistory,
     pdmRenderBody, pdmOpenBodyForm, pdmBodyPickPhoto, pdmBodyDropPhoto, pdmSubmitBody, pdmDeleteBody,
     pdmBodyRange: (v) => { range = v; pdmRenderBody(); },
     pdmBodyShowAll: () => { showAll = true; pdmRenderBody(); },
