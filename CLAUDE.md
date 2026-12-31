@@ -904,6 +904,10 @@ não chamam `PdmGamification` nem são chamados por ela.
     de campos traria de volta os valores do registro anterior.
 - **Saldo do dia = meta + gasto do cardio** (`kcalBudget`). A UI da dieta lê de
   `PdmWorkouts`/`PdmBody`; sentido único, `PdmDiet` continua sem saber deles.
+- **Média de 7 dias** (`PdmDiet.weekKcal`, `renderDietWeek`): os 7 dias fechados
+  antes de hoje, ou os 7 que terminam no dia aberto quando é passado. Dia sem
+  registro fica fora da conta (não é zero) e hoje só entra amanhã. A meta
+  comparada é a média do saldo (`kcalBudget`) dos mesmos dias, com o cardio.
 - **Evolução** (`PdmBody`): peso obrigatório, foto opcional, um registro por data
   e gráfico de peso × data em SVG próprio, com eixo de tempo real. Pesos em
   `mestre-weights` (`{data: {kg, updatedAt}}`) e fotos em `mestre-monthly-photos`,

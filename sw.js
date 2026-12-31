@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v48';
+const CACHE_NAME = 'jornada-do-heroi-v49';
 const APP_SHELL = [
   './',
   './index.html',

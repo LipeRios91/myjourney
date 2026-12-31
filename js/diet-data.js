@@ -130,6 +130,15 @@
   // ---------------------------------------------------------------
   // METAS DIÁRIAS (opcionais — null = sem meta definida pro nutriente)
   // ---------------------------------------------------------------
+  // Os 7 dias que terminam em `endISO` e a média deles. Dia sem registro não é
+  // dia de zero caloria: fica fora da conta (`avg` null se nenhum tiver).
+  function weekKcal(endISO) {
+    const days = [];
+    for (let i = 6; i >= 0; i--) { const date = addDaysISO(endISO, -i); days.push({ date, kcal: computeDayTotals(date).kcal }); }
+    const logged = days.filter((d) => d.kcal > 0);
+    return { days, logged, avg: logged.length ? logged.reduce((n, d) => n + d.kcal, 0) / logged.length : null };
+  }
+
   function getGoals() { return Object.assign({}, GOALS); }
   function setGoals(data) {
     ['kcal', 'protein', 'carbs', 'fat'].forEach((k) => {
@@ -145,6 +154,6 @@
     listMealTypes, getMealTypeName,
     kcalFromMacros,
     listEntriesForDate, getEntry, addEntry, updateEntry, deleteEntry,
-    computeDayTotals, getGoals, setGoals,
+    computeDayTotals, weekKcal, getGoals, setGoals,
   };
 })();

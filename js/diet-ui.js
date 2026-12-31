@@ -24,7 +24,7 @@
 
     const totals = PdmDiet.computeDayTotals(dietDate);
     const goals = PdmDiet.getGoals(), cardio = cardioOfDay(dietDate);
-    document.getElementById('pdmDietSummary').innerHTML = renderDietSummary(totals, goals, cardio);
+    document.getElementById('pdmDietSummary').innerHTML = renderDietSummary(totals, goals, cardio) + '<div class="pdm-diet-week">' + renderDietWeek(goals) + '</div>';
 
     const entries = PdmDiet.listEntriesForDate(dietDate);
     const listEl = document.getElementById('pdmDietMealList');
@@ -85,6 +85,32 @@
         '<button class="pdm-head-btn" onclick="pdmOpenBodyForm()">' + plus + 'Peso</button>' +
       '</div>';
   }
+  // Média dos últimos 7 dias fechados. Hoje aparece do lado, listrado, mas só
+  // entra na conta amanhã: um dia pela metade puxaria a média pra baixo.
+  function renderDietWeek(goals) {
+    const today = todayISO(), live = dietDate >= today;
+    const week = PdmDiet.weekKcal(live ? addDaysISO(today, -1) : dietDate);
+    const bars = live ? week.days.concat({ date: today, kcal: PdmDiet.computeDayTotals(today).kcal, today: true }) : week.days;
+    const head = '<div class="pdm-eyebrow">' + (live ? 'Últimos 7 dias' : '7 dias até ' + escapeHtml(isoToDate(dietDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))) + '</div>';
+    if (week.avg == null) return head + '<p class="pdm-diet-budget">' + (live ? 'A média aparece depois do primeiro dia completo com registro.' : 'Nenhuma caloria registrada nesses dias.') + '</p>';
+    const target = goals.kcal ? week.logged.reduce((n, d) => n + kcalBudget(d.date, goals.kcal), 0) / week.logged.length : null;
+    const diff = target ? Math.round(week.avg - target) : null;
+    const tag = diff == null ? '' : '<em class="pdm-tag">' + (diff === 0 ? 'na meta' : big(Math.abs(diff)) + (diff > 0 ? ' acima' : ' abaixo') + ' da meta') + '</em>';
+    const max = Math.max(...bars.map((d) => d.kcal));
+    const n = week.logged.length, notes = ['A linha marca a média' + (n === 7 ? '.' : ' de ' + n + (n === 1 ? ' dia' : ' dias') + ' com registro.')];
+    if (target) notes.push('Meta' + (Math.round(target) !== Math.round(goals.kcal) ? ' média, já com o cardio: ' : ': ') + big(target) + ' kcal.');
+    if (live) notes.push('Hoje entra na média amanhã.');
+    const weekday = (iso) => isoToDate(iso).toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3);
+    return head +
+      '<div class="pdm-diet-kcal-value small"><b>' + big(week.avg) + '</b><span>' + tag + 'kcal por dia</span></div>' +
+      '<div class="pdm-kcal-week" role="img" aria-label="' + escapeHtml('Calorias por dia: ' + bars.map((d) => weekday(d.date) + ' ' + (d.kcal ? big(d.kcal) : 'sem registro')).join(', ') + '. Média ' + big(week.avg) + '.') + '">' +
+        '<div class="pdm-kcal-week-plot">' + bars.map((d) => '<i class="' + (d.today ? 'today' : '') + '" style="height:' + (d.kcal / max) * 100 + '%"></i>').join('') +
+          '<span class="pdm-kcal-week-avg" style="bottom:' + (week.avg / max) * 100 + '%"></span></div>' +
+        '<div class="pdm-kcal-week-labels">' + bars.map((d) => '<span' + (d.today ? ' class="today"' : '') + '><b>' + (d.kcal ? big(d.kcal) : '–') + '</b>' + (d.today ? 'hoje' : weekday(d.date)) + '</span>').join('') + '</div>' +
+      '</div>' +
+      '<p class="pdm-diet-budget">' + notes.join(' ') + '</p>';
+  }
+
   function cardioRowHtml(c) {
     return '<div class="pdm-diet-entry" role="button" tabindex="0" onclick="pdmOpenSessionDetail(\'' + c.sessionId + '\')"><div class="pdm-diet-entry-body"><div class="pdm-diet-entry-name">' + escapeHtml(c.name) + '</div><div class="pdm-diet-entry-meta">' + grams(c.min) + ' min</div></div><div class="pdm-diet-entry-kcal burn">+' + big(c.kcal) + ' kcal</div></div>';
   }
