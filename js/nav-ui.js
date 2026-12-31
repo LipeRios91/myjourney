@@ -8,7 +8,7 @@
 (function () {
   const VIEW_TITLES = {
     home: 'Herói', quests: 'Missões', habits: 'Hábitos', goals: 'Objetivos',
-    habilidades: 'Habilidades', pass: 'Passe', evolution: 'Evolução',
+    habilidades: 'Habilidades', pass: 'Passe',
     diet: 'Dieta', treinos: 'Treinos', projetos: 'Projetos', estatisticas: 'Estatísticas', config: 'Configurações', perfil: 'Perfil',
   };
   // Modais que exigem uma decisão explícita: o Voltar não pode fechá-los,
@@ -76,7 +76,7 @@
   const wide = window.matchMedia('(min-width: 900px)');
   const VIEW_POSES = {
     home: '', quests: 'lista', habits: 'relogio', projetos: 'apontar', goals: 'bracos', habilidades: 'treino', pass: 'vitoria',
-    evolution: 'oculos', diet: 'comer', treinos: 'treino', estatisticas: 'estudo', config: 'descanso', perfil: 'bracos',
+    diet: 'comer', treinos: 'treino', estatisticas: 'estudo', config: 'descanso', perfil: 'bracos',
   };
   let sidePose = null;
   function syncSidePose() {

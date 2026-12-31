@@ -4,6 +4,10 @@
 //   mestre-workouts          fichas ("Treino A"): o que pretendo fazer
 //   mestre-workout-sessions  sessões: o que foi feito, série por série
 //
+// Cardio não tem séries: é UMA duração (guardada como uma série só, pra tudo
+// o que lê sessão continuar valendo). Sessões antigas podem ter várias e a
+// distância; elas são somadas na leitura.
+//
 // A sessão é um retrato: copia os exercícios da ficha ao começar, então
 // mudar a ficha depois não reescreve o que já foi treinado (mesmo princípio
 // da missão gerada por hábito). A sessão aberta também fica salva a cada
@@ -18,7 +22,7 @@
     carga: { name: 'Carga e repetições', fields: ['kg', 'reps'] },
     corpo: { name: 'Só repetições', fields: ['reps'] },
     tempo: { name: 'Tempo', fields: ['sec'] },
-    cardio: { name: 'Cardio', fields: ['min', 'km'] },
+    cardio: { name: 'Cardio', fields: ['min'] },
   };
   const CATALOG = {
     Peito: ['Supino reto', 'Supino inclinado', 'Supino com halteres', 'Supino inclinado com halteres', 'Crucifixo', 'Crossover', 'Voador', 'Flexão de braço:corpo'],
@@ -29,8 +33,16 @@
     Pernas: ['Agachamento livre', 'Agachamento no Smith', 'Leg press', 'Cadeira extensora', 'Mesa flexora', 'Stiff', 'Afundo', 'Cadeira adutora', 'Cadeira abdutora', 'Panturrilha em pé', 'Panturrilha sentado'],
     Glúteos: ['Elevação pélvica', 'Glúteo no cabo', 'Agachamento sumô'],
     Abdômen: ['Abdominal:corpo', 'Abdominal infra:corpo', 'Abdominal na polia', 'Prancha:tempo', 'Prancha lateral:tempo'],
-    Cardio: ['Esteira:cardio', 'Corrida:cardio', 'Caminhada:cardio', 'Bicicleta:cardio', 'Elíptico:cardio', 'Remo:cardio', 'Pular corda:tempo'],
+    Cardio: ['Caminhada:cardio', 'Corrida:cardio', 'Esteira:cardio', 'Bicicleta:cardio', 'Bicicleta ergométrica:cardio', 'Spinning:cardio', 'Elíptico:cardio', 'Escada:cardio', 'Remo:cardio', 'Natação:cardio', 'Pular corda:cardio', 'Futebol:cardio', 'Dança:cardio', 'HIIT:cardio'],
   };
+  // Esforço de cada cardio em METs (múltiplos do gasto em repouso), em ritmo
+  // moderado, arredondados do Compendium of Physical Activities.
+  const METS = {
+    'Caminhada': 3.8, 'Corrida': 9, 'Esteira': 6, 'Bicicleta': 7.5, 'Bicicleta ergométrica': 6.8, 'Spinning': 8.5, 'Elíptico': 5,
+    'Escada': 8.8, 'Remo': 7, 'Natação': 6, 'Pular corda': 11, 'Futebol': 7, 'Dança': 5.5, 'HIIT': 8,
+  };
+  const DEFAULT_MET = 6; // cardio inventado pela pessoa
+  const DEFAULT_KG = 70; // sem nenhum peso registrado; a tela avisa
   const EXERCISES = [];
   Object.keys(CATALOG).forEach((group) => CATALOG[group].forEach((s) => { const [name, type] = s.split(':'); EXERCISES.push({ name, group, type: type || 'carga' }); }));
 
@@ -87,8 +99,8 @@
     return out.filter((e) => { const n = norm(e.name + ' ' + e.group); return words.every((w) => n.indexOf(w) !== -1); });
   }
   function makeExercise(name, type, sets, target) {
-    const known = findExercise(name);
-    return { id: uid('ex'), name: name.trim(), type: type || (known ? known.type : 'carga'), sets: sets || 3, target: target || null };
+    const known = findExercise(name), t = type || (known ? known.type : 'carga');
+    return { id: uid('ex'), name: name.trim(), type: t, sets: t === 'cardio' ? 1 : sets || 3, target: target || null };
   }
 
   // ---------------------------------------------------------------
@@ -116,27 +128,32 @@
   const byDate = (a, b) => b.date.localeCompare(a.date) || (b.startedAt || '').localeCompare(a.startedAt || '');
   function listSessions() { return SESSIONS.filter((s) => s.finishedAt).sort(byDate); }
 
-  const doneSets = (e) => (e.sets || []).filter((s) => s.done);
+  function doneSets(e) {
+    const done = (e.sets || []).filter((s) => s.done);
+    if (e.type !== 'cardio' || done.length < 2) return done;
+    const sum = (f) => done.reduce((n, s) => n + (s[f] || 0), 0);
+    return [{ done: true, min: sum('min'), km: sum('km') || null }];
+  }
   // A última vez que este exercício foi feito, pra servir de ponto de partida.
-  function lastTime(name, exceptId) {
+  function lastTime(name, type, exceptId) {
     const n = norm(name);
     for (const s of listSessions()) {
       if (s.id === exceptId) continue;
-      const e = s.exercises.find((x) => norm(x.name) === n && doneSets(x).length);
+      const e = s.exercises.find((x) => norm(x.name) === n && x.type === type && doneSets(x).length);
       if (e) return { date: s.date, sets: doneSets(e) };
     }
     return null;
   }
   // Séries em branco já preenchidas com o que foi feito da última vez.
   function blankSets(name, type, count, target) {
-    const last = lastTime(name);
+    const last = lastTime(name, type);
     return Array.from({ length: count }, (_, i) => {
       const prev = last && (last.sets[i] || last.sets[last.sets.length - 1]), set = { done: false };
-      TYPES[type].fields.forEach((f) => { set[f] = prev && prev[f] != null ? prev[f] : ((f === 'reps' || f === 'sec') && target ? target : null); });
+      TYPES[type].fields.forEach((f) => { set[f] = prev && prev[f] != null ? prev[f] : (f !== 'kg' && target ? target : null); });
       return set;
     });
   }
-  function toSessionExercise(e) { return { id: uid('sx'), name: e.name, type: e.type, target: e.target || null, sets: blankSets(e.name, e.type, e.sets, e.target) }; }
+  function toSessionExercise(e) { return { id: uid('sx'), name: e.name, type: e.type, target: e.target || null, sets: blankSets(e.name, e.type, e.type === 'cardio' ? 1 : e.sets, e.target) }; }
 
   function startSession(workoutId, date) {
     const active = getActive();
@@ -191,6 +208,14 @@
     saveSessions();
     return { result, records };
   }
+  // Só o cardio, sem abrir um treino: já nasce terminado.
+  function logCardio(name, min, date) {
+    const e = toSessionExercise(makeExercise(name, 'cardio'));
+    e.sets = [{ done: true, min }];
+    const s = { id: uid('ws'), workoutId: null, name: e.name, rest: 0, date, startedAt: now(), finishedAt: null, durationMin: null, notes: '', exercises: [e], xpAwarded: null, xpCategory: null, updatedAt: now() };
+    SESSIONS.push(s);
+    return finishSession(s.id, Math.round(min));
+  }
   function deleteSession(id) {
     const s = getSession(id);
     if (!s) return null;
@@ -199,6 +224,20 @@
     saveSessions();
     return s;
   }
+
+  // ---------------------------------------------------------------
+  // GASTO DO CARDIO
+  // ---------------------------------------------------------------
+  // Calculado na leitura, nunca salvo: corrigir o peso ou a duração corrige o
+  // gasto. Desconta 1 MET porque o que o corpo queima parado já faz parte da
+  // meta diária; contar de novo inflaria o saldo.
+  function cardioKcal(name, min, kg) {
+    const n = norm(name), known = Object.keys(METS).find((k) => norm(k) === n);
+    return Math.round(((known ? METS[known] : DEFAULT_MET) - 1) * (kg || DEFAULT_KG) * (min || 0) / 60);
+  }
+  const cardioOf = (s, kg) => s.exercises.filter((e) => e.type === 'cardio' && doneSets(e).length).map((e) => { const min = doneSets(e)[0].min || 0; return { sessionId: s.id, name: e.name, min, kcal: cardioKcal(e.name, min, kg) }; });
+  // Os cardios terminados de um dia. Quem chama informa o peso (PdmBody).
+  function cardioOn(date, kg) { return listSessions().filter((s) => s.date === date).reduce((out, s) => out.concat(cardioOf(s, kg)), []); }
 
   // ---------------------------------------------------------------
   // EVOLUÇÃO
@@ -227,14 +266,16 @@
     return session.exercises.reduce((sum, e) => sum + (e.type === 'carga' ? doneSets(e).reduce((v, s) => v + (s.kg || 0) * (s.reps || 0), 0) : 0), 0);
   }
   // Histórico de um exercício, do mais antigo ao mais novo.
-  function exerciseHistory(name) {
+  // Só do tipo mais recente: segundos e minutos não cabem no mesmo gráfico.
+  function exerciseHistory(name, type) {
     const n = norm(name), out = [];
     listSessions().reverse().forEach((s) => s.exercises.forEach((e) => {
       if (norm(e.name) !== n || !doneSets(e).length) return;
       const best = bestSet(e);
       out.push({ sessionId: s.id, date: s.date, type: e.type, best, value: METRIC[e.type].of(best), sets: doneSets(e) });
     }));
-    return out;
+    const t = type || (out.length ? out[out.length - 1].type : null);
+    return out.filter((h) => h.type === t);
   }
   function listTrained() {
     const seen = new Map();
@@ -244,12 +285,12 @@
     }));
     return Array.from(seen.values());
   }
-  function previousBest(name, exceptId) {
-    return exerciseHistory(name).filter((h) => h.sessionId !== exceptId).reduce((max, h) => Math.max(max, h.value), 0);
+  function previousBest(name, type, exceptId) {
+    return exerciseHistory(name, type).filter((h) => h.sessionId !== exceptId).reduce((max, h) => Math.max(max, h.value), 0);
   }
   // Recorde exige ter uma marca anterior: a primeira vez não bate nada.
   function isRecord(session, e, set) {
-    const prev = previousBest(e.name, session.id);
+    const prev = previousBest(e.name, e.type, session.id);
     return !!(prev && set.done && METRIC[e.type].of(set) > prev + 0.001);
   }
   function sessionRecords(session) {
@@ -277,6 +318,6 @@
     init, TYPES, PRESETS, METRIC, searchExercises, findExercise, makeExercise,
     listWorkouts, getWorkout, saveWorkout, addPreset, setArchived, nextWorkout, lastDone,
     getSession, getActive, listSessions, startSession, editSession, addExercise, removeExercise, addSet, removeSet, setValue, setDone,
-    finishSession, deleteSession, lastTime, describeSet, volume, exerciseHistory, listTrained, isRecord, sessionRecords, weeklySummary,
+    finishSession, deleteSession, logCardio, cardioKcal, cardioOf, cardioOn, DEFAULT_KG, lastTime, describeSet, volume, exerciseHistory, listTrained, isRecord, sessionRecords, weeklySummary,
   };
 })();

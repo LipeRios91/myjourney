@@ -23,13 +23,13 @@
     dateEl.innerHTML = escapeHtml(formatDateLabel(dietDate)) + '<span>' + escapeHtml(fullDate) + (isToday ? '' : ' · toque para voltar a hoje') + '</span>';
 
     const totals = PdmDiet.computeDayTotals(dietDate);
-    const goals = PdmDiet.getGoals();
-    document.getElementById('pdmDietSummary').innerHTML = renderDietSummary(totals, goals);
+    const goals = PdmDiet.getGoals(), cardio = cardioOfDay(dietDate);
+    document.getElementById('pdmDietSummary').innerHTML = renderDietSummary(totals, goals, cardio);
 
     const entries = PdmDiet.listEntriesForDate(dietDate);
     const listEl = document.getElementById('pdmDietMealList');
     if (!entries.length) {
-      listEl.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'comer') + '<div>Nenhum alimento registrado nesse dia. Toque no + pra adicionar.</div></div>';
+      listEl.innerHTML = '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'comer') + '<div>Nenhum alimento registrado nesse dia. Escreva o que comeu e a IA calcula os macros.</div></div>';
     } else {
       listEl.innerHTML = PdmDiet.listMealTypes().map((mt) => {
         const mtEntries = entries.filter((e) => e.mealType === mt.key);
@@ -37,6 +37,7 @@
         return '<div class="pdm-eyebrow" style="margin-top:18px;">' + escapeHtml(mt.name) + '</div>' + mtEntries.map(dietEntryRowHtml).join('');
       }).join('');
     }
+    if (cardio.length) listEl.innerHTML += '<div class="pdm-eyebrow" style="margin-top:18px;">Cardio</div>' + cardio.map(cardioRowHtml).join('');
   }
 
   function pdmDietShift(delta) { dietDate = addDaysISO(dietDate || todayISO(), delta); pdmRenderDiet(); }
@@ -52,26 +53,40 @@
       '</div>';
   }
 
-  function renderDietSummary(totals, goals) {
-    const kcalPct = goals.kcal ? clampPct((totals.kcal / goals.kcal) * 100) : 0;
-    const left = goals.kcal ? Math.round(goals.kcal - totals.kcal) : null;
-    const hint = left == null ? '' : left > 0 ? 'faltam ' + left.toLocaleString('pt-BR') : left === 0 ? 'meta batida' : 'passou ' + (-left).toLocaleString('pt-BR');
+  // O cardio aumenta o que dá pra comer no dia. A leitura é num sentido só:
+  // PdmWorkouts não sabe que a dieta existe.
+  function cardioOfDay(date) { return window.PdmWorkouts ? PdmWorkouts.cardioOn(date, window.PdmBody ? PdmBody.weightOn(date) : null) : []; }
+  function kcalBudget(date, goal) { return goal ? goal + cardioOfDay(date).reduce((n, c) => n + c.kcal, 0) : null; }
+  const big = (v) => Math.round(v).toLocaleString('pt-BR');
+
+  function renderDietSummary(totals, goals, cardio) {
+    const burned = cardio.reduce((n, c) => n + c.kcal, 0), budget = goals.kcal ? goals.kcal + burned : null;
+    const kcalPct = budget ? clampPct((totals.kcal / budget) * 100) : 0;
+    const left = budget ? Math.round(budget - totals.kcal) : null;
+    const hint = left == null ? '' : left > 0 ? 'faltam ' + big(left) : left === 0 ? 'meta batida' : 'passou ' + big(-left);
+    const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>';
     return '<div class="pdm-diet-kcal-row">' +
-        '<div class="pdm-diet-kcal-value"><b>' + Math.round(totals.kcal).toLocaleString('pt-BR') + '</b><span>kcal' + (hint ? '<em class="pdm-tag">' + hint + '</em>' : '') + '</span></div>' +
+        '<div class="pdm-diet-kcal-value"><b>' + big(totals.kcal) + '</b><span>kcal' + (hint ? '<em class="pdm-tag">' + hint + '</em>' : '') + '</span></div>' +
         '<button class="pdm-head-btn" onclick="pdmOpenDietGoalsModal()">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>' +
           'Metas' +
         '</button>' +
       '</div>' +
-      (goals.kcal ? '<div class="pdm-xpbar"><div class="pdm-xpbar-fill" style="width:' + kcalPct + '%"></div></div>' : '') +
+      (budget ? '<div class="pdm-xpbar"><div class="pdm-xpbar-fill" style="width:' + kcalPct + '%"></div></div>' : '') +
+      (burned ? '<p class="pdm-diet-budget">' + (budget ? 'Meta ' + big(goals.kcal) + ' <b>+ ' + big(burned) + ' do cardio</b> = ' + big(budget) + ' kcal' : '<b>' + big(burned) + ' kcal gastas no cardio.</b> Defina uma meta de calorias pra ver o saldo do dia.') + '</p>' : '') +
       '<div class="pdm-diet-macros-grid">' +
         macroBarHtml('Proteína', totals.protein, goals.protein) +
         macroBarHtml('Carboidratos', totals.carbs, goals.carbs) +
         macroBarHtml('Gordura', totals.fat, goals.fat) +
       '</div>' +
-      '<button class="pdm-head-btn" style="margin-top:16px;" onclick="pdmOpenDietAddModal(\'macros\')">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Lançar macros' +
-      '</button>';
+      '<div class="pdm-diet-actions">' +
+        '<button class="pdm-head-btn main" onclick="pdmOpenDietAddModal(\'macros\', true)">' + plus + 'Escrever o que comi</button>' +
+        '<button class="pdm-head-btn" onclick="pdmOpenCardio(\'' + dietDate + '\')">' + plus + 'Cardio</button>' +
+        '<button class="pdm-head-btn" onclick="pdmOpenBodyForm()">' + plus + 'Peso</button>' +
+      '</div>';
+  }
+  function cardioRowHtml(c) {
+    return '<div class="pdm-diet-entry" role="button" tabindex="0" onclick="pdmOpenSessionDetail(\'' + c.sessionId + '\')"><div class="pdm-diet-entry-body"><div class="pdm-diet-entry-name">' + escapeHtml(c.name) + '</div><div class="pdm-diet-entry-meta">' + grams(c.min) + ' min</div></div><div class="pdm-diet-entry-kcal burn">+' + big(c.kcal) + ' kcal</div></div>';
   }
 
   // `PdmDiet.addEntry` sempre grava os 4 nutrientes, então no fluxo normal
@@ -115,6 +130,12 @@
     document.getElementById('dietGoalFat').value = g.fat != null ? g.fat : '';
     document.getElementById('pdmDietGoalsModal').classList.add('open');
   }
+  // Com os três macros preenchidos, a meta de calorias é a soma deles. Com um
+  // ou dois não dá pra saber o resto, então ela fica como está.
+  function pdmDietGoalMacros() {
+    const v = ['dietGoalProtein', 'dietGoalCarbs', 'dietGoalFat'].map((id) => document.getElementById(id).value);
+    if (v.every((x) => x !== '')) document.getElementById('dietGoalKcal').value = PdmDiet.kcalFromMacros(v[0], v[1], v[2]);
+  }
   function pdmSubmitDietGoals() {
     PdmDiet.setGoals({
       kcal: document.getElementById('dietGoalKcal').value,
@@ -134,20 +155,27 @@
     return {
       date: dietDate || todayISO(),
       mealType: 'outro',
-      mode: 'search',
+      mode: 'macros',
       query: '', results: [], searching: false, searched: false, searchError: false,
       picked: null, pickedSource: null, grams: 100, kcalTyped: false,
       cameraPreview: null, cameraLoading: false, cameraError: false, cameraErrorDetail: '',
+      meal: null, // { loading, error, detail, items, name } da refeição escrita
       aiTextLoading: false, aiTextError: false, aiTextErrorDetail: '',
     };
   }
 
-  function pdmOpenDietAddModal(mode) {
+  function pdmOpenDietAddModal(mode, write) {
     dietAdd = freshDietAddState();
     if (mode) dietAdd.mode = mode;
+    document.getElementById('pdmDietAddBody').innerHTML = ''; // senão os campos do registro anterior voltam preenchidos
     renderDietAddBody();
     document.getElementById('pdmDietAddModal').classList.add('open');
+    if (write) document.getElementById('pdmDietMealText').focus();
   }
+
+  // Aceita vírgula: o teclado brasileiro digita "12,5".
+  function numOf(id) { return Math.max(0, Number(document.getElementById(id).value.replace(',', '.')) || 0); }
+  const br = (v) => String(v).replace('.', ',');
 
   function computePortionTotals(picked, grams) {
     const factor = (Number(grams) || 0) / 100;
@@ -165,7 +193,7 @@
   function editableTotalTile(id, value, unit, label) {
     return '<div class="pdm-diet-totaltile">' +
         '<label>' + label + '</label>' +
-        '<div class="pdm-diet-totaltile-row"><input type="number" step="any" id="' + id + '" value="' + value + '"><span>' + unit + '</span></div>' +
+        '<div class="pdm-diet-totaltile-row"><input inputmode="decimal" autocomplete="off" id="' + id + '" value="' + br(value) + '"' + (id === 'pdmDietTotalKcal' ? '' : ' oninput="pdmDietTotalMacros()"') + '><span>' + unit + '</span></div>' +
       '</div>';
   }
   function portionEditableFields(t) {
@@ -181,7 +209,7 @@
     return '<button type="button" class="pdm-modal-back" onclick="pdmDietBackToPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>Voltar</button>' +
       field('Alimento', '<div class="pdm-diet-picked-name">' + escapeHtml(p.name) + (p.brand ? ' <span>' + escapeHtml(p.brand) + '</span>' : '') + '</div>') +
       field('Porção (gramas)', '<input class="pdm-input" type="number" min="1" id="pdmDietGramsInput" value="' + dietAdd.grams + '" oninput="pdmDietRecalcPortion()">') +
-      '<p style="font-size:12px;color:var(--dim);margin:10px 0 6px;">Estimativa: ajuste os valores se souber o número exato (ex: rótulo).</p>' +
+      '<p style="font-size:12px;color:var(--dim);margin:10px 0 6px;">Estimativa: ajuste se souber o valor exato (ex: rótulo). Ao mudar um macro, as calorias são recalculadas.</p>' +
       '<div class="pdm-stat-grid" id="pdmDietPortionTotals">' + portionEditableFields(totals) + '</div>';
   }
   function pdmDietRecalcPortion() {
@@ -192,12 +220,11 @@
     const totalsEl = document.getElementById('pdmDietPortionTotals');
     if (totalsEl) totalsEl.innerHTML = portionEditableFields(totals);
   }
+  // Corrigiu um macro pelo rótulo: as calorias acompanham.
+  function pdmDietTotalMacros() { document.getElementById('pdmDietTotalKcal').value = PdmDiet.kcalFromMacros(numOf('pdmDietTotalProtein'), numOf('pdmDietTotalCarbs'), numOf('pdmDietTotalFat')); }
   function pdmDietBackToPick() { dietAdd.picked = null; renderDietAddBody(); }
   function pdmDietConfirmPortion() {
-    const kcal = Number(document.getElementById('pdmDietTotalKcal').value) || 0;
-    const protein = Number(document.getElementById('pdmDietTotalProtein').value) || 0;
-    const carbs = Number(document.getElementById('pdmDietTotalCarbs').value) || 0;
-    const fat = Number(document.getElementById('pdmDietTotalFat').value) || 0;
+    const kcal = numOf('pdmDietTotalKcal'), protein = numOf('pdmDietTotalProtein'), carbs = numOf('pdmDietTotalCarbs'), fat = numOf('pdmDietTotalFat');
     PdmDiet.addEntry({
       date: dietAdd.date, mealType: dietAdd.mealType, name: dietAdd.picked.name, grams: dietAdd.grams,
       kcal, protein, carbs, fat,
@@ -332,14 +359,17 @@
     reader.readAsDataURL(file);
   }
 
-  // Lançamento "macro": o total de uma refeição ou do dia inteiro, sem
-  // detalhar comida por comida. Também é o caminho pra digitar um rótulo.
-  // As calorias saem dos macros até o usuário escrever um valor próprio.
+  // Lançamento "macro": o total de uma refeição ou do dia inteiro. O caminho
+  // principal é escrever o que comeu e deixar a IA preencher; digitar os
+  // números direto (um rótulo, por exemplo) continua valendo.
+  // As calorias saem sempre dos macros: mexeu neles, recalcula. Um valor
+  // digitado por cima vale até o próximo macro mudar.
   function macroInput(id, label, handler) {
-    return field(label, '<input class="pdm-input" type="number" inputmode="decimal" min="0" step="any" id="' + id + '" placeholder="' + (id === 'pdmDietMacroKcal' ? '0' : 'g') + '" oninput="' + handler + '()">');
+    return field(label, '<input class="pdm-input" inputmode="decimal" autocomplete="off" id="' + id + '" placeholder="' + (id === 'pdmDietMacroKcal' ? '0' : 'g') + '" oninput="' + handler + '()">');
   }
   function renderMacrosStep() {
-    return '<p class="pdm-field-hint" style="margin:12px 0 14px;">Lance o total de uma vez, sem detalhar cada comida.</p>' +
+    return renderMealStep() +
+      '<div class="pdm-eyebrow pdm-diet-macros-title">Macros</div>' +
       '<div class="pdm-field-row pdm-diet-macros-row">' +
         macroInput('pdmDietMacroProtein', 'Proteína', 'pdmDietMacrosChanged') +
         macroInput('pdmDietMacroCarbs', 'Carbo', 'pdmDietMacrosChanged') +
@@ -352,30 +382,71 @@
         field('Gramas (opcional)', '<input class="pdm-input" type="number" inputmode="numeric" min="0" id="pdmDietMacroGrams" placeholder="0">') +
       '</div>';
   }
+  // Frases pros erros que a pessoa consegue resolver.
+  function mealErrorText(detail) {
+    if (/no-food/.test(detail)) return 'Não reconheci nenhuma comida nesse texto. Tente citar os alimentos.';
+    if (/gemini-api-429/.test(detail)) return 'A IA atingiu o limite gratuito por agora. Tente daqui a pouco ou digite os macros.';
+    if (/gemini-api-40[013]/.test(detail)) return 'A IA recusou a sua chave. Confira em "Trocar chave da IA".';
+    if (/gemini-api-5/.test(detail)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+    if (!navigator.onLine || /Failed to fetch|NetworkError/i.test(detail)) return 'Sem internet pra falar com a IA. Dá pra digitar os macros aqui embaixo.';
+    return 'A IA não conseguiu calcular agora. Tente de novo ou digite os macros.';
+  }
+  function renderMealStep() {
+    const m = dietAdd.meal || {};
+    let html = '<div class="pdm-diet-write">' + field('O que você comeu?', '<textarea class="pdm-textarea" id="pdmDietMealText" placeholder="Ex: 2 ovos mexidos, 1 pão francês com manteiga e café com leite"></textarea>') +
+      '<button type="button" class="pdm-btn" id="pdmDietMealBtn" onclick="pdmDietAskMeal()"' + (m.loading ? ' disabled' : '') + '>' + (m.loading ? 'Calculando...' : m.items ? 'Calcular de novo' : 'Calcular com a IA') + '</button>';
+    if (m.error) {
+      html += '<p class="pdm-diet-write-error" role="alert">' + escapeHtml(mealErrorText(m.detail)) + '</p>';
+      if (!/no-food|gemini-api-(429|5)/.test(m.detail) && PdmDietAI.isConfigured()) html += '<button type="button" class="pdm-btn-ghost" onclick="pdmOpenGeminiConfigModal()">Trocar chave da IA</button>';
+    }
+    if (m.items) {
+      html += '<ul class="pdm-diet-items" aria-label="O que a IA entendeu">' + m.items.map((i) => '<li><span>' + escapeHtml(i.name) + (i.grams ? ' <small>' + i.grams + ' g</small>' : '') + '</span><b>P ' + br(i.protein) + ' · C ' + br(i.carbs) + ' · G ' + br(i.fat) + '</b></li>').join('') + '</ul>' +
+        '<p class="pdm-field-hint">Estimativa. Se algo ficou diferente, corrija o texto e calcule de novo, ou ajuste os macros.</p>';
+    }
+    return html + '</div>';
+  }
+  async function pdmDietAskMeal() {
+    const mine = dietAdd, text = document.getElementById('pdmDietMealText').value.trim();
+    if (!text) { pdmToast('Escreva o que você comeu.'); document.getElementById('pdmDietMealText').focus(); return; }
+    if (mine.meal && mine.meal.loading) return;
+    if (!window.PdmDietAI || !PdmDietAI.isConfigured()) { mine.askAfterKey = true; pdmOpenGeminiConfigModal(); return; }
+    const before = mine.meal && mine.meal.name;
+    mine.meal = { loading: true };
+    renderDietAddBody();
+    let out = null;
+    try { out = await PdmDietAI.estimateMeal(text); mine.meal = { items: out.items, name: out.name }; }
+    catch (e) { mine.meal = { error: true, detail: String((e && e.message) || e), name: before }; }
+    if (dietAdd !== mine) return; // fechou e abriu outro registro enquanto a IA pensava
+    renderDietAddBody();
+    if (!out || mine.mode !== 'macros') return;
+    const set = (id, v) => { document.getElementById(id).value = v ? br(v) : ''; };
+    set('pdmDietMacroProtein', out.protein); set('pdmDietMacroCarbs', out.carbs); set('pdmDietMacroFat', out.fat); set('pdmDietMacroGrams', out.grams);
+    const name = document.getElementById('pdmDietMacroName');
+    if (!name.value.trim() || name.value === before) name.value = out.name; // nome escrito pela pessoa fica
+    pdmDietMacrosChanged();
+  }
   function readMacros() {
-    const n = (id) => Math.max(0, Number(document.getElementById(id).value) || 0);
-    return { protein: n('pdmDietMacroProtein'), carbs: n('pdmDietMacroCarbs'), fat: n('pdmDietMacroFat'), kcal: n('pdmDietMacroKcal') };
+    return { protein: numOf('pdmDietMacroProtein'), carbs: numOf('pdmDietMacroCarbs'), fat: numOf('pdmDietMacroFat'), kcal: numOf('pdmDietMacroKcal') };
   }
   function renderMacroPreview() {
     const el = document.getElementById('pdmDietMacroPreview');
     if (!el) return;
     const m = readMacros();
-    const goal = PdmDiet.getGoals().kcal;
+    const goal = kcalBudget(dietAdd.date, PdmDiet.getGoals().kcal);
     const total = Math.round(PdmDiet.computeDayTotals(dietAdd.date).kcal + m.kcal);
-    el.textContent = (dietAdd.kcalTyped ? 'Valor digitado por você.' : 'Calculado pelos macros; digite por cima se souber o valor.') +
+    el.textContent = (dietAdd.kcalTyped ? 'Valor digitado por você.' : 'Calculadas pelos macros.') +
       (m.kcal ? ' O dia fica em ' + total.toLocaleString('pt-BR') + (goal ? ' de ' + Math.round(goal).toLocaleString('pt-BR') : '') + ' kcal.' : '');
   }
   function pdmDietMacrosChanged() {
-    if (!dietAdd.kcalTyped) {
-      const m = readMacros();
-      document.getElementById('pdmDietMacroKcal').value = PdmDiet.kcalFromMacros(m.protein, m.carbs, m.fat) || '';
-    }
+    const m = readMacros();
+    dietAdd.kcalTyped = false;
+    document.getElementById('pdmDietMacroKcal').value = PdmDiet.kcalFromMacros(m.protein, m.carbs, m.fat) || '';
     renderMacroPreview();
   }
   function pdmDietMacroKcalTyped() {
     // Apagar o campo devolve o cálculo automático.
     dietAdd.kcalTyped = document.getElementById('pdmDietMacroKcal').value !== '';
-    renderMacroPreview();
+    if (!dietAdd.kcalTyped) pdmDietMacrosChanged(); else renderMacroPreview();
   }
   function pdmDietSubmitMacros() {
     const m = readMacros();
@@ -384,7 +455,7 @@
     const name = typedName || (dietAdd.mealType === 'dia' ? 'Total do dia' : 'Total: ' + PdmDiet.getMealTypeName(dietAdd.mealType));
     PdmDiet.addEntry(Object.assign({
       date: dietAdd.date, mealType: dietAdd.mealType, name,
-      grams: document.getElementById('pdmDietMacroGrams').value, source: 'macros',
+      grams: document.getElementById('pdmDietMacroGrams').value, source: dietAdd.meal && dietAdd.meal.items ? 'ai_text' : 'macros',
     }, m));
     pdmCloseModal('pdmDietAddModal');
     window.pdmRenderAll();
@@ -406,7 +477,7 @@
   // e pros totais editáveis da porção — perder uma correção de rótulo por
   // trocar a refeição é o mesmo problema.
   const DIET_ADD_LIVE_FIELDS = [
-    'pdmDietSearchInput',
+    'pdmDietSearchInput', 'pdmDietMealText',
     'pdmDietMacroName', 'pdmDietMacroGrams', 'pdmDietMacroKcal',
     'pdmDietMacroProtein', 'pdmDietMacroCarbs', 'pdmDietMacroFat',
     'pdmDietGramsInput',
@@ -424,7 +495,7 @@
     if (dietAdd.picked) {
       html += renderPortionStep();
     } else {
-      html += buildSegmented([['search', 'Buscar'], ['camera', 'Câmera'], ['macros', 'Macros']], dietAdd.mode, 'pdmDietSetMode');
+      html += buildSegmented([['macros', 'Macros'], ['search', 'Buscar'], ['camera', 'Câmera']], dietAdd.mode, 'pdmDietSetMode');
       if (dietAdd.mode === 'search') html += renderSearchStep();
       else if (dietAdd.mode === 'camera') html += renderCameraStep();
       else html += renderMacrosStep();
@@ -482,7 +553,8 @@
       // Retoma o fluxo que pediu a config: câmera volta pro modo câmera já
       // pronto pra tirar foto; busca por texto já dispara a estimativa da
       // consulta que o usuário tinha acabado de digitar.
-      if (dietAdd.mode === 'search' && dietAdd.query) pdmDietAskAI();
+      if (dietAdd.mode === 'macros' && dietAdd.askAfterKey) { dietAdd.askAfterKey = false; pdmDietAskMeal(); }
+      else if (dietAdd.mode === 'search' && dietAdd.query) pdmDietAskAI();
       else renderDietAddBody();
     }
   }
@@ -496,10 +568,10 @@
 
   Object.assign(window, {
     pdmRenderDiet, pdmDietShift, pdmDietGoToday, pdmDietConfirmDelete,
-    pdmOpenDietGoalsModal, pdmSubmitDietGoals,
+    pdmOpenDietGoalsModal, pdmSubmitDietGoals, pdmDietGoalMacros,
     pdmOpenDietAddModal, pdmDietSetMode, pdmDietSetMealType,
     pdmDietSearchSubmit, pdmDietPickResult, pdmDietAskAI, pdmDietCameraCapture,
-    pdmDietRecalcPortion, pdmDietBackToPick, pdmDietConfirmPortion, pdmDietSubmitMacros, pdmDietMacrosChanged, pdmDietMacroKcalTyped,
+    pdmDietRecalcPortion, pdmDietTotalMacros, pdmDietAskMeal, pdmDietBackToPick, pdmDietConfirmPortion, pdmDietSubmitMacros, pdmDietMacrosChanged, pdmDietMacroKcalTyped,
     pdmRenderGeminiConfigStatus, pdmOpenGeminiConfigModal, pdmSubmitGeminiConfig, pdmGeminiDisconnect,
   });
 })();

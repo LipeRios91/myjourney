@@ -14,7 +14,7 @@
 // checks vazios (o ✓ é transparente de propósito) aparecem como falso
 // positivo: confira esses no print.
 const { chromium, devices } = require('/opt/node22/lib/node_modules/playwright');
-const VIEWS=['home','quests','habits','goals','habilidades','pass','evolution','diet','treinos','projetos','estatisticas','config','perfil'];
+const VIEWS=['home','quests','habits','goals','habilidades','pass','diet','treinos','projetos','estatisticas','config','perfil'];
 // Páginas dentro de uma tela: não têm botão no menu, então cada uma se abre à mão.
 const PAGES=[['menu',()=>{pdmGoto('home');pdmToggleMenu()}],
   ['plano',()=>pdmOpenProject(PdmProjects.listProjects('estudo')[0].id)],

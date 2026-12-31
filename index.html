@@ -135,7 +135,7 @@ html, body {
   padding: calc(20px + env(safe-area-inset-top)) calc(clamp(16px, 3.5vw, 56px) + env(safe-area-inset-right)) calc(var(--dock-h) + var(--dock-lift, 0px) + 40px + env(safe-area-inset-bottom)) calc(clamp(16px, 3.5vw, 56px) + env(safe-area-inset-left));
 }
 
-.pdm-root button, .pdm-root [onclick], .pdm-root .pdm-pass-col, .pdm-root .pdm-photo-slot {
+.pdm-root button, .pdm-root [onclick], .pdm-root .pdm-pass-col {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -495,28 +495,47 @@ html, body {
 .pdm-tier-modal-rewards { font-size:13px; line-height:2; color: var(--fog); margin-bottom:6px; }
 
 /* ---------- EVOLUTION ---------- */
-.pdm-photo-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap:10px; margin-top:6px; }
-.pdm-photo-slot {
-  aspect-ratio: 3/4; background: var(--void-2);
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  cursor:pointer; position:relative; overflow:hidden; text-align:center; padding:8px;
-  clip-path: polygon(3% 2%, 100% 0, 97% 100%, 0 97%);
-}
-.pdm-photo-slot img { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
-.pdm-photo-label {
-  position:absolute; bottom:0; left:0; right:0; background:#07070B;
-  font-size:12px; color:#FFF; padding: 5px; text-align:center;
-  font-family:'Space Mono',monospace; text-transform:uppercase; letter-spacing:0.05em;
-}
-.pdm-photo-weight {
-  position:absolute; top:0; left:0; right:0; background: var(--gold);
-  font-size:12px; color: var(--on-accent); padding: 4px; text-align:center;
-  font-family:'Space Mono',monospace; font-weight:700; letter-spacing:0.03em;
-}
-.pdm-photo-slot.empty { color: var(--dim); font-size: 26px; }
-.pdm-photo-slot.empty span.pdm-plus-label { font-size:11.5px; margin-top:4px; font-family:'Space Mono',monospace; }
-
 /* ---------- DIETA ---------- */
+.pdm-diet-body { padding-bottom:86px; }
+.pdm-diet-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.pdm-diet-actions .main { flex:1 1 100%; justify-content:center; min-height:46px; background: var(--gold); color: var(--on-accent); }
+.pdm-diet-actions .main svg { color: var(--on-accent); }
+.pdm-diet-actions .pdm-head-btn:not(.main) { flex:1; justify-content:center; }
+.pdm-diet-budget { margin:9px 0 0; font-size:13px; line-height:1.45; color: var(--dim); }
+.pdm-diet-budget b { color: var(--fog); }
+.pdm-diet-entry-kcal.burn { padding:2px 7px; background: var(--blade); color: var(--blade-ink); font-weight:700; }
+.pdm-diet-write { margin-top:16px; }
+.pdm-diet-write .pdm-btn { width:100%; }
+.pdm-diet-write .pdm-btn[disabled] { opacity:.65; }
+.pdm-diet-write-error { margin:12px 0 0; font-size:14px; line-height:1.45; color: var(--rose-pale); }
+.pdm-diet-items { list-style:none; margin:14px 0 0; padding:0; }
+.pdm-diet-items li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; padding:9px 12px; margin-bottom:4px; background: var(--void-2); font-size:14px; color: var(--fog); }
+.pdm-diet-items small { font-size:12px; color: var(--dim); }
+.pdm-diet-items b { font-family:'Space Mono',monospace; font-weight:400; font-size:12px; line-height:1.7; color: var(--gold-pale); }
+.pdm-diet-macros-title { margin-top:22px; }
+.pdm-weight-chart { position:relative; margin:14px 0 4px; touch-action: pan-y; cursor:crosshair; }
+.pdm-weight-chart svg { display:block; max-width:100%; }
+.pdm-weight-chart text { font-family:'Inter',sans-serif; font-size:12px; fill: var(--dim); }
+.pdm-weight-chart .grid { stroke: var(--line); stroke-width:1; }
+.pdm-weight-chart polyline { fill:none; stroke: var(--gold-pale); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.pdm-weight-chart circle { fill: var(--gold-pale); stroke: var(--panel); stroke-width:2; }
+.pdm-weight-chart circle.approx { fill: var(--panel); stroke: var(--gold-pale); }
+.pdm-weight-chart .cross { stroke: var(--dim); stroke-width:1; }
+.pdm-weight-chart .focus { fill: var(--blade); stroke: var(--gold-pale); }
+.pdm-weight-chart:not(.probing) :is(.cross, .focus, .pdm-weight-tip) { visibility:hidden; }
+.pdm-weight-tip { position:absolute; pointer-events:none; padding:6px 13px 7px; white-space:nowrap; background: var(--blade); color: var(--blade-ink); font-size:12.5px; clip-path: polygon(0 5%, 100% 0, calc(100% - 5px) 100%, 4px 94%); }
+.pdm-weight-tip b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; line-height:1.15; }
+.pdm-weight-add { width:100%; margin:14px 0 20px; }
+.pdm-weight-row { display:flex; align-items:center; gap:12px; min-height:54px; padding:8px 14px 8px 12px; margin-bottom:6px; cursor:pointer; background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 7px) 100%, 4px calc(100% - 2px)); }
+.pdm-weight-row img { width:42px; height:52px; object-fit:cover; flex-shrink:0; }
+.pdm-weight-row div { flex:1; min-width:0; }
+.pdm-weight-row span { font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; color: var(--fog); }
+.pdm-weight-row small { display:block; font-size:12.5px; color: var(--dim); }
+.pdm-weight-row b { font-family:'Anton',sans-serif; font-weight:400; font-size:21px; color: var(--gold-pale); white-space:nowrap; }
+.pdm-body-photo { display:block; max-width:100%; max-height:240px; margin-bottom:10px; }
+.pdm-cardio-kcal { margin-bottom:18px; font-size:14.5px; color: var(--fog); }
+.pdm-cardio-kcal b { font-family:'Anton',sans-serif; font-weight:400; font-size:44px; line-height:1; margin-right:4px; color: var(--gold-pale); }
+.pdm-cardio-kcal small { display:block; margin-top:6px; font-size:12.5px; line-height:1.45; color: var(--dim); }
 .pdm-diet-summary { margin: 14px 0 6px; }
 .pdm-diet-kcal-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
 .pdm-diet-kcal-value { display:flex; align-items:flex-end; gap:8px; min-width:0; color:var(--fog); }
@@ -826,6 +845,9 @@ html, body {
 .pdm-set-n { width:26px; text-align:center; flex-shrink:0; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; color: var(--dim); }
 .pdm-set-field { flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
 .pdm-set-field .pdm-input { min-width:0; padding:8px 4px; text-align:center; font-family:'Anton',sans-serif; font-size:21px; }
+.pdm-set-kcal { flex-shrink:0; min-width:82px; text-align:center; font-family:'Oswald',sans-serif; font-weight:600; font-size:14px; color: var(--fog); }
+.pdm-set.now .pdm-set-kcal { color: var(--blade-ink); }
+.pdm-set.done .pdm-set-kcal { color: var(--on-accent); }
 .pdm-set-field span { font-size:12.5px; color: var(--dim); flex-shrink:0; }
 /* A série da vez é a lâmina; a feita vira um bloco cheio de cor, e os blocos
    vão se empilhando até fechar o exercício. */
@@ -1482,9 +1504,10 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
   [data-masonry] > :is(.pdm-proj-hero, .pdm-session-head) { grid-column:1 !important; grid-row:2 / span 60 !important; position:sticky; top:24px; }
 
   /* Dieta: o placar do dia ao lado das refeições. */
-  [data-view="diet"] > .pdm-panel { display:grid; grid-template-columns: minmax(320px, 5fr) 7fr; column-gap:44px; align-items:start; }
-  [data-view="diet"] > .pdm-panel > .pdm-agenda-nav { grid-column:1/-1; }
+  .pdm-diet-day { display:grid; grid-template-columns: minmax(320px, 5fr) 7fr; column-gap:44px; align-items:start; }
+  .pdm-diet-day > .pdm-agenda-nav { grid-column:1/-1; }
   .pdm-diet-summary { position:sticky; top:24px; }
+  #pdmBodyRoot:not(:has(.pdm-empty-state)) { display:grid; grid-template-columns: 7fr minmax(300px, 5fr); column-gap:44px; align-items:start; }
 }
 @media (min-width: 1700px) {
   .pdm-quest-grid { grid-template-columns: repeat(3, 1fr); }
@@ -1612,10 +1635,6 @@ if ('serviceWorker' in navigator) {
         <button class="pdm-nav-btn" data-view="pass" onclick="pdmGoto('pass')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.6 6.6L21 9l-5 4.5L17.5 21 12 17.3 6.5 21 8 13.5 3 9l6.4-.4z"/></svg>
           Passe
-        </button>
-        <button class="pdm-nav-btn" data-view="evolution" onclick="pdmGoto('evolution')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
-          Evolução
         </button>
         <button class="pdm-nav-btn" data-view="diet" onclick="pdmGoto('diet')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v20M4 2v5a3 3 0 006 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8.5V13h4"/></svg>
@@ -1846,16 +1865,6 @@ if ('serviceWorker' in navigator) {
         </div>
       </div>
 
-      <!-- ===== EVOLUTION ===== -->
-      <div class="pdm-view" data-view="evolution">
-        <div class="pdm-panel">
-          <div class="pdm-eyebrow">Registro mensal</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 14px;">Uma foto e um peso por mês. Só você vê esses dados.</p>
-          <div class="pdm-stat-grid" id="pdmWeightSummary" style="display:none;margin-bottom:16px;"></div>
-          <div class="pdm-photo-grid" id="pdmPhotoGrid"></div>
-        </div>
-      </div>
-
       <!-- ===== PROJETOS ===== -->
       <div class="pdm-view" data-view="projetos">
         <div id="pdmProjectsRoot" data-masonry></div>
@@ -1873,7 +1882,7 @@ if ('serviceWorker' in navigator) {
       <!-- ===== DIETA ===== -->
       <div class="pdm-view" data-view="diet">
         <div class="pdm-body-tabs"><div class="pdm-segmented"><button type="button" class="active" onclick="pdmGoto('diet')">Dieta</button><button type="button" onclick="pdmGoto('treinos')">Treino</button></div></div>
-        <div class="pdm-panel" style="padding-bottom:86px;">
+        <div class="pdm-panel pdm-diet-day">
           <div class="pdm-agenda-nav">
             <button class="pdm-agenda-nav-btn" onclick="pdmDietShift(-1)" aria-label="Dia anterior">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
@@ -1885,6 +1894,10 @@ if ('serviceWorker' in navigator) {
           </div>
           <div class="pdm-diet-summary" id="pdmDietSummary"></div>
           <div id="pdmDietMealList"></div>
+        </div>
+        <div class="pdm-panel pdm-diet-body">
+          <div class="pdm-eyebrow">Evolução</div>
+          <div id="pdmBodyRoot"></div>
         </div>
         <button class="pdm-fab" onclick="pdmOpenDietAddModal()" aria-label="Registrar alimento">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
@@ -2092,19 +2105,43 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
+  <!-- Evolução: peso (obrigatório) e foto (opcional) -->
+  <div class="pdm-modal-bg" id="pdmBodyModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal">
+      <h3 id="pdmBodyTitle">Registrar peso</h3>
+      <div class="pdm-field"><label for="pdmBodyKg">Peso (kg)</label><input class="pdm-input" id="pdmBodyKg" inputmode="decimal" autocomplete="off" placeholder="Ex: 78,4"></div>
+      <div class="pdm-field"><label for="pdmBodyDate">Data</label><input class="pdm-input" type="date" id="pdmBodyDate"><p class="pdm-field-hint" id="pdmBodyDateHint"></p></div>
+      <div class="pdm-field"><label>Foto (opcional)</label>
+        <img class="pdm-body-photo" id="pdmBodyPhoto" alt="Foto deste registro">
+        <input type="file" accept="image/*" class="pdm-file-input" id="pdmBodyFile" onchange="pdmBodyPickPhoto(event)">
+        <div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" id="pdmBodyPhotoBtn" onclick="document.getElementById('pdmBodyFile').click()">Adicionar foto</button><button type="button" class="pdm-btn-ghost" id="pdmBodyPhotoDrop" onclick="pdmBodyDropPhoto()">Tirar foto</button></div>
+      </div>
+      <button type="button" class="pdm-btn-ghost pdm-ghost-danger" id="pdmBodyDelete" onclick="pdmDeleteBody()">Excluir registro</button>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmBodyModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitBody()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Só cardio: exercício e duração -->
+  <div class="pdm-modal-bg" id="pdmCardioModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal">
+      <h3>Lançar cardio</h3>
+      <div id="pdmCardioBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmCardioModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitCardio()">Lançar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Photo modal -->
   <div class="pdm-modal-bg" id="pdmPhotoModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3 id="pdmPhotoModalTitle">Foto</h3>
       <img id="pdmPhotoModalImg" style="display:none;" />
       <p id="pdmPhotoModalText"></p>
-      <div class="pdm-field" id="pdmPhotoModalWeightField" style="display:none;">
-        <label>Peso registrado (kg, opcional)</label>
-        <div style="display:flex;gap:8px;">
-          <input class="pdm-input" type="number" step="0.1" min="0" id="pdmPhotoModalWeightInput" placeholder="Ex: 78.4">
-          <button type="button" class="pdm-btn-ghost" style="margin-top:0;white-space:nowrap;" onclick="pdmSaveMonthWeight()">Salvar</button>
-        </div>
-      </div>
       <input type="file" accept="image/*" class="pdm-file-input" id="pdmFileInput" onchange="pdmHandleFile(event)" />
       <div class="pdm-modal-row">
         <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmPhotoModal')">Fechar</button>
@@ -2262,10 +2299,10 @@ service cloud.firestore {
     <div class="pdm-modal">
       <h3>Metas diárias</h3>
       <p>Deixe em branco o que não quiser acompanhar. As barras só aparecem pros nutrientes com meta definida.</p>
-      <div class="pdm-field"><label>Calorias (kcal)</label><input class="pdm-input" type="number" id="dietGoalKcal" placeholder="Ex: 2000"></div>
-      <div class="pdm-field"><label>Proteína (g)</label><input class="pdm-input" type="number" id="dietGoalProtein" placeholder="Ex: 120"></div>
-      <div class="pdm-field"><label>Carboidratos (g)</label><input class="pdm-input" type="number" id="dietGoalCarbs" placeholder="Ex: 250"></div>
-      <div class="pdm-field"><label>Gordura (g)</label><input class="pdm-input" type="number" id="dietGoalFat" placeholder="Ex: 70"></div>
+      <div class="pdm-field"><label>Proteína (g)</label><input class="pdm-input" type="number" inputmode="numeric" id="dietGoalProtein" oninput="pdmDietGoalMacros()" placeholder="Ex: 120"></div>
+      <div class="pdm-field"><label>Carboidratos (g)</label><input class="pdm-input" type="number" inputmode="numeric" id="dietGoalCarbs" oninput="pdmDietGoalMacros()" placeholder="Ex: 250"></div>
+      <div class="pdm-field"><label>Gordura (g)</label><input class="pdm-input" type="number" inputmode="numeric" id="dietGoalFat" oninput="pdmDietGoalMacros()" placeholder="Ex: 70"></div>
+      <div class="pdm-field"><label>Calorias (kcal)</label><input class="pdm-input" type="number" inputmode="numeric" id="dietGoalKcal" placeholder="Ex: 2000"><p class="pdm-field-hint">Com os três macros preenchidos, ela é calculada sozinha.</p></div>
       <div class="pdm-modal-row">
         <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmDietGoalsModal')">Cancelar</button>
         <button class="pdm-btn" onclick="pdmSubmitDietGoals()">Salvar</button>
@@ -2277,7 +2314,7 @@ service cloud.firestore {
   <div class="pdm-modal-bg" id="pdmGeminiConfigModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Configurar IA</h3>
-      <p>Reconhecer alimento por foto e estimar valores de um nome que a busca não achou usam a <b>API do Gemini</b> (Google AI), gratuita até um limite generoso. Você precisa da sua própria chave, restrita ao domínio do app.</p>
+      <p>Calcular os macros do que você escreveu, reconhecer alimento por foto e montar plano de estudo usam a <b>API do Gemini</b> (Google AI), gratuita até um limite generoso. Você precisa da sua própria chave, restrita ao domínio do app.</p>
       <p style="margin-top:-8px;">
         1. Abra o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--gold-pale);">Google AI Studio</a> e crie uma chave de API<br>
         2. Na própria chave, clique em "Restringir chave" e limite por <b>referenciador HTTP (websites)</b> ao domínio onde o app está publicado<br>
@@ -2412,6 +2449,7 @@ service cloud.firestore {
 <script src="./js/onboarding-data.js"></script>
 <script src="./js/stats-data.js"></script>
 <script src="./js/diet-data.js"></script>
+<script src="./js/body-data.js"></script>
 <script src="./js/projects-data.js"></script>
 <script src="./js/study-plans.js"></script>
 <script src="./js/workouts-data.js"></script>
@@ -2421,6 +2459,7 @@ service cloud.firestore {
 <script src="./js/habits-missions-ui.js"></script>
 <script src="./js/goals-ui.js"></script>
 <script src="./js/diet-ui.js"></script>
+<script src="./js/body-ui.js"></script>
 <script src="./js/gcal-ui.js"></script>
 <script src="./js/projects-ui.js"></script>
 <script src="./js/workouts-ui.js"></script>
@@ -2474,34 +2513,19 @@ const QUOTES = [
 // GOAL_CATEGORIES em js/goals-data.js.
 
 // ---------------------------------------------------------------
-// FOTOS (perfil + registro mensal)
+// FOTO DE PERFIL (as de evolução são de js/body-data.js)
 // ---------------------------------------------------------------
 let PROFILE_PHOTO = null;
-let MONTHLY_PHOTOS = {};
-let pendingPhotoTarget = null;
 
 async function loadPhotos() {
   try {
     const p = await window.storage.get('mestre-profile-photo');
     PROFILE_PHOTO = p ? JSON.parse(p.value).dataUrl : null;
   } catch(e) { PROFILE_PHOTO = null; }
-  try {
-    const m = await window.storage.get('mestre-monthly-photos');
-    MONTHLY_PHOTOS = m ? JSON.parse(m.value) : {};
-    // Formato antigo guardava só a dataURL da foto direto no valor —
-    // migra pra {photo, weight} sem perder o que já existia.
-    Object.keys(MONTHLY_PHOTOS).forEach((k) => {
-      if (typeof MONTHLY_PHOTOS[k] === 'string') MONTHLY_PHOTOS[k] = { photo: MONTHLY_PHOTOS[k], weight: null };
-    });
-  } catch(e) { MONTHLY_PHOTOS = {}; }
 }
 
 async function saveProfilePhoto() {
   try { await window.storage.set('mestre-profile-photo', JSON.stringify({dataUrl: PROFILE_PHOTO})); }
-  catch(e) { pdmToast('Erro ao salvar a foto.'); }
-}
-async function saveMonthlyPhotos() {
-  try { await window.storage.set('mestre-monthly-photos', JSON.stringify(MONTHLY_PHOTOS)); }
   catch(e) { pdmToast('Erro ao salvar a foto.'); }
 }
 
@@ -2532,6 +2556,7 @@ function pdmGoto(view) {
   if (view === 'perfil' && window.pdmRenderPerfil) window.pdmRenderPerfil();
   if (view === 'habilidades' && window.pdmRenderSkills) window.pdmRenderSkills();
   if (view === 'diet' && window.pdmRenderDiet) window.pdmRenderDiet();
+  if (view === 'diet' && window.pdmRenderBody) window.pdmRenderBody();
   if (view === 'projetos' && window.pdmEnterProjects) window.pdmEnterProjects();
   if (view === 'treinos' && window.pdmEnterWorkouts) window.pdmEnterWorkouts();
   if (view === 'config') pdmRenderConfig();
@@ -2646,46 +2671,6 @@ function pdmOpenTierModal(t) {
   document.getElementById('pdmTierModal').classList.add('open');
 }
 
-function renderWeightSummary(sortedMonthsDesc) {
-  const wrap = document.getElementById('pdmWeightSummary');
-  if (!wrap) return;
-  const withWeight = sortedMonthsDesc.filter((m) => MONTHLY_PHOTOS[m] && MONTHLY_PHOTOS[m].weight != null);
-  if (!withWeight.length) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
-  const latest = MONTHLY_PHOTOS[withWeight[0]].weight;
-  const oldest = MONTHLY_PHOTOS[withWeight[withWeight.length - 1]].weight;
-  const delta = latest - oldest;
-  const deltaLabel = withWeight.length > 1 ? (delta > 0 ? '+' : '') + delta.toFixed(1) + ' kg' : '—';
-  wrap.style.display = 'grid';
-  wrap.innerHTML = statTile(latest.toLocaleString('pt-BR') + ' kg', 'Peso atual') + statTile(deltaLabel, 'Desde o 1º registro');
-}
-
-function renderEvolution() {
-  const grid = document.getElementById('pdmPhotoGrid');
-  grid.innerHTML = '';
-  const cm = monthISO();
-  const months = new Set(Object.keys(MONTHLY_PHOTOS));
-  months.add(cm);
-  const sorted = Array.from(months).sort().reverse();
-  renderWeightSummary(sorted);
-  sorted.forEach(m => {
-    const [y, mm] = m.split('-');
-    const label = new Date(y, mm-1, 1).toLocaleDateString('pt-BR', {month:'short', year:'numeric'});
-    const entry = MONTHLY_PHOTOS[m];
-    const photo = entry && entry.photo;
-    const weight = entry && entry.weight;
-    const weightBadge = weight != null ? '<div class="pdm-photo-weight">'+weight.toLocaleString('pt-BR')+' kg</div>' : '';
-    const slot = document.createElement('div');
-    slot.className = 'pdm-photo-slot' + (photo ? '' : ' empty');
-    slot.onclick = () => pdmOpenPhotoPicker('month', m);
-    if (photo) {
-      slot.innerHTML = '<img src="'+photo+'">'+weightBadge+'<div class="pdm-photo-label">'+label+'</div>';
-    } else {
-      slot.innerHTML = weightBadge+'<div>+</div><span class="pdm-plus-label">'+label+'</span>';
-    }
-    grid.appendChild(slot);
-  });
-}
-
 // Agrega os painéis de Configurações — aparência, sincronização, Google
 // Agenda e IA não pertencem a um módulo "dono" único, então essa view fica
 // aqui no script legado (mesmo tratamento de renderAll/renderPass), cada
@@ -2730,8 +2715,8 @@ function renderAll() {
   renderPass();
   if (window.pdmRenderPerfil) window.pdmRenderPerfil();
   if (window.pdmRenderSkills) window.pdmRenderSkills();
-  renderEvolution();
   if (window.pdmRenderDiet) window.pdmRenderDiet();
+  if (window.pdmRenderBody) window.pdmRenderBody();
   if (window.pdmRenderProjects) window.pdmRenderProjects(); // só desenham se a view está aberta
   if (window.pdmRenderWorkouts) window.pdmRenderWorkouts();
   pdmRenderConfig();
@@ -2740,42 +2725,12 @@ function renderAll() {
 // ---------------------------------------------------------------
 // PHOTO HANDLING
 // ---------------------------------------------------------------
-function pdmOpenPhotoPicker(target, month) {
-  pendingPhotoTarget = {target, month};
-  const modal = document.getElementById('pdmPhotoModal');
+function pdmOpenPhotoPicker() {
   const img = document.getElementById('pdmPhotoModalImg');
-  const title = document.getElementById('pdmPhotoModalTitle');
-  const text = document.getElementById('pdmPhotoModalText');
-  const weightField = document.getElementById('pdmPhotoModalWeightField');
-  const weightInput = document.getElementById('pdmPhotoModalWeightInput');
-  if (target === 'profile') {
-    title.textContent = 'Foto de perfil';
-    text.textContent = 'Essa imagem aparece na sua moldura, que evolui conforme seu nível sobe.';
-    if (PROFILE_PHOTO) { img.src = PROFILE_PHOTO; img.style.display='block'; } else { img.style.display='none'; }
-    weightField.style.display = 'none';
-  } else {
-    const [y,mm] = month.split('-');
-    const label = new Date(y, mm-1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
-    title.textContent = 'Registro: ' + label;
-    text.textContent = 'Só você vê essa foto e esse peso. Ficam salvos na sua linha do tempo de evolução.';
-    const entry = MONTHLY_PHOTOS[month];
-    if (entry && entry.photo) { img.src = entry.photo; img.style.display='block'; } else { img.style.display='none'; }
-    weightField.style.display = 'block';
-    weightInput.value = (entry && entry.weight != null) ? entry.weight : '';
-  }
-  modal.classList.add('open');
-}
-
-async function pdmSaveMonthWeight() {
-  const month = pendingPhotoTarget && pendingPhotoTarget.month;
-  if (!month) return;
-  const val = document.getElementById('pdmPhotoModalWeightInput').value;
-  const entry = MONTHLY_PHOTOS[month] || { photo: null, weight: null };
-  entry.weight = val === '' ? null : Number(val);
-  MONTHLY_PHOTOS[month] = entry;
-  await saveMonthlyPhotos();
-  pdmToast('Peso registrado.');
-  renderEvolution();
+  document.getElementById('pdmPhotoModalTitle').textContent = 'Foto de perfil';
+  document.getElementById('pdmPhotoModalText').textContent = 'Essa imagem aparece na sua moldura, que evolui conforme seu nível sobe.';
+  if (PROFILE_PHOTO) { img.src = PROFILE_PHOTO; img.style.display='block'; } else { img.style.display='none'; }
+  document.getElementById('pdmPhotoModal').classList.add('open');
 }
 
 function resizeImage(file, maxDim) {
@@ -2804,21 +2759,11 @@ async function pdmHandleFile(evt) {
   const file = evt.target.files[0];
   if (!file) return;
   try {
-    const dataUrl = await resizeImage(file, 500);
-    if (pendingPhotoTarget.target === 'profile') {
-      PROFILE_PHOTO = dataUrl;
-      await saveProfilePhoto();
-    } else {
-      const month = pendingPhotoTarget.month;
-      const entry = MONTHLY_PHOTOS[month] || { photo: null, weight: null };
-      entry.photo = dataUrl;
-      MONTHLY_PHOTOS[month] = entry;
-      await saveMonthlyPhotos();
-    }
+    PROFILE_PHOTO = await resizeImage(file, 500);
+    await saveProfilePhoto();
     pdmToast('Foto salva.');
     pdmCloseModal('pdmPhotoModal');
     renderHeader();
-    renderEvolution();
   } catch(e) {
     pdmToast('Não foi possível processar a imagem.');
   }
@@ -2834,7 +2779,7 @@ function pdmOpenModal(id) { document.getElementById(id).classList.add('open'); }
 function pdmConfirmFullReset() {
   const modal = document.getElementById('pdmConfirmModal');
   document.getElementById('pdmConfirmTitle').textContent = 'Zerar todo o progresso';
-  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, dieta, treinos, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
+  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, peso, dieta, treinos, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
   const btn = document.getElementById('pdmConfirmBtn');
   btn.onclick = async () => {
     // Zerar é destrutivo DE PROPÓSITO — sem isso o guard de sincronização
@@ -2899,7 +2844,7 @@ window.pdmGoto = pdmGoto;
 window.pdmOpenTierModal = pdmOpenTierModal;
 window.pdmOpenPhotoPicker = pdmOpenPhotoPicker;
 window.pdmHandleFile = pdmHandleFile;
-window.pdmSaveMonthWeight = pdmSaveMonthWeight;
+window.pdmResizeImage = resizeImage;
 window.pdmCloseModal = pdmCloseModal;
 window.pdmOpenModal = pdmOpenModal;
 window.pdmConfirmFullReset = pdmConfirmFullReset;
@@ -2926,6 +2871,7 @@ window.pdmToast = pdmToast;
   await window.PdmGoals.init();
   await window.PdmHM.init();
   if (window.PdmDiet) await window.PdmDiet.init();
+  if (window.PdmBody) await window.PdmBody.init();
   if (window.PdmProjects) await window.PdmProjects.init();
   if (window.PdmWorkouts) await window.PdmWorkouts.init();
   if (syncResult && syncResult.sync && syncResult.sync.merged) window.PdmHM.recomputeAllStats();

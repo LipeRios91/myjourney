@@ -46,6 +46,7 @@
     'mestre-skills',
     'mestre-profile-photo',
     'mestre-monthly-photos',
+    'mestre-weights',
     'mestre-diet-entries',
     'mestre-diet-goals',
     'mestre-onboarding',

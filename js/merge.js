@@ -20,8 +20,8 @@
     'mestre-projects': 'id', 'mestre-tasks': 'id', 'mestre-workouts': 'id', 'mestre-workout-sessions': 'id',
     'mestre-goal-categories': 'key', 'mestre-skills': 'key',
   };
-  // Objetos em que cada campo é independente (um mês, uma meta).
-  const MAPS = ['mestre-monthly-photos', 'mestre-diet-goals'];
+  // Objetos em que cada campo é independente (uma data, uma meta).
+  const MAPS = ['mestre-monthly-photos', 'mestre-weights', 'mestre-diet-goals'];
   const GAM = 'mestre-gamification';
   const GAM_HISTORY_MAX = 200; // mesmo limite de js/gamification-data.js
 
@@ -138,7 +138,7 @@
     if (key === 'mestre-projects') return mergeProject(l, c);
     if (key === 'mestre-tasks') return mergeTask(l, c, undo);
     if (key === 'mestre-workout-sessions') return mergeSession(l, c, undo);
-    if (key === 'mestre-workouts') return newest(l, c)[0];
+    if (key === 'mestre-workouts' || key === 'mestre-weights') return newest(l, c)[0];
     if (key === 'mestre-missions') {
       const win = betterMission(l, c);
       undo.push(win === l ? c : l);

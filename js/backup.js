@@ -43,6 +43,7 @@
     'mestre-skills',
     'mestre-profile-photo',
     'mestre-monthly-photos',
+    'mestre-weights',
     'mestre-diet-entries',
     'mestre-diet-goals',
     'mestre-onboarding',
@@ -114,6 +115,9 @@
         }).length;
       }
 
+      case 'mestre-weights':
+        return typeof data === 'object' && !Array.isArray(data) ? Object.keys(data).filter((d) => data[d] && data[d].kg).length : 0;
+
       case 'mestre-profile-photo':
         return data && data.dataUrl ? 1 : 0;
 
@@ -156,7 +160,8 @@
     'mestre-workout-sessions': ['treino feito', 'treinos feitos'],
     'mestre-gamification': ['evento de XP', 'eventos de XP'],
     'mestre-diet-entries': ['registro de dieta', 'registros de dieta'],
-    'mestre-monthly-photos': ['mês com foto/peso', 'meses com foto/peso'],
+    'mestre-weights': ['registro de peso', 'registros de peso'],
+    'mestre-monthly-photos': ['foto de evolução', 'fotos de evolução'],
   };
   function countLabel(key, n) { return n + ' ' + (LABELS[key] || ['item', 'itens'])[n === 1 ? 0 : 1]; }
   function describeMap(map) {

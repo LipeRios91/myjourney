@@ -24,6 +24,10 @@
     if (prev && prev.text === text) prev.n += 1; else out.push({ text, n: 1 });
     return out;
   }, []).map((g) => (g.n > 1 ? g.n + 'x ' : '') + g.text).join(', ');
+  const weightOn = (date) => (window.PdmBody ? PdmBody.weightOn(date) : null);
+  const burned = (s) => PdmWorkouts.cardioOf(s, weightOn(s.date)).reduce((n, c) => n + c.kcal, 0);
+  // Cardio não tem série: com ele no meio, o que se conta são etapas.
+  const parts = (s, n) => (s.exercises.some((e) => e.type === 'cardio') ? plural(n, 'etapa', 'etapas') : plural(n, 'série', 'séries'));
   const DAYS = (n) => (n === 0 ? 'hoje' : n === 1 ? 'ontem' : 'há ' + n + ' dias');
 
   let page = null;      // null | 'sessao' | 'exercicio'
@@ -51,25 +55,26 @@
 
   function sessionRowHtml(s) {
     const vol = PdmWorkouts.volume(s), sets = s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
-    const meta = [formatDateLabel(s.date), s.durationMin ? s.durationMin + ' min' : '', plural(sets, 'série', 'séries'), vol ? big(vol) + ' kg' : ''].filter(Boolean).join(' · ');
+    const meta = [formatDateLabel(s.date), s.durationMin ? s.durationMin + ' min' : '', parts(s, sets), vol ? big(vol) + ' kg' : '', burned(s) ? big(burned(s)) + ' kcal' : ''].filter(Boolean).join(' · ');
     return '<div class="pdm-stats-list-row pdm-stats-skill-row" role="button" tabindex="0" onclick="pdmOpenSessionDetail(\'' + s.id + '\')"><div class="pdm-stats-list-row-head"><span>' + escapeHtml(s.name) + '</span></div><div class="pdm-stats-list-row-meta">' + escapeHtml(meta) + '</div></div>';
   }
 
   function mainHtml() {
     const W = PdmWorkouts, workouts = W.listWorkouts(), sessions = W.listSessions(), active = W.getActive(), next = W.nextWorkout();
     const weeks = W.weeklySummary(8), week = weeks[weeks.length - 1];
+    const cardioBtn = '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenCardio()">Lançar só cardio</button></div>';
     let html = '';
     if (active) { // olhando o relógio: ele está esperando
       const done = active.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0), total = active.exercises.reduce((n, e) => n + e.sets.length, 0);
-      html += '<div class="pdm-panel pdm-active-workout">' + pdmArtHtml('wait', 'relogio') + '<div class="pdm-eyebrow">Treino aberto</div><h2>' + escapeHtml(active.name) + '</h2><p class="pdm-proj-desc">' + done + ' de ' + plural(total, 'série feita', 'séries feitas') + ', começou ' + escapeHtml(formatDateLabel(active.date).toLowerCase()) + '.</p><button type="button" class="pdm-btn" onclick="pdmOpenSession()">Continuar</button></div>';
+      html += '<div class="pdm-panel pdm-active-workout">' + pdmArtHtml('wait', 'relogio') + '<div class="pdm-eyebrow">Treino aberto</div><h2>' + escapeHtml(active.name) + '</h2><p class="pdm-proj-desc">' + done + ' de ' + parts(active, total) + ', começou ' + escapeHtml(formatDateLabel(active.date).toLowerCase()) + '.</p><button type="button" class="pdm-btn" onclick="pdmOpenSession()">Continuar</button></div>';
     }
     if (!workouts.length) {
       html += '<div class="pdm-panel"><div class="pdm-eyebrow">Comece por aqui</div>' + (sessions.length ? '' : '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'treino') + '<div>Escolha um modelo e ajuste depois, ou monte a sua ficha do zero.</div></div>') +
         '<div class="pdm-choice-list">' + W.PRESETS.map((p) => '<button type="button" class="pdm-choice" onclick="pdmAddWorkoutPreset(\'' + p.key + '\')"><b>' + escapeHtml(p.name) + '</b><span>' + escapeHtml(p.hint) + '</span></button>').join('') + '</div>' +
-        '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenWorkoutForm()">Montar a minha</button><button type="button" class="pdm-btn-ghost" onclick="pdmStartWorkout()">Treino livre</button></div></div>';
+        '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenWorkoutForm()">Montar a minha</button><button type="button" class="pdm-btn-ghost" onclick="pdmStartWorkout()">Treino livre</button></div>' + cardioBtn + '</div>';
     } else {
       html += '<div class="pdm-panel"><div class="pdm-eyebrow">Fichas</div>' + workouts.slice().sort((a, b) => (b === next) - (a === next)).map((w) => workoutCardHtml(w, w === next && !active)).join('') +
-        '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenWorkoutForm()">Nova ficha</button><button type="button" class="pdm-btn-ghost" onclick="pdmStartWorkout()">Treino livre</button></div></div>';
+        '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenWorkoutForm()">Nova ficha</button><button type="button" class="pdm-btn-ghost" onclick="pdmStartWorkout()">Treino livre</button></div>' + cardioBtn + '</div>';
     }
     if (sessions.length) {
       html += '<div class="pdm-panel"><div class="pdm-eyebrow">Esta semana</div><div class="pdm-stat-grid pdm-workout-stats">' + statTile(week.count, week.count === 1 ? 'treino' : 'treinos') + statTile(week.minutes, 'minutos') + statTile(big(week.volume), 'kg erguidos') + '</div>' + weekBars(weeks) + '</div>';
@@ -90,25 +95,28 @@
   // ---------------------------------------------------------------
   // TREINO EM ANDAMENTO
   // ---------------------------------------------------------------
+  function cardioText(s, e, set) { return '≈ ' + big(PdmWorkouts.cardioKcal(e.name, set.min, weightOn(s.date))) + ' kcal'; }
   function setRowHtml(s, e, set, i, isNow) {
+    const cardio = e.type === 'cardio', what = cardio ? '' : ' série ' + (i + 1) + ' de';
     const args = '\'' + e.id + '\',' + i;
     const record = PdmWorkouts.isRecord(s, e, set);
-    return '<div class="pdm-set' + (set.done ? ' done' : '') + (record ? ' record' : '') + (isNow ? ' now' : '') + '" data-row="' + e.id + '-' + i + '">' + (record ? '<em class="pdm-tag">Recorde</em>' : '') + '<b class="pdm-set-n">' + (i + 1) + '</b>' +
-      PdmWorkouts.TYPES[e.type].fields.map((f) => '<label class="pdm-set-field"><input class="pdm-input" inputmode="decimal" autocomplete="off" value="' + br(set[f]) + '" placeholder="0" aria-label="' + escapeHtml(e.name) + ', série ' + (i + 1) + ', ' + FIELD_LABEL[f] + '" onfocus="this.select()" oninput="pdmSetValue(' + args + ',\'' + f + '\',this.value)"><span>' + FIELD_LABEL[f] + '</span></label>').join('') +
-      '<button type="button" class="pdm-mission-check" aria-pressed="' + set.done + '" aria-label="' + (set.done ? 'Desmarcar' : 'Concluir') + ' série ' + (i + 1) + ' de ' + escapeHtml(e.name) + '" onclick="pdmToggleSet(' + args + ')">✓</button></div>';
+    return '<div class="pdm-set' + (set.done ? ' done' : '') + (record ? ' record' : '') + (isNow ? ' now' : '') + '" data-row="' + e.id + '-' + i + '">' + (record ? '<em class="pdm-tag">Recorde</em>' : '') + (cardio ? '' : '<b class="pdm-set-n">' + (i + 1) + '</b>') +
+      PdmWorkouts.TYPES[e.type].fields.map((f) => '<label class="pdm-set-field"><input class="pdm-input" inputmode="decimal" autocomplete="off" value="' + br(set[f]) + '" placeholder="0" aria-label="' + escapeHtml(e.name) + (cardio ? '' : ', série ' + (i + 1)) + ', ' + FIELD_LABEL[f] + '" onfocus="this.select()" oninput="pdmSetValue(' + args + ',\'' + f + '\',this.value)"><span>' + FIELD_LABEL[f] + '</span></label>').join('') +
+      (cardio ? '<span class="pdm-set-kcal" id="kcal-' + e.id + '-' + i + '">' + cardioText(s, e, set) + '</span>' : '') +
+      '<button type="button" class="pdm-mission-check" aria-pressed="' + set.done + '" aria-label="' + (set.done ? 'Desmarcar' : 'Concluir') + what + ' ' + escapeHtml(e.name) + '" onclick="pdmToggleSet(' + args + ')">✓</button></div>';
   }
   function sessionHtml(s) {
     const total = s.exercises.reduce((n, e) => n + e.sets.length, 0), done = s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
     // A série da vez: a primeira ainda por fazer.
     const nowEx = s.exercises.find((e) => e.sets.some((x) => !x.done));
     let html = '<button type="button" class="pdm-modal-back page" onclick="pdmLeaveTrainingPage()">' + ICON.back + 'Treinos</button>' +
-      '<div class="pdm-panel pdm-session-head"><div class="pdm-session-top"><h2>' + escapeHtml(s.name) + '</h2><div class="pdm-session-score"><b>' + done + '</b>/' + total + '<small>' + (total === 1 ? 'série' : 'séries') + '</small></div></div><div class="pdm-xpbar"><div class="pdm-xpbar-fill" style="width:' + (total ? (done / total) * 100 : 0) + '%"></div></div></div>';
+      '<div class="pdm-panel pdm-session-head"><div class="pdm-session-top"><h2>' + escapeHtml(s.name) + '</h2><div class="pdm-session-score"><b>' + done + '</b>/' + total + '<small>' + parts(s, total).split(' ')[1] + '</small></div></div><div class="pdm-xpbar"><div class="pdm-xpbar-fill" style="width:' + (total ? (done / total) * 100 : 0) + '%"></div></div></div>';
     html += s.exercises.map((e) => {
-      const last = PdmWorkouts.lastTime(e.name, s.id), all = e.sets.length && e.sets.every((x) => x.done), nowSet = e === nowEx ? e.sets.findIndex((x) => !x.done) : -1;
+      const last = PdmWorkouts.lastTime(e.name, e.type, s.id), all = e.sets.length && e.sets.every((x) => x.done), nowSet = e === nowEx ? e.sets.findIndex((x) => !x.done) : -1;
       return '<div class="pdm-panel pdm-ex' + (all ? ' all-done' : '') + '"><div class="pdm-ex-head"><h3>' + (all ? '<em class="pdm-tag">Feito</em>' : '') + escapeHtml(e.name) + '</h3><button type="button" class="pdm-task-edit" aria-label="Tirar ' + escapeHtml(e.name) + ' deste treino" onclick="pdmRemoveSessionExercise(\'' + e.id + '\')">×</button></div>' +
-        '<p class="pdm-ex-last">' + (last ? 'Última vez: ' + escapeHtml(setsText(e.type, last.sets)) : 'Primeira vez. Comece leve e anote.') + '</p>' +
+        '<p class="pdm-ex-last">' + (last ? 'Última vez: ' + escapeHtml(setsText(e.type, last.sets)) : (e.type === 'cardio' ? 'Só a duração. As calorias entram no saldo do dia, na Dieta.' : 'Primeira vez. Comece leve e anote.')) + '</p>' +
         e.sets.map((set, i) => setRowHtml(s, e, set, i, i === nowSet)).join('') +
-        '<div class="pdm-btn-pair"><button type="button" class="pdm-head-btn" onclick="pdmAddSet(\'' + e.id + '\')">' + ICON.plus + 'Série</button>' + (e.sets.length > 1 ? '<button type="button" class="pdm-head-btn" onclick="pdmRemoveSet(\'' + e.id + '\')">' + ICON.minus + 'Tirar a última</button>' : '') + '</div></div>';
+        (e.type === 'cardio' ? '' : '<div class="pdm-btn-pair"><button type="button" class="pdm-head-btn" onclick="pdmAddSet(\'' + e.id + '\')">' + ICON.plus + 'Série</button>' + (e.sets.length > 1 ? '<button type="button" class="pdm-head-btn" onclick="pdmRemoveSet(\'' + e.id + '\')">' + ICON.minus + 'Tirar a última</button>' : '') + '</div>') + '</div>';
     }).join('');
     html += '<button type="button" class="pdm-btn-ghost" onclick="pdmOpenExercisePicker(\'sessao\')">Adicionar exercício</button>' +
       field('Anotações', '<textarea class="pdm-textarea" id="pdmSessionNotes" placeholder="Como foi? Dor, sono, energia..." oninput="pdmSessionNotes(this.value)">' + escapeHtml(s.notes) + '</textarea>') +
@@ -125,7 +133,7 @@
     const recent = h.slice(-10), max = Math.max(...recent.map((x) => x.value), 1);
     const show = (v) => br(Math.round(v * 10) / 10);
     return '<button type="button" class="pdm-modal-back page" onclick="pdmLeaveTrainingPage()">' + ICON.back + 'Treinos</button>' +
-      '<div class="pdm-panel pdm-session-head"><h2>' + escapeHtml(name) + '</h2><div class="pdm-stat-grid">' + statTile(escapeHtml(PdmWorkouts.describeSet(best.type, best.best)), 'melhor série') + statTile(show(best.value) + ' ' + metric.unit, metric.label.toLowerCase()) + '</div></div>' +
+      '<div class="pdm-panel pdm-session-head"><h2>' + escapeHtml(name) + '</h2><div class="pdm-stat-grid">' + statTile(escapeHtml(PdmWorkouts.describeSet(best.type, best.best)), last.type === 'cardio' ? 'melhor duração' : 'melhor série') + statTile(show(best.value) + ' ' + metric.unit, metric.label.toLowerCase()) + '</div></div>' +
       '<div class="pdm-panel"><div class="pdm-eyebrow">' + metric.label + '</div>' + (recent.length > 1 ?
         '<div class="pdm-stats-bars pdm-ex-bars" role="img" aria-label="' + metric.label + ' nos últimos ' + recent.length + ' treinos">' + recent.map((x) => '<div class="pdm-stats-bar-col' + (x === best ? ' best' : '') + '"><b class="pdm-bar-val">' + Math.round(x.value) + '</b><div class="pdm-stats-bar" style="--h:' + x.value / max + '"></div><span class="pdm-stats-bar-label">' + isoToDate(x.date).getDate() + '/' + (isoToDate(x.date).getMonth() + 1) + '</span></div>').join('') + '</div>'
         : '<p class="pdm-field-hint">Treine mais uma vez pra comparar.</p>') +
@@ -175,7 +183,7 @@
     pdmPlayDone(exId + '-' + i);
     // Um aviso por exercício: a segunda série recorde seguida já não é novidade.
     if (!wasRecord && PdmWorkouts.isRecord(s, e, set)) pdmShowCutin('Novo recorde!', e.name + ': ' + PdmWorkouts.describeSet(e.type, set), 'oculos');
-    if (s.rest && s.exercises.some((x) => x.sets.some((y) => !y.done))) startRest(s.rest); else stopRest();
+    if (s.rest && e.type !== 'cardio' && s.exercises.some((x) => x.sets.some((y) => !y.done))) startRest(s.rest); else stopRest();
   }
 
   // Conta pelo relógio, não por contagem de segundos: com a tela apagada o
@@ -201,7 +209,7 @@
 
   function pdmFinishWorkout() {
     const s = PdmWorkouts.getActive(), done = s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0), total = s.exercises.reduce((n, e) => n + e.sets.length, 0);
-    if (!done) { pdmToast('Marque ao menos uma série feita.'); return; }
+    if (!done) { pdmToast('Marque o que você fez antes de terminar.'); return; }
     const finish = () => {
       stopRest();
       // Duração sugerida pelo relógio; treino esquecido aberto não vira "14 horas".
@@ -212,7 +220,7 @@
       pdmShowCutin('Treino feito!', out.records.length ? plural(out.records.length, 'recorde batido', 'recordes batidos') : s.name, 'vitoria');
       if (out.result && window.pdmShowGamificationFeedback) window.pdmShowGamificationFeedback(out.result, {});
     };
-    if (done < total) pdmConfirmGeneric('Terminar treino', 'Faltam ' + plural(total - done, 'série', 'séries') + '. Só as marcadas vão pro histórico.', finish); else finish();
+    if (done < total) pdmConfirmGeneric('Terminar treino', 'Ainda sem marcar: ' + parts(s, total - done) + '. Só o que está marcado vai pro histórico.', finish); else finish();
   }
   function pdmDiscardWorkout() {
     pdmConfirmGeneric('Descartar treino', 'As séries marcadas neste treino somem.', () => { stopRest(); PdmWorkouts.deleteSession(sid()); pdmLeaveTrainingPage(); pdmToast('Treino descartado.'); });
@@ -229,7 +237,7 @@
   function pdmOpenSessionDetail(id) {
     const s = PdmWorkouts.getSession(id), vol = PdmWorkouts.volume(s);
     el('pdmSessionTitle').textContent = s.name;
-    el('pdmSessionBody').innerHTML = '<p class="pdm-proj-desc">' + escapeHtml([formatDateFull(s.date), s.durationMin ? s.durationMin + ' min' : '', vol ? big(vol) + ' kg erguidos' : ''].filter(Boolean).join(' · ')) + '</p>' +
+    el('pdmSessionBody').innerHTML = '<p class="pdm-proj-desc">' + escapeHtml([formatDateFull(s.date), s.durationMin ? s.durationMin + ' min' : '', vol ? big(vol) + ' kg erguidos' : '', burned(s) ? big(burned(s)) + ' kcal de cardio' : ''].filter(Boolean).join(' · ')) + '</p>' +
       s.exercises.map((e) => '<div class="pdm-stats-list-row"><div class="pdm-stats-list-row-head"><span>' + escapeHtml(e.name) + '</span></div><div class="pdm-stats-list-row-meta">' + escapeHtml(setsText(e.type, e.sets)) + '</div></div>').join('') +
       (s.notes ? '<p class="pdm-proj-desc">' + escapeHtml(s.notes) + '</p>' : '') +
       '<button type="button" class="pdm-btn-ghost pdm-ghost-danger" onclick="pdmDeleteWorkoutSession(\'' + id + '\')">Excluir treino</button>';
@@ -258,7 +266,7 @@
       const step = (key, label, value) => '<div class="pdm-step"><button type="button" aria-label="Menos ' + label + ' em ' + escapeHtml(e.name) + '" onclick="pdmWorkoutStep(' + i + ',\'' + key + '\',-1)">' + ICON.minus + '</button><span><b>' + (value || 'livre') + '</b>' + label + '</span><button type="button" aria-label="Mais ' + label + ' em ' + escapeHtml(e.name) + '" onclick="pdmWorkoutStep(' + i + ',\'' + key + '\',1)">' + ICON.plus + '</button></div>';
       return '<div class="pdm-wk-row"><div class="pdm-wk-row-head"><span>' + escapeHtml(e.name) + '</span>' +
         (i ? '<button type="button" class="pdm-task-edit" aria-label="Subir ' + escapeHtml(e.name) + '" onclick="pdmWorkoutMove(' + i + ')">' + ICON.up + '</button>' : '') +
-        '<button type="button" class="pdm-task-edit" aria-label="Tirar ' + escapeHtml(e.name) + '" onclick="pdmWorkoutDrop(' + i + ')">×</button></div><div class="pdm-wk-row-steps">' + step('sets', e.sets === 1 ? 'série' : 'séries', e.sets) + step('target', unit, e.target) + '</div></div>';
+        '<button type="button" class="pdm-task-edit" aria-label="Tirar ' + escapeHtml(e.name) + '" onclick="pdmWorkoutDrop(' + i + ')">×</button></div><div class="pdm-wk-row-steps">' + (e.type === 'cardio' ? '' : step('sets', e.sets === 1 ? 'série' : 'séries', e.sets)) + step('target', unit, e.target) + '</div></div>';
     }).join('') + '<button type="button" class="pdm-btn-ghost" onclick="pdmOpenExercisePicker(\'ficha\')">Adicionar exercício</button>');
     html += field('Descanso entre séries', '<div class="pdm-segmented">' + RESTS.map(([v, l]) => '<button type="button" class="' + (v === draft.rest ? 'active' : '') + '" onclick="pdmWorkoutRest(' + v + ')">' + l + '</button>').join('') + '</div>');
     if (draft.id) html += '<button type="button" class="pdm-btn-ghost pdm-ghost-danger" onclick="pdmArchiveWorkout()">Excluir ficha</button>';
@@ -320,12 +328,50 @@
     pdmCloseModal('pdmExerciseModal');
   }
 
+  // ---------------------------------------------------------------
+  // SÓ CARDIO: exercício e duração, sem abrir um treino
+  // ---------------------------------------------------------------
+  let cardioDate = null;
+  function pdmOpenCardio(date) {
+    const today = todayISO();
+    cardioDate = date && date < today ? date : today;
+    const last = PdmWorkouts.listSessions().reduce((found, s) => found || s.exercises.find((e) => e.type === 'cardio'), null);
+    const names = PdmWorkouts.searchExercises('').filter((e) => e.type === 'cardio').map((e) => e.name);
+    el('pdmCardioBody').innerHTML = (cardioDate === today ? '' : '<p class="pdm-proj-desc">Em ' + escapeHtml(formatDateLabel(cardioDate)) + '.</p>') +
+      field('Exercício', '<select class="pdm-select" id="cdName" onchange="pdmCardioPreview()">' + names.map((n) => '<option' + (last && last.name === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('') + '</select>') +
+      field('Duração (minutos)', '<input class="pdm-input" id="cdMin" inputmode="decimal" autocomplete="off" placeholder="Ex: 30" oninput="pdmCardioPreview()">') +
+      '<div class="pdm-cardio-kcal" id="cdKcal" aria-live="polite"></div>';
+    pdmCardioPreview();
+    el('pdmCardioModal').classList.add('open');
+    el('cdMin').focus();
+  }
+  const cardioMin = () => Number(el('cdMin').value.replace(',', '.')) || 0;
+  function pdmCardioPreview() {
+    const kg = weightOn(cardioDate);
+    el('cdKcal').innerHTML = '<b>' + big(PdmWorkouts.cardioKcal(el('cdName').value, cardioMin(), kg)) + '</b> kcal a mais no saldo do dia<small>' +
+      (kg ? 'Estimativa em ritmo moderado, com o seu peso de ' + br(kg) + ' kg.' : 'Estimativa com ' + PdmWorkouts.DEFAULT_KG + ' kg. Registre seu peso na Dieta pra conta ficar sua.') + '</small>';
+  }
+  function pdmSubmitCardio() {
+    const min = cardioMin();
+    if (min <= 0 || min > 600) { pdmToast(min > 600 ? 'Confira a duração: ela vai em minutos.' : 'Informe a duração em minutos.'); el('cdMin').focus(); return; }
+    const name = el('cdName').value, kcal = PdmWorkouts.cardioKcal(name, min, weightOn(cardioDate));
+    const out = PdmWorkouts.logCardio(name, min, cardioDate);
+    pdmCloseModal('pdmCardioModal');
+    window.pdmRenderAll();
+    pdmToast(name + ': +' + big(kcal) + ' kcal no saldo.');
+    if (out.result && window.pdmShowGamificationFeedback) window.pdmShowGamificationFeedback(out.result, {});
+  }
+  function pdmSetValue(exId, i, f, v) {
+    const s = PdmWorkouts.setValue(sid(), exId, i, f, v), e = s.exercises.find((x) => x.id === exId), out = el('kcal-' + exId + '-' + i);
+    if (out) out.textContent = cardioText(s, e, e.sets[i]);
+  }
+
   Object.assign(window, {
+    pdmOpenCardio, pdmCardioPreview, pdmSubmitCardio, pdmSetValue,
     pdmRenderWorkouts, pdmEnterWorkouts, pdmLeaveTrainingPage, pdmOpenSession, pdmOpenExercise, pdmStartWorkout, pdmToggleSet, pdmFinishWorkout, pdmDiscardWorkout,
     pdmRemoveSessionExercise, pdmOpenSessionDetail, pdmDeleteWorkoutSession, pdmOpenWorkoutForm, pdmWorkoutStep, pdmWorkoutMove, pdmWorkoutDrop, pdmWorkoutRest,
     pdmSubmitWorkout, pdmArchiveWorkout, pdmAddWorkoutPreset, pdmOpenExercisePicker, pdmExerciseSearch, pdmPickExercise, pdmRestAdd,
     pdmStopRest: stopRest,
-    pdmSetValue: (exId, i, f, v) => PdmWorkouts.setValue(sid(), exId, i, f, v),
     pdmAddSet: (exId) => { PdmWorkouts.addSet(sid(), exId); pdmRenderWorkouts(); },
     pdmRemoveSet: (exId) => { PdmWorkouts.removeSet(sid(), exId); pdmRenderWorkouts(); },
     pdmSessionNotes: (v) => PdmWorkouts.editSession(sid(), (s) => { s.notes = v; }),

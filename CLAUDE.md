@@ -60,10 +60,6 @@ Tudo roda 100% client-side:
 - `index.html` — shell da aplicação (HTML + CSS + o script legado original:
   dashboard/XP/passe de batalha/evolução, tudo numa IIFE só).
   Views trocadas via `data-view` + classe `.active` (`pdmGoto()`), sem router.
-  `MONTHLY_PHOTOS[mês]` guarda `{ photo, weight }` (uma foto + um peso por
-  mês, ambos opcionais) — formato antigo salvava só a dataURL da foto direto
-  no valor; `loadState()` migra isso pra `{photo, weight}` na leitura, sem
-  apagar nada de quem já tinha fotos salvas.
 - `js/utils.js` — datas/formatação/ids, funções globais (não são módulo ES,
   viram propriedades de `window` automaticamente). Carrega primeiro.
 - `js/nav-ui.js` — navegação (menu de comandos, barra inferior, título da
@@ -108,6 +104,8 @@ Tudo roda 100% client-side:
   busca por nome via Open Food Facts) e `js/diet-ai.js`
   (`window.PdmDietAI`, reconhecimento por foto via Gemini) são independentes
   entre si e de `PdmDiet` — só a UI (`js/diet-ui.js`) os conecta.
+- `js/body-data.js` (`window.PdmBody`) + `js/body-ui.js` — evolução corporal
+  (peso por data, foto opcional), um painel dentro da view Dieta.
 - `js/projects-data.js` (`window.PdmProjects`) + `js/study-plans.js` (modelos de
   plano) + `js/projects-ui.js` — tarefas, listas, projetos e planos de estudo,
   ver seção própria. `js/workouts-data.js` (`window.PdmWorkouts`) +
@@ -592,7 +590,7 @@ de backup manual exportar/importar.
     `mestre-missions`, `mestre-projects`, `mestre-tasks`, `mestre-workouts`,
     `mestre-workout-sessions`, `mestre-goals`, `mestre-goal-categories`,
     `mestre-gamification`, `mestre-skills`, `mestre-profile-photo`,
-    `mestre-monthly-photos`, `mestre-diet-entries`, `mestre-diet-goals`,
+    `mestre-monthly-photos`, `mestre-weights`, `mestre-diet-entries`, `mestre-diet-goals`,
     `mestre-onboarding`). É isto que `dataWeight()` pesa e o que decide
     push/pull/conflito. Ao adicionar uma chave aqui, atualize também
     `DATA_KEYS` e `dataWeight()` em `js/backup.js` (ver "Proteção de dados").
@@ -839,6 +837,13 @@ barra inferior vale pelas duas e abre a última usada, ou o treino aberto).
 - Séries novas já vêm com o que foi feito da última vez. Recorde compara a força
   estimada pra uma repetição (Epley, até 12 reps) e **exige marca anterior**: a
   primeira vez não bate recorde.
+- **Cardio não tem séries, só duração** (guardada como uma série única). Dá pra
+  marcar dentro de um treino ou lançar sozinho (`logCardio`, `pdmOpenCardio`).
+  Sessões antigas com várias séries e km são somadas na leitura (`doneSets`).
+- **Gasto do cardio** (`cardioKcal`): (MET − 1) × peso × horas. Desconta 1 MET
+  porque o gasto em repouso já está na meta diária. É calculado na leitura, nunca
+  salvo, com o peso que valia no dia (`PdmBody.weightOn`), então corrigir peso ou
+  duração corrige tudo. Sem peso usa 70 kg e a tela avisa.
 - Terminar dá `XP_RULES.workoutCompleted` na habilidade `saude`; excluir estorna.
 - O descanso conta pelo relógio (`rest.until`), não por contagem: com a tela
   apagada o navegador atrasa os timers.
@@ -847,9 +852,9 @@ barra inferior vale pelas duas e abre a última usada, ou o treino aberto).
 
 `js/diet-data.js` (`window.PdmDiet`), `js/diet-foodsearch.js`
 (`window.PdmFoodSearch`), `js/diet-ai.js` (`window.PdmDietAI`) e
-`js/diet-ui.js`. View própria `diet`, entre Evolução e Perfil no nav.
+`js/diet-ui.js`. View própria `diet`.
 Domínio **independente** de Hábitos/Missões/Objetivos/Gamificação — mesmo
-tratamento de Evolução (acompanhamento pessoal, sem XP): os módulos de dieta
+tratamento de acompanhamento pessoal, sem XP: os módulos de dieta
 não chamam `PdmGamification` nem são chamados por ela.
 
 - **Entrada = snapshot**: cada registro (`PdmDiet.addEntry`) grava
@@ -866,16 +871,31 @@ não chamam `PdmGamification` nem são chamados por ela.
   usuário tiver o valor exato à mão (rótulo, por exemplo) corrige direto ali
   antes de salvar; `pdmDietConfirmPortion` lê o que estiver nos campos na
   hora de salvar, não recalcula por conta própria.
-- **Lançamento por macros** (modo `macros`, pedido do usuário; também pelo
-  botão "Lançar macros" no resumo do dia): registra o total de uma refeição ou
-  do **dia inteiro** sem detalhar comida por comida. Substituiu o antigo modo
-  Manual, que exigia nome (registros antigos seguem com `source: 'manual'`).
-  - Calorias saem de `PdmDiet.kcalFromMacros` (4/4/9) até o usuário digitar um
-    valor próprio (`dietAdd.kcalTyped`); apagar o campo devolve o cálculo.
-  - Basta um dos valores. Só calorias também vale.
-  - "Dia inteiro" é um tipo de refeição `macrosOnly`: só aparece nesse modo e
-    a escolha é desfeita ao sair dele. Ele **soma** com o que já foi lançado, e
-    a prévia mostra o total do dia justamente pra evitar contar em dobro.
+- **Lançamento por macros** (modo `macros`, o padrão: é o que o usuário mais
+  usa): registra o total de uma refeição ou do **dia inteiro**. Registros do
+  antigo modo Manual seguem com `source: 'manual'`.
+  - **Escrever o que comeu** (`pdmDietAskMeal` → `PdmDietAI.estimateMeal`) é o
+    caminho principal: texto livre, a IA devolve comida por comida na porção, o
+    app soma e preenche os macros. A lista fica na tela pra conferir; nada é
+    salvo sem tocar em Adicionar. Falha da IA nunca apaga o que já estava
+    preenchido, e resposta que chega depois de fechar o registro é ignorada.
+  - **Calorias saem dos macros** (`PdmDiet.kcalFromMacros`, 4/4/9) em todo lugar
+    em que se digita macro: aqui, na porção e nas metas (nestas, só com os três
+    preenchidos). Mexeu num macro, recalcula, mesmo que houvesse um valor
+    digitado: a regra antiga ("digitado nunca é sobrescrito") parecia defeito.
+  - Só calorias também vale. "Dia inteiro" é `macrosOnly`, some ao sair do modo e
+    **soma** com o que já foi lançado; a prévia mostra o total do dia.
+  - Campos numéricos são texto com `inputmode="decimal"` e aceitam vírgula.
+  - `pdmOpenDietAddModal` esvazia o corpo antes de desenhar, senão a preservação
+    de campos traria de volta os valores do registro anterior.
+- **Saldo do dia = meta + gasto do cardio** (`kcalBudget`). A UI da dieta lê de
+  `PdmWorkouts`/`PdmBody`; sentido único, `PdmDiet` continua sem saber deles.
+- **Evolução** (`PdmBody`): peso obrigatório, foto opcional, um registro por data
+  e gráfico de peso × data em SVG próprio, com eixo de tempo real. Pesos em
+  `mestre-weights` (`{data: {kg, updatedAt}}`) e fotos em `mestre-monthly-photos`,
+  separados porque foto é grande. Até a v42 era um registro por MÊS (`AAAA-MM`,
+  com o peso junto da foto): esses são lidos como estão e só ganham dia se a
+  pessoa editar. **Não migre em massa nem invente o dia.**
 - **Busca por nome — duas fontes combinadas** (`js/diet-foodsearch.js`):
   uma base própria de ~70 pratos/alimentos brasileiros comuns (`BR_FOODS`,
   valores por 100g tipo TACO/USDA, embutida no arquivo — sem rede, nunca
@@ -1147,7 +1167,7 @@ referencial do FAB (`position:fixed`), que pula de lugar. Anime os painéis.
 
 - **Celular/tablet (< 900px)**: barra inferior `.pdm-dock` com Home, Missões,
   Projetos, Corpo (Dieta e Treinos) e **Menu**, que abre `.pdm-nav` em tela
-  cheia com as 13 telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
+  cheia com as 12 telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
   podia nem estar visível.
 - **Computador (≥ 900px)**: o mesmo `.pdm-nav` vira menu lateral fixo (`--side`),
   com as letras, o caco e o personagem do menu do celular; a pose segue a tela
@@ -1222,8 +1242,8 @@ de missões, navegável por dia — não é mais uma lista fixa, gera via
 `PdmHM.ensureMissionsForDate`), `habits` (lista de hábitos + CRUD), `goals`
 (lista de objetivos + CRUD), `habilidades` (grid de habilidades editável —
 tem lugar só dela, pedido explícito do usuário), `pass` (passe de batalha
-com tiers), `evolution` (foto + peso mensais), `diet` (registro diário de
-calorias/macros — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
+com tiers), `diet` (registro diário de
+calorias/macros e evolução do peso — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
 evolução), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
 Evolução — resumo, consistência/heatmap, missões, hábitos, objetivos,
 habilidades, gamificação, recordes, insights; ver seção própria acima),
@@ -1239,7 +1259,7 @@ novo for parecido, mesma regra: fica dentro da view dona dele, não solto
 fora de todas. Detalhe/formulário de hábito, missão, objetivo e habilidade
 são modais (`pdmHabitFormModal`, `pdmHabitDetailModal`, `pdmMissionModal`,
 `pdmGoalFormModal`, `pdmGoalDetailModal`, `pdmSkillFormModal`,
-`pdmDietAddModal`, `pdmDietGoalsModal`, `pdmSkillDetailModal` — detalhe de
+`pdmBodyModal`, `pdmCardioModal`, `pdmDietAddModal`, `pdmDietGoalsModal`, `pdmSkillDetailModal` — detalhe de
 habilidade individual dentro de Estatísticas, não confundir com
 `pdmSkillFormModal`, que é o formulário de criar/editar habilidade em si),
 não views próprias — segue o padrão de modal já usado pra foto/tier/

@@ -1,6 +1,6 @@
-// IA (Gemini, Google AI) aplicada à Dieta de duas formas — reconhecimento
-// por FOTO e estimativa por NOME (quando a busca por nome não acha nada na
-// base local nem no Open Food Facts). As duas usam a mesma chave/config
+// IA (Gemini, Google AI) aplicada à Dieta de três formas — refeição descrita em
+// TEXTO (estimateMeal, a principal), reconhecimento por FOTO e estimativa por NOME (quando a busca por nome não acha nada na
+// base local nem no Open Food Facts). Todas usam a mesma chave/config
 // (#pdmGeminiConfigModal): credencial que o PRÓPRIO usuário cria e cola no
 // app (mesmo padrão do Google Agenda: restrita por domínio, guardada só em
 // localStorage neste aparelho, nunca em window.storage — é preferência de
@@ -121,5 +121,26 @@
     return askFood([{ text: textPrompt(q) }]);
   }
 
-  window.PdmDietAI = { getApiKey, setApiKey, clearApiKey, isConfigured, recognizeFood, estimateFromName, askJson };
+  // Refeição inteira em texto livre ("2 ovos, pão com manteiga e café"). Devolve
+  // cada comida separada, já com o total da porção: a soma é feita aqui, e não
+  // pela IA, e a lista deixa a pessoa conferir o que foi entendido.
+  function mealPrompt(text) {
+    return 'Você é um nutricionista brasileiro. Uma pessoa descreveu o que comeu: ' + JSON.stringify(text) + '. ' +
+      'Separe em alimentos e estime os macronutrientes de cada um na quantidade descrita, usando tabelas nutricionais conhecidas ' +
+      '(ex: TACO, USDA). Se a quantidade não foi dita, use uma porção típica. Se a pessoa informou macros ou gramas, respeite. ' +
+      'Responda SOMENTE com um JSON no formato exato: {"name": "nome curto da refeição em português, até 40 letras", "items": ' +
+      '[{"name": "alimento", "grams": número (gramas da porção), "protein": número (g na porção), "carbs": número (g na porção), ' +
+      '"fat": número (g na porção)}]}. Os valores são da porção inteira, nunca por 100g. Se o texto não descrever comida ou bebida, ' +
+      'devolva "items": [].';
+  }
+  async function estimateMeal(text) {
+    const parsed = await askJson([{ text: mealPrompt(text) }]);
+    const n = (v) => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
+    const items = (Array.isArray(parsed.items) ? parsed.items : []).map((i) => ({ name: String(i.name || 'Alimento'), grams: Math.round(n(i.grams)), protein: n(i.protein), carbs: n(i.carbs), fat: n(i.fat) }));
+    if (!items.length) throw new Error('no-food');
+    const sum = (k) => n(items.reduce((t, i) => t + i[k], 0));
+    return { name: String(parsed.name || text).slice(0, 60), items, grams: Math.round(sum('grams')), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') };
+  }
+
+  window.PdmDietAI = { getApiKey, setApiKey, clearApiKey, isConfigured, recognizeFood, estimateFromName, estimateMeal, askJson };
 })();
