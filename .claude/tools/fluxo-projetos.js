@@ -52,4 +52,10 @@ await p.click('.pdm-dock-btn[data-view=projetos]');await wait(600);await shot('1
 // colar texto
 const res=await p.evaluate(()=>{const pl=PdmProjects.parsePlanText('# X\n@prova 20/06/2027\n@dominio Pessoas | 33\n@simulado S1 | 15/05/2027 | 55\n@rotina 15 | revisar\n## A (30/12 a 03/01)\n- [x] um\n- dois');const q=PdmProjects.createFromPlan({kind:'estudo',title:'X',targetDate:pl.targetDate},pl);const r={q:PdmProjects.getProject(q.id),tasks:PdmProjects.listTasks(q.id)};PdmProjects.deleteProject(q.id);return r});
 t('plano colado',res.q.targetDate==='2027-06-20'&&res.q.domains[0].id&&res.q.mocks[0].target===55&&res.tasks.length===2&&res.tasks.filter(x=>x.done).length===1,res);
+// excluir direto da edição: some só ele, com as tarefas dele
+const ids=await p.evaluate(()=>{const mk=(title)=>PdmProjects.createFromPlan({kind:'estudo',title},PdmProjects.parsePlanText('## A\n- um\n- dois')).id;const r=[mk('Velho'),mk('Novo')];PdmProjects.addError(r[0],{rule:'x',cause:'y'});pdmOpenProject(r[0]);pdmOpenProjectForm('estudo',r[0]);return r});await wait(200);
+await p.click('#pdmProjectFormModal .pdm-ghost-danger');await wait(200);const ask=await p.textContent('#pdmConfirmModal');t('confirma dizendo o que apaga',/Velho/.test(ask)&&/2 tarefas e 1 erro do caderno/.test(ask),ask);await shot('18-excluir');
+await p.evaluate(()=>pdmCloseModal('pdmConfirmModal'));t('cancelar não apaga',await p.evaluate(id=>!!PdmProjects.getProject(id),ids[0]));await p.click('#pdmProjectFormModal .pdm-ghost-danger');await wait(200);
+await p.click('#pdmConfirmBtn');await wait(400);
+const after=await p.evaluate(ids=>({p:ids.map(i=>!!PdmProjects.getProject(i)),t:ids.map(i=>PdmProjects.listTasks(i).length),open:document.querySelectorAll('.pdm-modal-bg.open').length,list:!!document.querySelector('.pdm-view.active #pdmInboxAdd')}),ids);t('excluiu só o velho e voltou pra lista',JSON.stringify(after)==='{"p":[false,true],"t":[0,2],"open":0,"list":true}',after);await shot('19-apos-excluir');
 console.log('ok',ok,'falhas',bad,'erros',errs);await b.close();})().catch(e=>{console.error(e);process.exit(1)});

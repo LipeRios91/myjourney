@@ -509,7 +509,11 @@
     }
     html += field('Cor', '<div class="pdm-color-picker">' + HABIT_COLORS.map((c) => '<button type="button" class="pdm-color-swatch' + (c.key === d.color ? ' active' : '') + '" style="background:' + c.hex + '" aria-label="Cor ' + c.name + '" aria-pressed="' + (c.key === d.color) + '" onclick="pdmProjectPick(\'color\',\'' + c.key + '\')"></button>').join('') + '</div>');
     html += field('Ícone', '<div class="pdm-icon-picker">' + HABIT_ICON_KEYS.map((k) => '<button type="button" class="pdm-icon-swatch' + (k === d.icon ? ' active' : '') + '" aria-label="Ícone ' + HABIT_ICON_NAMES[k] + '" aria-pressed="' + (k === d.icon) + '" onclick="pdmProjectPick(\'icon\',\'' + k + '\')">' + HABIT_ICONS[k] + '</button>').join('') + '</div>');
-    if (d.id) html += '<button type="button" class="pdm-btn-ghost pdm-ghost-danger" onclick="pdmArchiveProject()">Arquivar</button>';
+    if (d.id) {
+      html += '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmArchiveProject()">Arquivar</button>' +
+        '<button type="button" class="pdm-btn-ghost pdm-ghost-danger" onclick="pdmDeleteProject(\'' + d.id + '\')">Excluir</button></div>' +
+        '<p class="pdm-field-hint">Arquivar guarda tudo no fim da tela. Excluir apaga de vez.</p>';
+    }
     el('pdmProjectFormBody').innerHTML = html;
     if (kept) restoreFormValues(PROJ_FIELDS, kept);
     pdmPlanPreview();
@@ -579,7 +583,17 @@
   function pdmRestoreProject(id) { PdmProjects.restoreProject(id); changed(); pdmToast('Restaurado.'); }
   function pdmDeleteProject(id) {
     const p = PdmProjects.getProject(id), pr = PdmProjects.progress(id);
-    pdmConfirmGeneric('Excluir de vez', 'Apaga "' + p.title + '" e ' + plural(pr.total, 'tarefa', 'tarefas') + '. Não dá pra desfazer por aqui.', () => { PdmProjects.deleteProject(id); changed(); pdmToast('Excluído.'); });
+    const parts = [p.kind === 'lista' ? plural(pr.total, 'item', 'itens') : plural(pr.total, 'tarefa', 'tarefas')];
+    const mocks = (p.mocks || []).filter((m) => PdmProjects.mockScore(p, m) !== null).length, errors = (p.errors || []).length;
+    if (mocks) parts.push(plural(mocks, 'nota de simulado', 'notas de simulado'));
+    if (errors) parts.push(plural(errors, 'erro do caderno', 'erros do caderno'));
+    const what = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0];
+    pdmConfirmGeneric('Excluir de vez', 'Apaga "' + p.title + '", com ' + what + '. O XP que você já ganhou continua. Não dá pra desfazer por aqui.', () => {
+      pdmCloseModal('pdmProjectFormModal');
+      PdmProjects.deleteProject(id);
+      if (openId === id) pdmCloseProject();
+      changed(); pdmToast('Excluído.');
+    });
   }
 
   // ---------------------------------------------------------------

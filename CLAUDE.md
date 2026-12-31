@@ -815,6 +815,10 @@ tem feito ou não feito e nunca pune.
 - **Lembrete com o app fechado só pelo Google Agenda** (`pdmTaskToCalendar`): com
   Client ID configurado cria o evento com o aviso; sem ele abre a tela de novo
   evento já preenchida. O formulário diz isso na cara; não prometa o contrário.
+- **Modelo é ponto de partida**: mudar `TEMPLATES` só vale pra planos criados dali
+  em diante, nunca mexe num plano que a pessoa já está usando. Por isso a edição
+  do projeto tem **Arquivar** e **Excluir** lado a lado: trocar de plano é criar o
+  novo e excluir o antigo. A confirmação lista o que vai embora de verdade.
 - Exclusão grande pedida pela pessoa (`clearDone`, `deleteProject`) passa por
   `onPurpose()`, senão a proteção da nuvem segura o envio achando que é defeito.
 - Página do projeto é uma subpágina da view, registrada com `pdmNavSetSubpage()`
