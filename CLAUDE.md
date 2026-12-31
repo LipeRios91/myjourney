@@ -1151,8 +1151,7 @@ guarda os princípios e os pisos de usabilidade;
   `setMode`/`resetAccent` gravam em `localStorage` direto (`mestre-theme`),
   fora do fluxo de `window.storage`/`STATE`, e "Zerar todo o progresso" não
   mexe nisso (é preferência do aparelho). `PdmTheme.init()` roda
-  logo no início do boot (`init()` no script legado, antes até de
-  `loadPhotos()`), pra o tema já estar aplicado quando a tela carrega.
+  logo no início do boot (`init()` no script legado), pra o tema já estar aplicado quando a tela carrega.
 
 Tipografia: `Anton` (títulos e números; só existe em peso 400, então
 declare `font-weight:400` ou o navegador engrossa artificialmente), `Oswald`
@@ -1256,7 +1255,7 @@ de missões, navegável por dia — não é mais uma lista fixa, gera via
 `PdmHM.ensureMissionsForDate`), `habits` (lista de hábitos + CRUD), `goals`
 (lista de objetivos + CRUD), `habilidades` (grid de habilidades editável —
 tem lugar só dela, pedido explícito do usuário), `pass` (passe de batalha
-com tiers), `diet` (registro diário de
+com tiers e, embaixo, a lista dos 9 títulos em faixas: `renderTitles()`), `diet` (registro diário de
 calorias/macros e evolução do peso — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
 evolução), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
 Evolução — resumo, consistência/heatmap, missões, hábitos, objetivos,

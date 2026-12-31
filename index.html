@@ -658,6 +658,11 @@ html, body {
 .pdm-rank.top { width: calc(100% - 26px); }
 .pdm-rank.top::after { content:''; position:absolute; z-index:-2; inset:-6px -9px -6px -7px; background: var(--gold); clip-path: polygon(0 12%, 97% 0, 100% 88%, 4% 100%); }
 :root .pdm-root[data-theme="light"] .pdm-rank::before { background:#2A1A24; }
+/* Títulos do passe: mesma faixa; o que falta conquistar fica apagado. */
+.pdm-titles .pdm-rank-num b { min-width:44px; text-align:center; }
+.pdm-titles-count { font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; color:var(--dim); }
+.pdm-rank.locked .pdm-rank-name { background:#3A3A4C; color:#DADAE6; }
+.pdm-rank.locked :is(.pdm-rank-kind, .pdm-rank-num) { color:#B9B9C8; }
 
 /* Ações rápidas da Home saíram pro FAB (mesmo padrão de Agenda/Dieta) — o
    modal #pdmHomeQuickCreateModal reaproveita esta lista de linhas. */
@@ -1497,6 +1502,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
   .pdm-rank-name { font-size:21px; }
   .pdm-rank-kind { font-size:15px; }
   .pdm-rank-num b { font-size:52px; }
+  .pdm-titles .pdm-rank { margin-left:calc(var(--i) * 5px); }
   .pdm-dialog p { font-size:21px; }
   .pdm-week-strip { gap:10px; }
   .pdm-week-day { min-height:86px; }
@@ -1516,6 +1522,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 /* Duas colunas quando o conteúdo passa de ~850px. */
 @media (min-width: 1120px) {
   .pdm-root { --side:266px; }
+  #pdmTitlesList { display:grid; grid-template-rows:repeat(5, auto); grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); column-gap:26px; }
 
   /* Pôster largo: calendário, personagem e placa lado a lado. */
   .pdm-poster-hero { --fig:clamp(420px, 40vw, 600px); margin:0 0 38px; min-height:calc(var(--fig) * .77); display:grid; grid-template-columns:minmax(0,1fr) minmax(320px, 40%); grid-template-rows:1fr auto auto; }
@@ -1582,6 +1589,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 
 @media (max-width: 359px) {
   .pdm-brand-text { letter-spacing:0.05em; }
+  .pdm-titles .pdm-rank-num { font-size:0; padding-right:14px; }
   .pdm-mini-name { max-width:58px; }
   .pdm-level-name { font-size:30px; }
   .pdm-streak-badge { font-size:12px; gap:6px; padding:6px 11px 6px 9px; }
@@ -1909,6 +1917,10 @@ if ('serviceWorker' in navigator) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg>
             </button>
           </div>
+        </div>
+        <div class="pdm-ranks pdm-titles">
+          <div class="pdm-section-head"><div class="pdm-eyebrow">Títulos</div><span class="pdm-titles-count" id="pdmTitlesCount"></span></div>
+          <div id="pdmTitlesList"></div>
         </div>
       </div>
 
@@ -2636,6 +2648,22 @@ function splitReward(str) {
   return idx === -1 ? {icon:'✦', text:str} : {icon:str.slice(0,idx), text:str.slice(idx+1)};
 }
 
+// Todos os títulos, do primeiro ao último: os conquistados, o atual e quanto
+// falta pros próximos. Tocar abre os prêmios do nível em que ele chega.
+function renderTitles(totalXP, info) {
+  const titles = PdmGamification.getNamedTiers();
+  const fmt = (n) => n.toLocaleString('pt-BR');
+  document.getElementById('pdmTitlesCount').textContent = (info.stage + 1) + ' de ' + titles.length;
+  document.getElementById('pdmTitlesList').innerHTML = titles.map((t, i) => {
+    const now = i === info.stage, locked = i > info.stage;
+    const status = now ? 'Seu título agora' : locked ? 'Faltam ' + fmt(t.xp - totalXP) + ' XP' : 'Conquistado';
+    return '<button type="button" class="pdm-rank' + (now ? ' top' : locked ? ' locked' : '') + '" style="--i:' + i * 0.35 + '"' + (now ? ' aria-current="true"' : '') + ' onclick="pdmOpenTierModal(' + t.t + ')">' +
+      '<span class="pdm-rank-kind">' + status + '</span><span class="pdm-rank-name">' + t.name + '</span>' +
+      '<span class="pdm-rank-num">Nível <b>' + t.t + '</b></span>' +
+      (now ? '<span class="pdm-rank-bar"><i style="width:' + info.progressPct + '%"></i></span>' : '') + '</button>';
+  }).join('');
+}
+
 function renderPass() {
   const totalXP = PdmGamification.getTotalXP();
   const info = PdmGamification.getLevelInfo(totalXP);
@@ -2643,6 +2671,8 @@ function renderPass() {
   document.getElementById('pdmPassSub').textContent = info.current.name + (info.next ? ' → ' + info.next.name : ' (máximo)');
   document.getElementById('pdmPassFill').style.width = info.progressPct + '%';
   document.getElementById('pdmPassLevelNum').textContent = info.current.t;
+
+  renderTitles(totalXP, info);
 
   const track = document.getElementById('pdmPassTrack');
   track.innerHTML = '';
