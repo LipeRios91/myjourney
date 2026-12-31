@@ -32,7 +32,7 @@
   // aria-label do título, e as letras soltas ficam escondidas dele.
   function cutoutHtml(word) {
     return word.toUpperCase().split('').map((ch, i) =>
-      '<span class="pdm-cut pdm-cut-' + ((i * 7 + word.length) % 5) + '" aria-hidden="true">' + escapeHtml(ch) + '</span>'
+      '<span class="pdm-cut pdm-cut-' + ((i * 7 + word.length) % 5) + '" style="--i:' + i + '" aria-hidden="true">' + escapeHtml(ch) + '</span>'
     ).join('');
   }
 
@@ -66,9 +66,26 @@
   const MENU_POSES = ['', 'bracos', 'apontar'];
   let menuPose = 0;
   function nextMenuPose() {
+    if (wide.matches) return; // no computador a pose segue a tela (syncSidePose)
     menuPose = (menuPose + 1) % MENU_POSES.length;
     document.querySelector('.pdm-nav [data-art]').innerHTML = pdmArtHtml('menu', MENU_POSES[menuPose]);
   }
+
+  // Computador: o menu lateral está sempre aberto e o personagem acompanha a
+  // tela atual. Cruzar os 900px (girar, redimensionar) refaz a arte certa.
+  const wide = window.matchMedia('(min-width: 900px)');
+  const VIEW_POSES = {
+    home: '', quests: 'lista', habits: 'relogio', projetos: 'apontar', goals: 'bracos', habilidades: 'treino', pass: 'vitoria',
+    evolution: 'oculos', diet: 'comer', treinos: 'treino', estatisticas: 'estudo', config: 'descanso', perfil: 'bracos',
+  };
+  let sidePose = null;
+  function syncSidePose() {
+    const pose = wide.matches ? VIEW_POSES[currentView] || '' : MENU_POSES[menuPose];
+    if (pose === sidePose) return;
+    sidePose = wide.matches ? pose : null;
+    document.querySelector('.pdm-nav [data-art]').innerHTML = pdmArtHtml('menu', pose);
+  }
+  wide.addEventListener('change', () => { sidePose = null; setMenu(false); syncSidePose(); });
 
   function setMenu(open) {
     if (!root() || open === isMenuOpen()) return;
@@ -84,23 +101,81 @@
   }
   function pdmToggleMenu() { setMenu(!isMenuOpen()); }
 
-  function playWipe() {
-    const el = document.getElementById('pdmWipe');
-    if (!el) return;
-    el.classList.remove('run');
-    void el.offsetWidth; // reinicia a animação
-    el.classList.add('run');
+  // ---------------------------------------------------------------
+  // TROCA DE TELA
+  // ---------------------------------------------------------------
+  // A troca em si é imediata (pdmGoto não espera nada). A tela antiga fica por
+  // cima, parada no mesmo lugar, só enquanto se desfaz.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let leaving = null;
+  function endLeave() {
+    if (!leaving) return;
+    leaving.classList.remove('leaving');
+    leaving.inert = false;
+    leaving.style.cssText = '';
+    leaving = null;
+  }
+  // pdmGoto chama antes de trocar: depois, a tela antiga já não tem posição.
+  function pdmNavBeforeGoto(view) {
+    endLeave();
+    const old = document.querySelector('.pdm-view.active');
+    if (!old || old.dataset.view === view || calm.matches || isMenuOpen()) return;
+    const box = old.getBoundingClientRect();
+    old.style.cssText = 'top:' + box.top + 'px;left:' + box.left + 'px;width:' + box.width + 'px';
+    old.inert = true;
+    leaving = old;
+  }
+  function playLeave() {
+    const buttons = Array.from(document.querySelectorAll('.pdm-nav-btn'), (b) => b.dataset.view);
+    const forward = buttons.indexOf(currentView) > buttons.indexOf(leaving.dataset.view);
+    root().style.setProperty('--dir', forward ? 1 : -1);
+    leaving.classList.add('leaving');
+    clearTimeout(playLeave._t);
+    playLeave._t = setTimeout(endLeave, 130);
+    const blades = document.getElementById('pdmWipe');
+    blades.classList.remove('run');
+    void blades.offsetWidth; // reinicia a animação
+    blades.classList.add('run');
+    clearTimeout(playLeave._b);
+    playLeave._b = setTimeout(() => blades.classList.remove('run'), 450);
   }
 
   // Os painéis só entram deslizando logo depois de trocar de tela.
   function playEnter() {
-    const root = document.querySelector('.pdm-root');
-    root.classList.add('entering');
+    root().classList.add('entering');
     clearTimeout(playEnter._t);
-    playEnter._t = setTimeout(() => root.classList.remove('entering'), 450);
+    playEnter._t = setTimeout(() => root().classList.remove('entering'), 560);
   }
 
+  // ---------------------------------------------------------------
+  // MOSAICO (só no computador)
+  // ---------------------------------------------------------------
+  // [data-masonry] vira grade de linhas de 4px; aqui cada filho recebe quantas
+  // linhas ocupa. O CSS só usa isso a partir de 1120px.
+  const tileWide = window.matchMedia('(min-width: 1120px)');
+  function measureTile(el) {
+    const h = el.offsetHeight;
+    if (h) el.style.setProperty('--span', Math.ceil((h + parseFloat(getComputedStyle(el).marginBottom)) / 4));
+  }
+  const tileSizes = new ResizeObserver((entries) => entries.forEach((e) => measureTile(e.target)));
+  const tileLists = new MutationObserver((changes) => changes.forEach((c) => watchTiles(c.target)));
+  function watchTiles(box) {
+    if (!tileWide.matches) return;
+    Array.from(box.children).forEach((el) => { measureTile(el); tileSizes.observe(el); });
+  }
+  function syncTiles() {
+    tileSizes.disconnect();
+    document.querySelectorAll('[data-masonry]').forEach((box) => {
+      box.classList.toggle('tiled', tileWide.matches);
+      watchTiles(box);
+      tileLists.observe(box, { childList: true });
+    });
+  }
+  tileWide.addEventListener('change', syncTiles);
+  syncTiles();
+
   function pdmNavOnGoto(view) {
+    const fromMenu = isMenuOpen(); // a cortina do menu fechando já é a transição
     const changed = currentView !== null && currentView !== view;
     currentView = view;
     closeSubpage = null;
@@ -115,7 +190,10 @@
     document.getElementById('pdmMenuBtn').classList.toggle('active', !inDock);
     renderTitle(view);
     setMenu(false);
-    if (changed) { window.scrollTo(0, 0); playWipe(); }
+    if (changed) window.scrollTo(0, 0);
+    if (leaving) playLeave();
+    else if (fromMenu) root().style.setProperty('--dir', 1);
+    syncSidePose();
     playEnter();
     syncBackGuard();
   }
@@ -170,7 +248,7 @@
 
   // Com treino aberto, Corpo leva direto a ele.
   function pdmGotoBody() { pdmGoto(window.PdmWorkouts && PdmWorkouts.getActive() ? 'treinos' : bodyView); }
-  function pdmNavSetSubpage(close) { closeSubpage = close || null; playEnter(); if (close) window.scrollTo(0, 0); }
+  function pdmNavSetSubpage(close) { closeSubpage = close || null; root().style.setProperty('--dir', close ? 1 : -1); playEnter(); if (close) window.scrollTo(0, 0); }
 
-  Object.assign(window, { pdmToggleMenu, pdmNavOnGoto, pdmNavSetSubpage, pdmGotoBody, pdmPlayDone, pdmCutoutHtml: cutoutHtml });
+  Object.assign(window, { pdmToggleMenu, pdmNavBeforeGoto, pdmNavOnGoto, pdmNavSetSubpage, pdmGotoBody, pdmPlayDone, pdmCutoutHtml: cutoutHtml });
 })();

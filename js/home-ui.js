@@ -158,7 +158,7 @@
       const hasNothing = activeGoals.length === 0 && allHabits.length === 0 && missions.length === 0 &&
         !PdmProjects.listProjects().length && !PdmProjects.listInbox('hoje').length;
       emptyEl.style.display = hasNothing ? 'block' : 'none';
-      contentEl.style.display = hasNothing ? 'none' : 'block';
+      contentEl.style.display = hasNothing ? 'none' : '';
       if (hasNothing) { renderHomeEmptyState(); return; }
 
       renderHomeGreeting();
@@ -169,7 +169,7 @@
       renderHomeHabits(todaysHabits, today);
       renderHomeStreak();
     } catch (e) {
-      contentEl.style.display = 'block';
+      contentEl.style.display = '';
       emptyEl.style.display = 'none';
       contentEl.innerHTML = '<div class="pdm-panel"><p style="color:var(--rose-pale);font-size:13px;margin:0;">Não foi possível carregar a Home agora. Tente novamente em instantes.</p></div>';
     }

@@ -247,14 +247,23 @@ html, body {
 .pdm-dock-btn.active::before { inset:-7px 2px 0 5px; background: var(--gold); clip-path: polygon(0 14%, 92% 0, 100% 88%, 8% 100%); }
 .pdm-dock-btn.active::after { inset:-3px 7px 3px 4px; background:#FFF; clip-path: polygon(5% 0, 100% 9%, 95% 100%, 0 91%); }
 
-/* Corte de cena entre telas: só passa por cima, nunca bloqueia o toque. */
-.pdm-wipe { position:fixed; inset:0; z-index:70; pointer-events:none; visibility:hidden; background:linear-gradient(100deg, var(--gold) 0 46%, #FFF 46% 50%, #07070B 50%); }
-.pdm-wipe.run { animation: pdmWipe .36s cubic-bezier(.6,0,.3,1); }
-@keyframes pdmWipe {
-  0%   { visibility:visible; clip-path: polygon(-40% 0, -40% 0, -70% 100%, -70% 100%); }
-  45%  { visibility:visible; clip-path: polygon(-10% 0, 75% 0, 45% 100%, -40% 100%); }
-  100% { visibility:visible; clip-path: polygon(170% 0, 170% 0, 140% 100%, 140% 100%); }
+/* Troca de tela (js/nav-ui.js): a tela antiga sai enquanto a nova entra por
+   baixo, com duas lâminas finas na frente. --dir é 1 indo pra frente no menu e
+   -1 voltando. Só transform, translate e opacity: é o que o celular anima sem
+   engasgar. */
+.pdm-wipe { position:fixed; inset:0; z-index:70; overflow:hidden; pointer-events:none; visibility:hidden; }
+.pdm-wipe.run { visibility:visible; }
+.pdm-wipe i { position:absolute; top:-5%; height:110%; left:50%; width:max(15vw, 84px); background: var(--gold); opacity:0; }
+.pdm-wipe i + i { width:max(2.4vw, 13px); background: var(--blade); }
+.pdm-wipe.run i { animation: pdmBlade .38s cubic-bezier(.45,.05,.25,1); }
+.pdm-wipe.run i + i { animation-delay:.05s; }
+@keyframes pdmBlade {
+  from { opacity:1; transform: translateX(calc(var(--dir, 1) * 85vw)) skewX(-14deg); }
+  to   { opacity:1; transform: translateX(calc(var(--dir, 1) * -85vw)) skewX(-14deg); }
 }
+.pdm-view.leaving { display:block; position:fixed; z-index:1; margin:0; pointer-events:none; animation: pdmViewOut .12s both cubic-bezier(.4,0,1,1); }
+.pdm-view.leaving .pdm-fab { visibility:hidden; }
+@keyframes pdmViewOut { to { opacity:0; transform: translateX(calc(var(--dir, 1) * -56px)); } }
 
 .pdm-view { display:none; }
 .pdm-view.active { display:block; }
@@ -262,10 +271,13 @@ html, body {
    do FAB (position:fixed) e ele pularia de lugar durante a animação. */
 /* Só ao ENTRAR na tela (js/nav-ui.js põe a classe): redesenhar a view depois
    de um toque recriava os painéis e fazia tudo piscar. */
-.entering .pdm-view.active .pdm-panel { animation: pdmPanelIn .3s backwards cubic-bezier(.2,.9,.3,1); }
-.entering .pdm-view.active .pdm-panel:nth-child(2) { animation-delay:.05s; }
-.entering .pdm-view.active .pdm-panel:nth-child(n+3) { animation-delay:.1s; }
-@keyframes pdmPanelIn { from { opacity:0; transform: translateX(26px) rotate(.8deg); } }
+.entering .pdm-view.active :is(.pdm-panel, .pdm-stats-section, .pdm-body-tabs, .pdm-page-tabs) { animation: pdmPanelIn .34s .08s backwards cubic-bezier(.16,1,.3,1); }
+.entering .pdm-view.active :is(.pdm-panel, .pdm-stats-section):nth-child(2) { animation-delay:.1s; }
+.entering .pdm-view.active :is(.pdm-panel, .pdm-stats-section):nth-child(3) { animation-delay:.13s; }
+.entering .pdm-view.active :is(.pdm-panel, .pdm-stats-section):nth-child(n+4) { animation-delay:.16s; }
+@keyframes pdmPanelIn { from { opacity:0; transform: translateX(calc(var(--dir, 1) * 48px)); } }
+.entering .pdm-view-title .pdm-cut { animation: pdmCutIn .3s calc(var(--i) * 16ms) backwards cubic-bezier(.2,1.4,.4,1); }
+@keyframes pdmCutIn { from { opacity:0; translate:0 -55%; } }
 
 /* ---------- PANEL (signature clipped card) ---------- */
 .pdm-panel { padding: 24px 18px 26px; position:relative; margin-bottom:20px; isolation:isolate; }
@@ -1354,23 +1366,129 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 @media (min-width: 900px) {
   .pdm-quest-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .pdm-quest-grid > .pdm-stats-chart-title, .pdm-quest-grid > .pdm-empty-state { grid-column:1/-1; margin-bottom:0; }
-  /* Tela larga: a fila de abas cabe inteira, então dispensa menu e barra. A
-     placa de cor encolhe pra terminar antes das abas. */
-  .pdm-root::after { height:112px; clip-path: polygon(0 0, 100% 0, 100% 76%, 64% 88%, 67% 93%, 0 100%); }
-  .pdm-root { --dock-h: 0px; }
+}
+/* ---------- TELA DE COMPUTADOR ----------
+   Tudo daqui até o fim da seção só vale a partir de 900px: o celular não usa
+   nenhuma destas regras. O mesmo .pdm-nav vira um menu lateral fixo, com as
+   letras, o caco e o personagem do menu em tela cheia do celular. */
+@media (min-width: 900px) {
+  .pdm-root { --dock-h:0px; --side:222px; }
   .pdm-dock { display:none; }
+  .pdm-container { max-width:none; padding-left: calc(var(--side) + clamp(22px, 2.6vw, 48px)); padding-right: clamp(24px, 2.8vw, 52px); }
+  #pdmApp { max-width:1720px; margin:0 auto; }
+  /* Placa do cabeçalho: alta à esquerda, onde fica o título, e afina à direita. */
+  .pdm-root::after { left: calc(var(--side) - 24px); height:196px; clip-path: polygon(0 0, 100% 0, 100% 46%, 70% 57%, 73% 63%, 38% 83%, 41% 90%, 0 100%); }
+  .pdm-root::before { -webkit-mask-image: linear-gradient(200deg, #000 0, transparent 620px); mask-image: linear-gradient(200deg, #000 0, transparent 620px); }
+  .pdm-header { min-height:128px; margin-bottom:34px; align-items:flex-start; }
+  .pdm-brand-text { font-size:14px; margin:4px 0 13px; }
+  .pdm-root .pdm-view-title { font-size: clamp(54px, 5.4vw, 88px); }
+  .pdm-mini-profile { min-height:62px; padding:6px 11px 6px 24px; gap:13px; transition: transform .16s; }
+  .pdm-mini-profile:hover { transform: rotate(-2deg) scale(1.05); }
+  .pdm-mini-avatar { width:50px; height:50px; }
+  .pdm-mini-name { max-width:150px; font-size:13px; }
+  .pdm-mini-name b { font-size:17px; }
+
+  /* Menu lateral */
   .pdm-nav, .menu-open .pdm-nav {
-    position:static; visibility:visible; clip-path:none; background:none; transition:none;
-    flex-direction:row; flex-wrap:wrap; justify-content:flex-start; gap:6px 8px; padding:0; margin-bottom:26px; overflow:visible;
+    --row: clamp(40px, calc((100vh - 230px) / 13), 56px);
+    right:auto; width:var(--side); padding:20px 0 20px 16px; visibility:visible; transition:none; overflow:hidden auto; scrollbar-width:none;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 31%, calc(100% - 3px) 33%, calc(100% - 17px) 71%, calc(100% - 5px) 73%, calc(100% - 15px) 100%, 0 100%);
   }
-  .pdm-nav::before, .pdm-nav::after { content:none; }
-  .pdm-nav .pdm-art { display:none; }
-  .pdm-nav-btn { --step:0px !important; min-height:44px; padding:0 18px 0 14px; font-size:18px; gap:8px; color: var(--fog); text-shadow:none; }
-  .pdm-nav-btn svg, .pdm-nav-btn.active svg { width:.78em; height:.78em; padding:0; color:inherit; background:none; clip-path:none; }
-  .pdm-nav-btn:hover { color: var(--gold-pale); }
-  .pdm-nav-btn.active, .pdm-nav-btn.active:hover { color: var(--blade-ink); }
-  .pdm-nav-btn.active::before { inset:-3px -2px -4px -3px; background: var(--gold); }
-  .pdm-nav-btn.active::after { background: var(--blade); }
+  .pdm-nav::before { position:absolute; }
+  .pdm-nav::after { position:absolute; z-index:0; clip-path: polygon(0 calc(100% - 172px), 58% calc(100% - 214px), 54% calc(100% - 196px), 100% calc(100% - 226px), 100% 100%, 0 100%); }
+  .pdm-nav-btn, .menu-open .pdm-nav-btn {
+    font-size: min(calc(var(--row) * .58), 23px); gap:9px; padding:0 16px 0 6px; animation:none;
+    transition: transform .2s cubic-bezier(.2,1.5,.4,1);
+  }
+  .pdm-nav-btn:nth-child(3n+2) { --step:9px; }
+  .pdm-nav-btn:nth-child(3n) { --step:4px; }
+  /* O caco existe em todos os itens e abre da esquerda: inteiro no item atual,
+     como prévia sob o mouse. */
+  .pdm-nav-btn::before, .pdm-nav-btn::after { content:''; position:absolute; z-index:-1; }
+  .pdm-nav-btn::before, .pdm-nav-btn.active::before { inset:-3px -10px -5px -8px; background:#FFF; transition: clip-path .2s cubic-bezier(.2,.9,.3,1); clip-path: polygon(0 24%, 0 24%, 0 100%, 0 100%); }
+  .pdm-nav-btn::after, .pdm-nav-btn.active::after { inset:3px 0; background:#07070B; transition: clip-path .2s .03s cubic-bezier(.2,.9,.3,1); clip-path: polygon(0 10%, 0 10%, 0 100%, 0 100%); }
+  .pdm-nav-btn.active::before, .pdm-nav-btn:hover::before, .pdm-nav-btn:focus-visible::before { clip-path: polygon(0 24%, 97% 0, 100% 72%, 5% 100%); }
+  .pdm-nav-btn.active::after, .pdm-nav-btn:hover::after, .pdm-nav-btn:focus-visible::after { clip-path: polygon(0 10%, 100% 0, 96% 92%, 2% 100%); }
+  .pdm-nav-btn:hover, .pdm-nav-btn:focus-visible { transform: translateX(calc(var(--step) + 10px)) rotate(-3deg) scale(1.06); z-index:3; }
+  .pdm-nav-btn.active { transform: translateX(6px) rotate(-3.5deg) scale(1.08); z-index:3; }
+  .pdm-nav-btn:active { transform: translateX(4px) rotate(-3deg) scale(.98); }
+  .pdm-nav-btn:hover svg { color: var(--on-accent); background: var(--gold); }
+  /* O personagem fica no pé do menu e muda de pose com a tela (js/nav-ui.js). */
+  .pdm-nav .pdm-art--menu { position:absolute; z-index:1; right:-34px; bottom:-6px; width:252px; animation: pdmArtUp .36s backwards cubic-bezier(.2,1.2,.4,1); }
+  .pdm-nav .pdm-pose.pdm-art--menu { right:22px; bottom:-4px; width:auto; height:232px; }
+  .pdm-nav .pdm-pose.pdm-art--menu .pdm-pose-fig { height:100%; }
+  .pdm-nav .pdm-art--menu * { animation-play-state:running !important; }
+  @keyframes pdmArtUp { from { transform: translateY(70%) rotate(7deg); } }
+
+  /* O que é fixo na tela respeita o menu. */
+  .pdm-toast { left: calc(var(--side) + 18px); }
+  .pdm-rest { left: var(--side); padding-left:34px; }
+  .pdm-fab { right:26px; bottom:22px; width:80px; height:80px; }
+  .pdm-fab:hover { transform: rotate(24deg) scale(1.1); }
+
+  /* Resposta ao mouse */
+  .pdm-habit, .pdm-mission, .pdm-list-tile, .pdm-skill-card, .pdm-workout, .pdm-photo-slot { transition: translate .15s cubic-bezier(.2,1.2,.4,1); }
+  .pdm-habit:hover, .pdm-workout:hover { translate:7px 0; }
+  .pdm-list-tile:hover, .pdm-skill-card:hover, .pdm-photo-slot:hover { translate:0 -5px; }
+
+  /* Escala */
+  .pdm-eyebrow { font-size:27px; padding:7px 24px 9px 15px; margin-top:-6px; }
+  .pdm-home-greeting { font-size:26px; }
+  .pdm-frame-wrap { width:158px; height:168px; }
+  .pdm-level-name { font-size:62px; }
+  .pdm-stat-tile { padding:16px 18px; }
+  .pdm-stat-tile b { font-size:36px; }
+  .pdm-stat-tile span { font-size:13.5px; }
+  .pdm-home-snapshot .pdm-stat-tile-text b { font-size:36px; }
+  .pdm-home-snapshot .pdm-stat-tile-text span { font-size:13px; }
+  .pdm-dialog p { font-size:21px; }
+  .pdm-week-strip { gap:10px; }
+  .pdm-week-day { min-height:86px; }
+  .pdm-week-day b { font-size:32px; }
+  .pdm-week-day.active { transform: rotate(-2deg) scale(1.06); }
+  .pdm-agenda-date-label { font-size:34px; }
+  .pdm-modal { max-width:520px; padding:32px 34px 30px; }
+  .pdm-body-tabs { max-width:560px; }
+  .pdm-workout.next { flex-wrap:wrap; }
+  .pdm-workout.next .pdm-workout-body { flex-basis:300px; }
+  .pdm-workout.next .pdm-workout-go { flex:1; }
+  .pdm-photo-grid { grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap:18px; }
+  .pdm-pass-col-lv { font-size:42px; }
+  .pdm-achievements-grid { grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap:14px; }
+  #pdmProfileStats { grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); }
+}
+/* Duas colunas quando o conteúdo passa de ~850px. */
+@media (min-width: 1120px) {
+  .pdm-root { --side:266px; }
+  .pdm-nav-btn, .menu-open .pdm-nav-btn { font-size: min(calc(var(--row) * .6), 28px); }
+  .pdm-nav .pdm-art--menu { width:290px; }
+  .pdm-nav .pdm-pose.pdm-art--menu { right:34px; }
+
+  #pdmHabitsList, #pdmGoalsList { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:4px 20px; align-items:start; }
+  #pdmHabitsList > .pdm-empty-state, #pdmGoalsList > .pdm-empty-state { grid-column:1/-1; }
+
+  /* Mosaico: cada painel ocupa a altura dele e o próximo sobe pra coluna mais
+     curta. js/nav-ui.js mede e grava --span; sem ele, uma coluna. */
+  .tiled:not(.pdm-view), .pdm-view.active.tiled, .pdm-view.leaving.tiled { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-auto-rows:4px; grid-auto-flow:row dense; column-gap:26px; align-items:start; }
+  [data-masonry].tiled > * { grid-row: span var(--span, 1); min-width:0; }
+  /* Filtros valem pra tela toda, e botão ou aviso solto não é cartão. */
+  [data-masonry].tiled > :is(#pdmStatsRoot > .pdm-panel:first-child, .pdm-modal-back, .pdm-empty-state) { grid-column:1/-1; }
+
+  /* Página de um projeto, plano, exercício ou treino: a ficha fica parada à
+     esquerda e o conteúdo rola à direita. */
+  [data-masonry]:is(:has(> .pdm-proj-hero), :has(> .pdm-session-head)) { display:grid; grid-template-columns: minmax(330px, 5fr) 8fr; grid-auto-rows:auto; grid-auto-flow:row; column-gap:30px; align-items:start; }
+  [data-masonry]:is(:has(> .pdm-proj-hero), :has(> .pdm-session-head)) > * { grid-column:2; grid-row:auto; min-width:0; }
+  [data-masonry] > .pdm-modal-back.page { grid-area:1/1/2/-1 !important; justify-self:start; }
+  [data-masonry] > :is(.pdm-proj-hero, .pdm-session-head) { grid-column:1 !important; grid-row:2 / span 60 !important; position:sticky; top:24px; }
+
+  /* Dieta: o placar do dia ao lado das refeições. */
+  [data-view="diet"] > .pdm-panel { display:grid; grid-template-columns: minmax(320px, 5fr) 7fr; column-gap:44px; align-items:start; }
+  [data-view="diet"] > .pdm-panel > .pdm-agenda-nav { grid-column:1/-1; }
+  .pdm-diet-summary { position:sticky; top:24px; }
+}
+@media (min-width: 1700px) {
+  .pdm-quest-grid { grid-template-columns: repeat(3, 1fr); }
+  #pdmHabitsList, #pdmGoalsList, [data-masonry].tiled:not(:has(> .pdm-proj-hero), :has(> .pdm-session-head)) { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
 @media (min-width: 1200px) {
   .pdm-skills-grid { grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -1545,13 +1663,13 @@ if ('serviceWorker' in navigator) {
         <button type="button" onclick="pdmStopRest()">Pular</button>
         <i id="pdmRestFill"></i>
       </div>
-      <div class="pdm-wipe" id="pdmWipe" aria-hidden="true"></div>
+      <div class="pdm-wipe" id="pdmWipe" aria-hidden="true"><i></i><i></i></div>
 
       <!-- ===== HOME ===== -->
       <div class="pdm-view" data-view="home">
         <div id="pdmCloudAlert"></div>
         <div id="pdmHomeEmptyState" style="display:none;"></div>
-        <div id="pdmHomeContent">
+        <div id="pdmHomeContent" data-masonry>
 
           <div class="pdm-panel">
             <div class="pdm-home-greeting" id="pdmHomeGreeting">Bom dia</div>
@@ -1740,7 +1858,7 @@ if ('serviceWorker' in navigator) {
 
       <!-- ===== PROJETOS ===== -->
       <div class="pdm-view" data-view="projetos">
-        <div id="pdmProjectsRoot"></div>
+        <div id="pdmProjectsRoot" data-masonry></div>
         <button class="pdm-fab" id="pdmProjectsFab" onclick="pdmOpenModal('pdmProjectCreateModal')" aria-label="Criar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -1749,7 +1867,7 @@ if ('serviceWorker' in navigator) {
       <!-- ===== TREINOS ===== -->
       <div class="pdm-view" data-view="treinos">
         <div class="pdm-body-tabs" id="pdmBodyTabsTreino"><div class="pdm-segmented"><button type="button" onclick="pdmGoto('diet')">Dieta</button><button type="button" class="active" onclick="pdmGoto('treinos')">Treino</button></div></div>
-        <div id="pdmWorkoutsRoot"></div>
+        <div id="pdmWorkoutsRoot" data-masonry></div>
       </div>
 
       <!-- ===== DIETA ===== -->
@@ -1775,11 +1893,11 @@ if ('serviceWorker' in navigator) {
 
       <!-- ===== ESTATÍSTICAS E EVOLUÇÃO ===== -->
       <div class="pdm-view" data-view="estatisticas">
-        <div id="pdmStatsRoot"></div>
+        <div id="pdmStatsRoot" data-masonry></div>
       </div>
 
       <!-- ===== CONFIGURAÇÕES (chaves de API, integrações, aparência) ===== -->
-      <div class="pdm-view" data-view="config">
+      <div class="pdm-view" data-view="config" data-masonry>
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Aparência</div>
           <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Escolha o modo e a cor de destaque. Botões, barras, menu e personagem mudam junto.</p>
@@ -2398,6 +2516,7 @@ window.PdmCore = {
 // RENDER
 // ---------------------------------------------------------------
 function pdmGoto(view) {
+  if (window.pdmNavBeforeGoto) window.pdmNavBeforeGoto(view); // onde a tela antiga estava, pra ela sair animada
   document.querySelectorAll('.pdm-view').forEach(v => v.classList.toggle('active', v.dataset.view === view));
   if (window.pdmNavOnGoto) window.pdmNavOnGoto(view); // menu, barra, título (js/nav-ui.js)
   if (view === 'pass') {

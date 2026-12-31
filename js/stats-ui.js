@@ -60,6 +60,8 @@
   }
 
   function section(id, title, bodyHtml, openByDefault) {
+    // No computador sobra espaço: todas as seções já vêm abertas, em colunas.
+    if (window.matchMedia('(min-width: 1120px)').matches) openByDefault = true;
     return '<details class="pdm-stats-section"' + (openByDefault ? ' open' : '') + ' id="' + id + '">' +
       '<summary>' + title + '</summary>' +
       '<div class="pdm-stats-section-body">' + bodyHtml + '</div>' +

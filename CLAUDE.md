@@ -1148,13 +1148,27 @@ referencial do FAB (`position:fixed`), que pula de lugar. Anime os painéis.
 - **Celular/tablet (< 900px)**: barra inferior `.pdm-dock` com Home, Missões,
   Projetos, Corpo (Dieta e Treinos) e **Menu**, que abre `.pdm-nav` em tela
   cheia com as 13 telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
-  podia nem estar visível. **≥ 900px**: o mesmo `.pdm-nav` vira a fila do topo.
+  podia nem estar visível.
+- **Computador (≥ 900px)**: o mesmo `.pdm-nav` vira menu lateral fixo (`--side`),
+  com as letras, o caco e o personagem do menu do celular; a pose segue a tela
+  (`VIEW_POSES`). **Todo o visual de computador mora na seção "TELA DE
+  COMPUTADOR" do CSS, dentro das media queries.** Pedido explícito: mexer na web
+  não pode mudar o celular (compare prints antes/depois), e vice-versa.
+- **Mosaico** (≥ 1120px): contêiner com `data-masonry` vira colunas; `nav-ui.js`
+  mede cada filho e grava `--span`. Painel novo entra sozinho. Página com
+  `.pdm-proj-hero` ou `.pdm-session-head` vira ficha fixa à esquerda + conteúdo.
+  Não ponha `style.display='block'` num desses: use `''`, senão a grade some.
+- **Troca de tela**: `pdmGoto()` continua síncrono. `pdmNavBeforeGoto` guarda a
+  posição da tela antiga, que fica `.leaving` por 130 ms enquanto os painéis
+  novos entram, com duas lâminas finas (`#pdmWipe`) na frente. `--dir` segue a
+  ordem do menu. Só `transform`/`opacity`; nada de cortina cobrindo a tela
+  inteira, que era o que parecia um piscar.
 - `pdmGoto()` continua sendo o único jeito de trocar de view; ele avisa
   `window.pdmNavOnGoto(view)`. View nova precisa entrar em `VIEW_TITLES` e
   ganhar um botão em `.pdm-nav`.
 - O título da tela mora no cabeçalho (`#pdmViewTitle`, letras recortadas);
   não repita o nome dela numa etiqueta no primeiro painel.
-- **`.entering`** fica no `.pdm-root` só por 450 ms depois de trocar de tela.
+- **`.entering`** fica no `.pdm-root` só por 560 ms depois de trocar de tela.
   Toda animação de entrada mora atrás dela: as views são redesenhadas inteiras a
   cada toque, e sem isso a tela pisca.
 - **Riscar tem animação** (`pdmPlayDone()`): o dado é salvo na hora, e só o
