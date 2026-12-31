@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#07070B">
-<meta name="description" content="Jornada do Herói — painel de disciplina, missões diárias e passe de batalha pessoal.">
+<meta name="description" content="Jornada do Herói — painel de disciplina, missões diárias e recompensas pessoais.">
 
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -658,7 +658,7 @@ html, body {
 .pdm-rank.top { width: calc(100% - 26px); }
 .pdm-rank.top::after { content:''; position:absolute; z-index:-2; inset:-6px -9px -6px -7px; background: var(--gold); clip-path: polygon(0 12%, 97% 0, 100% 88%, 4% 100%); }
 :root .pdm-root[data-theme="light"] .pdm-rank::before { background:#2A1A24; }
-/* Títulos do passe: mesma faixa; o que falta conquistar fica apagado. */
+/* Títulos da Escalada: mesma faixa; o que falta conquistar fica apagado. */
 .pdm-titles .pdm-rank-num b { min-width:44px; text-align:center; }
 .pdm-titles-count { font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; color:var(--dim); }
 .pdm-rank.locked .pdm-rank-name { background:#3A3A4C; color:#DADAE6; }
@@ -1359,7 +1359,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 .pdm-pose.pdm-art--empty { width:min(190px, 56%); }
 
 /* Menu: sai de trás do chão preto, com o rosto na altura dos nomes curtos
-   (Passe, Dieta, Treinos). Fixo: a lista rola por cima dele. */
+   (Escalada, Dieta, Treinos). Fixo: a lista rola por cima dele. */
 .pdm-art--menu { position:fixed; right:-31vw; bottom:17vh; width: min(94vw, 56vh, 470px); }
 .pdm-pose.pdm-art--menu { right:-15vw; bottom:7.5vh; width: min(80vw, 42vh, 400px); }
 /* Espelhado, a mão que aponta fica do lado de fora da lista. */
@@ -1695,7 +1695,7 @@ if ('serviceWorker' in navigator) {
         </button>
         <button class="pdm-nav-btn" data-view="pass" onclick="pdmGoto('pass')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.6 6.6L21 9l-5 4.5L17.5 21 12 17.3 6.5 21 8 13.5 3 9l6.4-.4z"/></svg>
-          Passe
+          Escalada
         </button>
         <button class="pdm-nav-btn" data-view="diet" onclick="pdmGoto('diet')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v20M4 2v5a3 3 0 006 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8.5V13h4"/></svg>
@@ -1760,7 +1760,7 @@ if ('serviceWorker' in navigator) {
             </div>
             <div id="pdmHomeCountdown"></div>
             <div class="pdm-poster-plate">
-              <div class="pdm-level-name" id="pdmLevelName">Perdido</div>
+              <div class="pdm-level-name" id="pdmLevelName">Desperto</div>
               <div class="pdm-level-sub" id="pdmLevelSub">Nível geral: 0 XP</div>
               <div class="pdm-xpbar-row"><span>Próximo tier</span><b id="pdmXpToNext">—</b></div>
               <div class="pdm-xpbar"><div class="pdm-xpbar-fill" id="pdmXpFill" style="width:0%"></div></div>

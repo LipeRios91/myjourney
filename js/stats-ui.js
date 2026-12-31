@@ -352,7 +352,7 @@
         overviewTile(g.level.current.name || ('Tier ' + (g.level.stage + 1)), 'Nível/tier atual') +
         overviewTile(g.streak.count, 'Sequência atual') +
         overviewTile(g.streak.best, 'Melhor sequência') +
-        overviewTile(g.tiersReached + '/' + g.totalTiers, 'Progresso do Battle Pass') +
+        overviewTile(g.tiersReached + '/' + g.totalTiers, 'Progresso na Escalada') +
         overviewTile(g.achievementsUnlockedInRange.length, 'Conquistas no período') +
       '</div>' +
       (g.xpPossiblyTruncated ? emptyNote('XP do período pode estar subestimado (histórico limitado aos últimos 200 eventos).') : '') +

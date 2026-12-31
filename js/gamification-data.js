@@ -19,7 +19,7 @@
   // mesma progressão, e essa camada é quem calcula nível).
   // ---------------------------------------------------------------
   const TIERS = [
-    {t:1, xp:0, name:'Perdido', rewards:[]},
+    {t:1, xp:0, name:'Desperto', rewards:[]},
     {t:2, xp:100, name:null, rewards:['🎸 Palhetas e cordas novas de guitarra','💪 Whey/barra de proteína (dose pequena)','👕 Camiseta de treino simples','☕ Café especial + algo doce','🥋 Acessório pequeno de treino']},
     {t:3, xp:150, name:'Aprendiz', rewards:['👕 Camiseta fitness de marca boa','💊 Suplemento (whey ou creatina)','🎮 Jogo indie ou em promoção','🍕 Rolê casual','🎸 Kit de cordas premium']},
     {t:4, xp:300, name:null, rewards:['🥋 Kimono inicial para começar a praticar','💊 Combo de suplementos (tamanho grande)','🎮 Jogo de médio orçamento','🍽️ Rolê em restaurante novo','🎸 Afinador ou capotraste']},

@@ -1254,8 +1254,9 @@ também hospeda a Frase do dia, que saiu do Passe), `quests` (agenda diária
 de missões, navegável por dia — não é mais uma lista fixa, gera via
 `PdmHM.ensureMissionsForDate`), `habits` (lista de hábitos + CRUD), `goals`
 (lista de objetivos + CRUD), `habilidades` (grid de habilidades editável —
-tem lugar só dela, pedido explícito do usuário), `pass` (passe de batalha
-com tiers e, embaixo, a lista dos 9 títulos em faixas: `renderTitles()`), `diet` (registro diário de
+tem lugar só dela, pedido explícito do usuário), `pass` (na tela
+se chama **Escalada**, nome escolhido pelo usuário; "Battle Pass"/"Passe" só
+sobrevive no código e nestas notas: tiers e, embaixo, a lista dos 9 títulos em faixas: `renderTitles()`), `diet` (registro diário de
 calorias/macros e evolução do peso — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
 evolução), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
 Evolução — resumo, consistência/heatmap, missões, hábitos, objetivos,

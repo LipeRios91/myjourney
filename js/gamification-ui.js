@@ -55,7 +55,7 @@
       setTimeout(() => showLevelUpOverlay(result.levelTo), result.dailyPlanBonus ? PDM_CUTIN_MS : 0);
       queueFeedback('Novo nível: ' + result.levelTo.name + '!');
     } else if (result.newTiersUnlocked && result.newTiersUnlocked.length) {
-      queueFeedback('Novos prêmios do Battle Pass desbloqueados!');
+      queueFeedback('Novos prêmios da Escalada desbloqueados!');
     }
     if (result.achievementsUnlocked && result.achievementsUnlocked.length) {
       result.achievementsUnlocked.forEach((a) => queueFeedback('🏆 Conquista desbloqueada: ' + a.name));

@@ -393,7 +393,7 @@
       '<div class="pdm-onb-info-block">' +
         '<div class="pdm-onb-info-title">Gamificação</div>' +
         '<p class="pdm-onb-p">Cada vez que você executa suas atividades, sua evolução é registrada automaticamente:</p>' +
-        '<div class="pdm-onb-pipeline pdm-onb-pipeline-compact">' + ['Missão concluída', 'XP', 'Nível', 'Battle Pass', 'Conquistas', 'Evolução das habilidades'].map((t, i, arr) =>
+        '<div class="pdm-onb-pipeline pdm-onb-pipeline-compact">' + ['Missão concluída', 'XP', 'Nível', 'Escalada', 'Conquistas', 'Evolução das habilidades'].map((t, i, arr) =>
           '<span class="pdm-onb-pipe-chip">' + t + '</span>' + (i < arr.length - 1 ? '<span class="pdm-onb-pipe-arrow-inline">→</span>' : '')
         ).join('') + '</div>' +
       '</div>' +

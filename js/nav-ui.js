@@ -8,7 +8,7 @@
 (function () {
   const VIEW_TITLES = {
     home: 'Herói', quests: 'Missões', habits: 'Hábitos', goals: 'Objetivos',
-    habilidades: 'Habilidades', pass: 'Passe',
+    habilidades: 'Habilidades', pass: 'Escalada',
     diet: 'Dieta', treinos: 'Treinos', projetos: 'Projetos', estatisticas: 'Estatísticas', config: 'Configurações', perfil: 'Perfil',
   };
   // Modais que exigem uma decisão explícita: o Voltar não pode fechá-los,

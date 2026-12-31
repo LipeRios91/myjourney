@@ -1,7 +1,7 @@
 {
   "name": "Jornada do Herói",
   "short_name": "Herói",
-  "description": "Suba de nível. Todo dia. Painel de disciplina, missões diárias e passe de batalha pessoal.",
+  "description": "Suba de nível. Todo dia. Painel de disciplina, missões diárias e recompensas pessoais.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
