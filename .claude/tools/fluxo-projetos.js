@@ -39,7 +39,11 @@ await p.fill('#itScore0','60');await p.fill('#itScore1','70');await p.fill('#itS
 const P2=(await ls('mestre-projects')).find(x=>x.kind==='estudo');t('nota ponderada',await p.evaluate(id=>{const q=PdmProjects.getProject(id);return PdmProjects.mockScore(q,q.mocks[0])},P.id)===62,await p.evaluate(id=>{const q=PdmProjects.getProject(id);return PdmProjects.mockScore(q,q.mocks[0])},P.id));
 await p.click('.pdm-view.active .pdm-page-tabs >> text=Erros');await wait(100);await p.click('text=Guardar erro');await wait(200);await p.fill('#itRule','Avalio o impacto antes de levar ao comitê');await p.fill('#itCue','Chegou um pedido de mudança. E agora?');await shot('10-form-erro');await p.click('#pdmProjectItemModal .pdm-btn');await wait(200);
 await p.evaluate(id=>{const q=PdmProjects.getProject(id);PdmProjects.updateItem(id,'errors',q.errors[0].id,{reviewAt:todayISO()});pdmRenderProjects();},P.id);await wait(100);await shot('11-erros',1);
-await p.click('text=Mostrar a regra');await wait(100);await shot('12-regra');await p.click('text=Lembrei >> nth=0');await wait(200);console.log(await p.textContent('#pdmToastMsg'));
+await p.click('text=Mostrar a regra');await wait(100);await shot('12-regra');await p.click('text=Lembrei >> nth=0');await wait(200);
+const qa=()=>p.$$eval('.pdm-qa',r=>r.map(x=>[...x.children].slice(0,-1).map(c=>c.textContent)));const QA=['Chegou um pedido de mudança. E agora?','Avalio o impacto antes de levar ao comitê'];
+t('pista e regra na lista',JSON.stringify(await qa())===JSON.stringify([QA]),await qa());await p.click('#pdmQuizToggle');t('resposta escondida',JSON.stringify(await qa())===JSON.stringify([[QA[0],'Toque pra ver a resposta']]),await qa());
+await p.click('.pdm-qa');t('tocar abre a resposta',JSON.stringify(await qa())===JSON.stringify([QA]),await qa());await p.click('#pdmQuizToggle');await p.click('.pdm-qa');t('à mostra, tocar edita',await p.inputValue('#itCue')===QA[0]);await p.evaluate(()=>pdmCloseModal('pdmProjectItemModal'));
+console.log(await p.textContent('#pdmToastMsg'));
 // tarefa completa
 await p.evaluate(()=>pdmOpenTask(null));await p.fill('#tkTitle','Reunião com o contador');await p.click('text=Amanhã');await p.fill('#tkTime','15:30');await p.selectOption('#tkRemind','30');await p.fill('#tkCheck','Levar recibos');await p.click('[aria-label="Adicionar passo"]');await p.click('#pdmTaskModal >> text=Alta');
 t('form preserva ao redesenhar',await p.inputValue('#tkTitle')==='Reunião com o contador'&&await p.inputValue('#tkTime')==='15:30'&&await p.inputValue('#tkRemind')==='30');

@@ -27,6 +27,7 @@
   let studyTab = 'plano';
   let openSections = {};   // etapa -> aberta? (só o que a pessoa mexeu)
   let revealed = null;     // erro cuja regra já foi mostrada na revisão
+  let quiz = null;         // respostas escondidas em "Suas regras": Set do que já foi aberto
   let justRevealed = false; // só no desenho em que ela aparece: é o que anima
 
   // ---------------------------------------------------------------
@@ -229,6 +230,16 @@
     const max = rows.length ? rows[0][1] : 1;
     return rows.map(([name, n]) => '<div class="pdm-tally"><span>' + escapeHtml(name) + '</span><b>' + n + '</b><div class="pdm-skill-bar"><div class="pdm-skill-bar-fill" style="width:' + (n / max) * 100 + '%"></div></div></div>').join('');
   }
+  // A pista é a pergunta e a regra, a resposta. Com as respostas escondidas, tocar
+  // abre a resposta; à mostra (ou sem pista, que não dá pra perguntar), edita.
+  function ruleHtml(p, e) {
+    const ask = quiz && !!e.cue, open = !ask || quiz.has(e.id);
+    return '<div class="pdm-stats-list-row pdm-stats-skill-row pdm-qa" id="qa-' + e.id + '" role="button" tabindex="0"' + (ask ? ' aria-expanded="' + open + '" onclick="pdmFlipRule(\'' + e.id + '\')"' : ' onclick="pdmOpenErrorForm(\'' + p.id + '\', \'' + e.id + '\')"') + '>' +
+      (e.cue ? '<div class="pdm-qa-ask">' + escapeHtml(e.cue) + '</div>' : '') +
+      (open ? '<div class="pdm-error-rule">' + escapeHtml(e.rule) + '</div>' : '<div class="pdm-qa-hint">Toque pra ver a resposta</div>') +
+      (e.cue ? '' : '<div class="pdm-qa-hint">Sem pista. Toque pra escrever a pergunta.</div>') +
+      '<div class="pdm-stats-list-row-meta">' + escapeHtml([domainName(p, e.domain), e.cause, e.reviewAt ? 'volta ' + (e.reviewAt <= todayISO() ? 'hoje' : shortDate(e.reviewAt)) : 'dominada'].filter(Boolean).join(' · ')) + '</div></div>';
+  }
   function errorsHtml(p) {
     const due = PdmProjects.errorsToReview(p), errors = (p.errors || []).slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
     let html = '';
@@ -245,9 +256,9 @@
     if (errors.length) {
       html += '<div class="pdm-stats-chart-title">Por que você erra</div>' + tallyHtml(PdmProjects.countBy(p, 'cause'));
       if ((p.domains || []).length) html += '<div class="pdm-stats-chart-title">Onde você erra</div>' + tallyHtml(PdmProjects.countBy(p, 'domain').map(([id, n]) => [domainName(p, id) || 'Outra área', n]));
-      html += '<div class="pdm-stats-chart-title">Suas regras</div>' + errors.map((e) =>
-        '<div class="pdm-stats-list-row pdm-stats-skill-row" role="button" tabindex="0" onclick="pdmOpenErrorForm(\'' + p.id + '\', \'' + e.id + '\')"><div class="pdm-error-rule">' + escapeHtml(e.rule) + '</div>' +
-        '<div class="pdm-stats-list-row-meta">' + escapeHtml([domainName(p, e.domain), e.cause, e.reviewAt ? 'volta ' + (e.reviewAt <= todayISO() ? 'hoje' : shortDate(e.reviewAt)) : 'dominada'].filter(Boolean).join(' · ')) + '</div></div>').join('');
+      html += '<div class="pdm-stats-chart-title">Suas regras</div>';
+      if (errors.some((e) => e.cue)) html += '<button type="button" class="pdm-btn-ghost pdm-qa-toggle" id="pdmQuizToggle" onclick="pdmToggleQuiz()">' + (quiz ? 'Mostrar respostas' : 'Esconder respostas') + '</button>';
+      html += errors.map((e) => ruleHtml(p, e)).join('');
     }
     return html + '</div>';
   }
@@ -280,7 +291,7 @@
     const p = PdmProjects.getProject(id);
     if (!p) return;
     pdmGoto('projetos');
-    openId = id; revealed = null; studyTab = 'plano';
+    openId = id; revealed = null; quiz = null; studyTab = 'plano';
     pdmNavSetSubpage(() => { openId = null; pdmRenderProjects(); window.scrollTo(0, 0); });
     pdmRenderProjects();
   }
@@ -708,6 +719,8 @@
     pdmInboxFilter: (f) => { inboxFilter = f; pdmRenderProjects(); },
     pdmStudyTab: (t) => { studyTab = t; pdmRenderProjects(); },
     pdmKeepSection: (id, isOpen) => { openSections[id] = isOpen; },
+    pdmToggleQuiz: () => { quiz = quiz ? null : new Set(); pdmRenderProjects(); },
+    pdmFlipRule: (id) => { if (!quiz.delete(id)) quiz.add(id); pdmRenderProjects(); },
     pdmRevealError: (id) => { revealed = id; justRevealed = true; pdmRenderProjects(); justRevealed = false; },
   });
 })();

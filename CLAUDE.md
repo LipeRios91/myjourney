@@ -820,7 +820,8 @@ tem feito ou não feito e nunca pune.
 - **Plano de estudo**: etapas com data (a de hoje abre sozinha, `currentSection`),
   rotina diária, simulados com meta e nota ponderada pelas áreas (`mockScore`,
   `null` enquanto faltar área) e caderno de erros com revisão em 2, 7, 21 e 45
-  dias (`REVIEW_STEPS`). Nasce de modelo (`PdmStudyPlans.TEMPLATES`, que
+  dias (`REVIEW_STEPS`), em que a pista é a pergunta e a regra, a resposta
+  ("Esconder respostas" na lista é só leitura: não mexe na data de revisão). Nasce de modelo (`PdmStudyPlans.TEMPLATES`, que
   `schedule()` distribui até a data da prova), de texto colado
   (`parsePlanText`: `## Etapa (dd/mm a dd/mm)`, `- [x] tarefa`, `@prova`,
   `@dominio`, `@rotina`, `@simulado`), da IA (devolve esse mesmo texto pra
