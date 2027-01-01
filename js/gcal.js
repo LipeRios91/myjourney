@@ -137,8 +137,19 @@
     return created.id;
   }
 
+  // Evento que se repete (horário de remédio): `rrule` no formato do Google.
+  // Avisa na hora exata. Devolve o id.
+  async function pushRecurring({ name, notes, date, time, rrule }) {
+    const body = Object.assign(missionToEventBody({ name, notes, date, time, durationMin: 15, remind: 0 }), { recurrence: [rrule] });
+    return (await apiFetch('/calendars/primary/events', { method: 'POST', body: JSON.stringify(body) })).id;
+  }
+  async function deleteEvent(id) {
+    try { await apiFetch('/calendars/primary/events/' + id, { method: 'DELETE' }); }
+    catch (e) { if (!/gcal-api-4(04|10)/.test(String(e.message))) throw e; } // já tinha sido apagado por lá
+  }
+
   window.PdmGCal = {
     isConfigured, isConnected, getClientId, setClientId, clearClientId,
-    connect, disconnect, pushMission,
+    connect, disconnect, pushMission, pushRecurring, deleteEvent,
   };
 })();

@@ -6,7 +6,6 @@
   const kgText = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + kgText(Math.abs(v));
   const short = (iso) => iso.slice(8) + '/' + iso.slice(5, 7);
-  const monthYear = (iso) => isoToDate(iso).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('. de ', '/').replace(' de ', '/').replace('.', '');
   const longDate = (r) => (r.monthOnly
     ? isoToDate(r.date).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
     : isoToDate(r.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }));
@@ -15,77 +14,6 @@
 
   let range = 'tudo';
   let showAll = false;
-
-  // ---------------------------------------------------------------
-  // GRÁFICO: peso por data de registro
-  // ---------------------------------------------------------------
-  // O eixo é de tempo de verdade: duas pesagens na mesma semana ficam juntas,
-  // e um mês sem registro aparece como espaço.
-  const PAD = { l: 40, r: 20, t: 26, b: 30 };
-  let plot = null; // pontos desenhados, pro toque achar o mais próximo
-
-  function niceStep(span) { return [0.5, 1, 2, 5, 10, 20, 50].find((s) => span / s <= 4) || 100; }
-  function chartHtml(points, width) {
-    const H = 220, w = width - PAD.l - PAD.r, h = H - PAD.t - PAD.b;
-    const kgs = points.map((p) => p.kg), t = (p) => isoToDate(p.date).getTime();
-    let lo = Math.min(...kgs), hi = Math.max(...kgs);
-    if (hi - lo < 2) { const mid = (hi + lo) / 2; lo = mid - 1; hi = mid + 1; } // 200 g não viram montanha
-    const step = niceStep(hi - lo);
-    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-    const t0 = t(points[0]), t1 = t(points[points.length - 1]);
-    const x = (p) => PAD.l + (t1 === t0 ? w / 2 : ((t(p) - t0) / (t1 - t0)) * w);
-    const y = (v) => PAD.t + (1 - (v - lo) / (hi - lo)) * h;
-    plot = points.map((p) => ({ p, x: x(p), y: y(p.kg) }));
-
-    let svg = '';
-    for (let v = lo; v <= hi + 0.001; v += step) {
-      svg += '<line class="grid" x1="' + PAD.l + '" x2="' + (width - PAD.r) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (PAD.l - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + kgText(v) + '</text>';
-    }
-    const long = (t1 - t0) / 86400000 > 300, label = long ? monthYear : short;
-    // Uma data só entra se não encostar na anterior; a última sempre entra.
-    const last = plot[plot.length - 1], ticks = [];
-    plot.forEach((q) => { if ((!ticks.length || q.x - ticks[ticks.length - 1].x >= 64) && last.x - q.x >= 64) ticks.push(q); });
-    ticks.concat(last).forEach((q) => { svg += '<text x="' + q.x + '" y="' + (H - 8) + '" text-anchor="' + (plot.length === 1 ? 'middle' : q === last ? 'end' : q === plot[0] ? 'start' : 'middle') + '"' + (q === last ? ' dx="8"' : '') + '>' + label(q.p.date) + '</text>'; });
-    svg += '<line class="cross" id="pdmWeightCross" y1="' + PAD.t + '" y2="' + (PAD.t + h) + '" x1="0" x2="0"/>';
-    svg += '<polyline points="' + plot.map((q) => q.x.toFixed(1) + ',' + q.y.toFixed(1)).join(' ') + '"/>';
-    if (plot.length <= 40) plot.slice(0, -1).forEach((q) => { svg += '<circle cx="' + q.x + '" cy="' + q.y + '" r="4"' + (q.p.monthOnly ? ' class="approx"' : '') + '/>'; });
-    svg += '<circle cx="' + last.x + '" cy="' + last.y + '" r="6"' + (last.p.monthOnly ? ' class="approx"' : '') + '/><circle class="focus" id="pdmWeightFocus" r="7" cx="0" cy="0"/>';
-    const first = points[0], end = points[points.length - 1];
-    return '<div class="pdm-weight-chart" id="pdmWeightChart" tabindex="0" role="img" aria-label="Peso por data: de ' + kgText(first.kg) + ' kg em ' + longDate(first) + ' a ' + kgText(end.kg) + ' kg em ' + longDate(end) + '. Os valores estão na lista de registros.">' +
-      '<svg width="' + width + '" height="' + H + '" viewBox="0 0 ' + width + ' ' + H + '" aria-hidden="true">' + svg + '</svg><div class="pdm-weight-tip" id="pdmWeightTip" aria-live="polite"></div></div>';
-  }
-  function focusPoint(i) {
-    const tip = el('pdmWeightTip');
-    if (!tip) return;
-    const q = plot[i], on = !!q;
-    el('pdmWeightChart').classList.toggle('probing', on);
-    if (!on) return;
-    plot.at = i;
-    el('pdmWeightCross').setAttribute('x1', q.x); el('pdmWeightCross').setAttribute('x2', q.x);
-    el('pdmWeightFocus').setAttribute('cx', q.x); el('pdmWeightFocus').setAttribute('cy', q.y);
-    tip.innerHTML = '<b>' + kgText(q.p.kg) + ' kg</b>' + escapeHtml(longDate(q.p));
-    const half = tip.offsetWidth / 2, max = el('pdmWeightChart').clientWidth;
-    tip.style.left = Math.max(0, Math.min(max - half * 2, q.x - half)) + 'px';
-    tip.style.top = (q.y > 84 ? q.y - tip.offsetHeight - 14 : q.y + 16) + 'px'; // nunca em cima do ponto
-  }
-  function wireChart() {
-    const box = el('pdmWeightChart');
-    if (!box) return;
-    const probe = (e) => {
-      const x = e.clientX - box.getBoundingClientRect().left;
-      focusPoint(plot.reduce((best, q, i) => (Math.abs(q.x - x) < Math.abs(plot[best].x - x) ? i : best), 0));
-    };
-    box.addEventListener('pointermove', probe);
-    box.addEventListener('pointerdown', probe);
-    box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') focusPoint(-1); }); // no toque o valor fica
-    box.addEventListener('blur', () => focusPoint(-1));
-    box.addEventListener('keydown', (e) => {
-      const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-      if (!dir) return;
-      e.preventDefault();
-      focusPoint(plot.at == null ? plot.length - 1 : Math.max(0, Math.min(plot.length - 1, plot.at + dir)));
-    });
-  }
 
   // ---------------------------------------------------------------
   // PAINEL
@@ -126,16 +54,9 @@
   }
   function drawChart() {
     const box = el('pdmWeightPlot');
-    if (!box || !box.clientWidth) return;
-    box.innerHTML = chartHtml(el('pdmBodyRoot')._points, box.clientWidth);
-    wireChart();
+    if (!box) return;
+    pdmLineChart(box, el('pdmBodyRoot')._points.map((r) => ({ date: r.date, value: r.kg, hollow: r.monthOnly, title: longDate(r) })), { unit: 'kg', name: 'Peso', minSpan: 2 });
   }
-  // Desenhado em pixels, pro texto não encolher. Só a largura importa: no
-  // celular a altura muda a cada vez que a barra do navegador some.
-  window.addEventListener('resize', () => {
-    const box = el('pdmWeightPlot'), svg = box && box.querySelector('svg');
-    if (svg && box.clientWidth !== Number(svg.getAttribute('width'))) drawChart();
-  });
 
   // ---------------------------------------------------------------
   // FORMULÁRIO

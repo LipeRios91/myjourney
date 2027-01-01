@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v52';
+const CACHE_NAME = 'jornada-do-heroi-v53';
 const APP_SHELL = [
   './',
   './index.html',
@@ -51,6 +51,10 @@ const APP_SHELL = [
   './js/diet-data.js',
   './js/body-data.js',
   './js/body-ui.js',
+  './js/line-chart.js',
+  './js/health-data.js',
+  './js/health-ai.js',
+  './js/health-ui.js',
   './js/projects-data.js',
   './js/study-plans.js',
   './js/projects-ui.js',
@@ -93,10 +97,16 @@ self.addEventListener('activate', (event) => {
 });
 
 // Toque no lembrete: volta pro app aberto ou abre um novo (js/reminders.js).
+// Lembrete de remédio leva junto a dose e o botão tocado (js/health-ui.js).
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const dose = event.notification.data && event.notification.data.dose, act = event.action || 'open';
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => (list.length ? list[0].focus() : self.clients.openWindow('./')))
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      if (!list.length) return self.clients.openWindow(dose ? './#dose=' + encodeURIComponent(dose) + '&act=' + act : './');
+      if (dose) list[0].postMessage({ type: 'dose', id: dose, act });
+      return dose && act !== 'open' ? undefined : list[0].focus(); // "Tomei" e "Adiar" não interrompem
+    })
   );
 });
 

@@ -106,6 +106,10 @@ Tudo roda 100% client-side:
   entre si e de `PdmDiet` — só a UI (`js/diet-ui.js`) os conecta.
 - `js/body-data.js` (`window.PdmBody`) + `js/body-ui.js` — evolução corporal
   (peso por data, foto opcional), um painel dentro da view Dieta.
+- `js/health-data.js` (`window.PdmHealth`) + `js/health-ai.js` + `js/health-ui.js`
+  — exames, indicadores, remédios e lembretes de dose, ver seção "Saúde".
+- `js/line-chart.js` (`pdmLineChart`) — gráfico de linha valor × data, usado pelo
+  peso e pelos indicadores. Gráfico novo desse tipo usa ele, não outro SVG.
 - `js/projects-data.js` (`window.PdmProjects`) + `js/study-plans.js` (modelos de
   plano) + `js/projects-ui.js` — tarefas, listas, projetos e planos de estudo,
   ver seção própria. `js/workouts-data.js` (`window.PdmWorkouts`) +
@@ -596,7 +600,8 @@ de backup manual exportar/importar.
   conseguir entrar. É configuração do console do usuário, não do código.
 - **O que sincroniza** (`PdmSync.SYNCED_KEYS`) são **duas listas com pesos
   diferentes**, e misturá-las quebra a proteção de dados:
-  - `PROGRESS_KEYS` — progresso de verdade (`mestre-habits`,
+  - `PROGRESS_KEYS` — progresso de verdade (`mestre-health-exams`,
+    `mestre-health-meds`, `mestre-health-doses`, `mestre-habits`,
     `mestre-missions`, `mestre-projects`, `mestre-tasks`, `mestre-workouts`,
     `mestre-workout-sessions`, `mestre-goals`, `mestre-goal-categories`,
     `mestre-gamification`, `mestre-skills`, `mestre-profile-photo`,
@@ -736,8 +741,8 @@ da view `config`, **não** no Perfil, porque é a ação que também apaga a
 cópia na nuvem — e nuvem/backup são o domínio desse painel.
 
 - **Não confundir com "Zerar todo o progresso"** (view `perfil`), que apaga
-  XP/hábitos/missões/objetivos e **preserva dieta, fotos, treinos, projetos e
-  tarefas de propósito**.
+  XP/hábitos/missões/objetivos e **preserva dieta, fotos, treinos, saúde,
+  projetos e tarefas de propósito**.
   "Começar do zero" apaga tudo: dieta, fotos, estado do onboarding e a
   nuvem. São duas ações distintas porque resolvem necessidades distintas; o
   texto de cada uma diz exatamente o que faz, pra ninguém escolher no escuro.
@@ -836,8 +841,8 @@ tem feito ou não feito e nunca pune.
 
 ## Treinos
 
-View `treinos`, irmã da Dieta (alternador no topo das duas; o botão "Corpo" da
-barra inferior vale pelas duas e abre a última usada, ou o treino aberto).
+View `treinos`, irmã de Dieta e Saúde (alternador no topo das três; o botão "Corpo"
+da barra inferior vale por todas e abre a última usada, ou o treino aberto).
 
 - `mestre-workouts` são as fichas (o que pretendo fazer) e
   `mestre-workout-sessions` as sessões (o que foi feito). Sessão é retrato: copia
@@ -861,6 +866,45 @@ barra inferior vale pelas duas e abre a última usada, ou o treino aberto).
 - Terminar dá `XP_RULES.workoutCompleted` na habilidade `saude`; excluir estorna.
 - O descanso conta pelo relógio (`rest.until`), não por contagem: com a tela
   apagada o navegador atrasa os timers.
+
+## Saúde (exames, indicadores e remédios)
+
+View `saude`, a terceira de Corpo (Dieta, Treino, Saúde), com cinco abas: Geral,
+Exames, Indicadores, Remédios e Lembretes. Independente do resto: sem XP, e
+"Zerar todo o progresso" não toca nela ("Começar do zero" apaga).
+
+- **Diretrizes do usuário, não negociáveis**: a IA só transcreve o documento;
+  nada é salvo sem a pessoa conferir; o arquivo original nunca é guardado; a
+  referência fica como o laboratório escreveu; **nenhum diagnóstico ou
+  recomendação**, nem da IA nem do app. "Acima/Abaixo" é a comparação com a
+  referência do próprio laudo, e a tela diz isso.
+- **Leitura** (`PdmHealthAI.readExam`): PDF ou fotos vão embutidos no pedido ao
+  Gemini, pela mesma chave da Dieta. O arquivo vive só em `examDraft.files` e some
+  quando a leitura dá certo. Antes do envio a tela avisa que, com chave gratuita,
+  o Google pode usar o conteúdo e revisá-lo com pessoas. Não tire esse aviso.
+- **Rascunho de conferência fica só na memória**: fechar o modal não o perde (a
+  aba Exames oferece continuar), recarregar perde.
+- **Números** (`parseValue`, `parseRef`): "5.700" é milhar e "5,7" é decimal.
+  Referência com mais de uma faixa (sexo, idade, risco) devolve vazio de
+  propósito: quem escolhe a faixa é a pessoa, no mínimo e máximo do formulário.
+  Na dúvida, sem marca. Mudou a regra? Confira esses casos.
+- **Indicador não é gravado**: é a soma dos resultados de mesmo nome (com
+  `ALIASES`) e mesma unidade. Unidades diferentes nunca se misturam. Nome que o
+  app não junta sozinho a pessoa junta renomeando.
+- **Remédio**: `schedules` guarda a agenda com a data em que passou a valer, então
+  mudar o horário não reescreve a adesão passada. Encerrar é `endedAt`; "Usar de
+  novo" cria outro cadastro, e o período antigo continua no histórico.
+- **Dose** só é gravada quando respondida, com id `remédio|data|hora` (dois
+  aparelhos nunca duplicam). Sem resposta em dia passado é "sem registro",
+  deduzido. Horário de antes do cadastro aparece mas não conta na adesão.
+- **Lembretes** seguem a regra de sempre (só com o app aberto), com os botões
+  "Tomei" e "Adiar" na notificação: o service worker repassa pro app, ou abre
+  `#dose=...&act=...` se ele estiver fechado (`pdmHealthBoot`). Com o app fechado,
+  quem avisa é o Google Agenda, com evento que se repete
+  (`PdmHealth.calendarEvents`, `PdmGCal.pushRecurring`).
+- A Home mostra só o que falta tomar hoje; sem nada, o painel não aparece.
+- **O repositório é público**: nunca ponha exame, remédio ou qualquer dado real de
+  saúde do usuário em código, teste ou print. Só exemplo inventado.
 
 ## Dieta (registro de calorias e macronutrientes)
 
@@ -1190,8 +1234,8 @@ referencial do FAB (`position:fixed`), que pula de lugar. Anime os painéis.
 ### Navegação (`js/nav-ui.js`)
 
 - **Celular/tablet (< 900px)**: barra inferior `.pdm-dock` com Home, Missões,
-  Projetos, Corpo (Dieta e Treinos) e **Menu**, que abre `.pdm-nav` em tela
-  cheia com as 12 telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
+  Projetos, Corpo (Dieta, Treinos e Saúde) e **Menu**, que abre `.pdm-nav` em tela
+  cheia com as 13 telas. Substituiu a fila de 11 abas rolando pro lado, em que a aba ativa
   podia nem estar visível.
 - **Computador (≥ 900px)**: o mesmo `.pdm-nav` vira menu lateral fixo (`--side`),
   com as letras, o caco e o personagem do menu do celular; a pose segue a tela
@@ -1271,7 +1315,7 @@ tem lugar só dela, pedido explícito do usuário), `pass` (na tela
 se chama **Escalada**, nome escolhido pelo usuário; "Battle Pass"/"Passe" só
 sobrevive no código e nestas notas: tiers e, embaixo, a lista dos 9 títulos em faixas: `renderTitles()`), `diet` (registro diário de
 calorias/macros e evolução do peso — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
-evolução), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
+evolução), `saude` (exames, indicadores, remédios e lembretes), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
 Evolução — resumo, consistência/heatmap, missões, hábitos, objetivos,
 habilidades, gamificação, recordes, insights; ver seção própria acima),
 `config` (Configurações — Aparência, Sincronização em nuvem, Google Agenda,
@@ -1286,7 +1330,7 @@ novo for parecido, mesma regra: fica dentro da view dona dele, não solto
 fora de todas. Detalhe/formulário de hábito, missão, objetivo e habilidade
 são modais (`pdmHabitFormModal`, `pdmHabitDetailModal`, `pdmMissionModal`,
 `pdmGoalFormModal`, `pdmGoalDetailModal`, `pdmSkillFormModal`,
-`pdmBodyModal`, `pdmCardioModal`, `pdmDietAddModal`, `pdmDietGoalsModal`, `pdmSkillDetailModal` — detalhe de
+`pdmBodyModal`, `pdmCardioModal`, `pdmExamModal`, `pdmIndicatorModal`, `pdmMedModal`, `pdmDoseModal`, `pdmDietAddModal`, `pdmDietGoalsModal`, `pdmSkillDetailModal` — detalhe de
 habilidade individual dentro de Estatísticas, não confundir com
 `pdmSkillFormModal`, que é o formulário de criar/editar habilidade em si),
 não views próprias — segue o padrão de modal já usado pra foto/tier/
@@ -1351,8 +1395,8 @@ Não há framework de testes automatizados ainda. Para qualquer mudança de UI:
    página, confirmar que persistiu via `localStorage`.
 4. Checar `page.on('pageerror')`/console antes de considerar concluído.
 
-Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`
-e `.claude/tools/fluxo-treinos.js` percorrem as telas inteiras e têm que terminar
+Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`,
+`.claude/tools/fluxo-treinos.js` e `.claude/tools/fluxo-saude.js` percorrem as telas inteiras e têm que terminar
 em "falhas 0 erros []"; `.claude/tools/auditoria-ui.js` mede toque, texto e
 contraste (o terceiro argumento é o tamanho da tela, ex. `320x568`);
 `.claude/tools/sync/bateria.js` prova que nada se perde.

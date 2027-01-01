@@ -155,6 +155,12 @@
       (tasks.length > 5 ? '<p class="pdm-field-hint">Mais ' + (tasks.length - 5) + ' em Projetos.</p>' : '');
   }
 
+  function renderHomeDoses() {
+    const html = window.PdmHealth ? pdmHomeDosesHtml() : '';
+    document.getElementById('pdmHomeDosesPanel').style.display = html ? '' : 'none';
+    document.getElementById('pdmHomeDoses').innerHTML = html;
+  }
+
   function renderHomeGoals(goals) {
     const wrap = document.getElementById('pdmHomeGoals');
     const seeAllBtn = document.getElementById('pdmHomeGoalsSeeAll');
@@ -228,7 +234,8 @@
       const activeGoals = PdmGoals.listGoals();
 
       const hasNothing = activeGoals.length === 0 && allHabits.length === 0 && missions.length === 0 &&
-        !PdmProjects.listProjects().length && !PdmProjects.listInbox('hoje').length;
+        !PdmProjects.listProjects().length && !PdmProjects.listInbox('hoje').length &&
+        !(window.PdmHealth && PdmHealth.listMeds().length);
       emptyEl.style.display = hasNothing ? 'block' : 'none';
       contentEl.style.display = hasNothing ? 'none' : '';
       if (hasNothing) { renderHomeEmptyState(); return; }
@@ -238,6 +245,7 @@
       renderHomeCountdown();
       renderHomeSummary(missions);
       renderHomeMissions(missions);
+      renderHomeDoses();
       renderHomeTasks();
       renderHomeGoals(activeGoals);
       renderHomeHabits(todaysHabits, today);

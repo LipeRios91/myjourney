@@ -49,6 +49,9 @@
     'mestre-weights',
     'mestre-diet-entries',
     'mestre-diet-goals',
+    'mestre-health-exams',
+    'mestre-health-meds',
+    'mestre-health-doses',
     'mestre-onboarding',
   ];
 

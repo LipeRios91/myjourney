@@ -18,6 +18,7 @@
   const LIST_ID = {
     'mestre-habits': 'id', 'mestre-missions': 'id', 'mestre-goals': 'id', 'mestre-diet-entries': 'id',
     'mestre-projects': 'id', 'mestre-tasks': 'id', 'mestre-workouts': 'id', 'mestre-workout-sessions': 'id',
+    'mestre-health-exams': 'id', 'mestre-health-meds': 'id', 'mestre-health-doses': 'id',
     'mestre-goal-categories': 'key', 'mestre-skills': 'key',
   };
   // Objetos em que cada campo é independente (uma data, uma meta).
@@ -144,7 +145,7 @@
     if (key === 'mestre-projects') return mergeProject(l, c);
     if (key === 'mestre-tasks') return mergeTask(l, c, undo);
     if (key === 'mestre-workout-sessions') return mergeSession(l, c, undo);
-    if (key === 'mestre-workouts' || key === 'mestre-weights' || key === 'mestre-diet-entries') return newest(l, c)[0];
+    if (key === 'mestre-workouts' || key === 'mestre-weights' || key === 'mestre-diet-entries' || key.indexOf('mestre-health-') === 0) return newest(l, c)[0];
     if (key === 'mestre-missions') {
       const win = betterMission(l, c);
       undo.push(win === l ? c : l);

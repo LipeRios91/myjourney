@@ -174,12 +174,62 @@ html, body {
 .pdm-mini-name { font-family:'Space Mono',monospace; font-size:12px; color:#C9C9D6; line-height:1.35; max-width:88px; }
 .pdm-mini-name b { color:#FFF; display:block; font-size:13px; font-family:'Oswald',sans-serif; font-weight:600; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
+/* ---------- SAÚDE ---------- */
+#pdmHealthTabs .pdm-segmented button { flex:1 0 calc(33.3% - 6px); padding-left:6px; padding-right:6px; }
+@media (min-width:600px) { #pdmHealthTabs .pdm-segmented button { flex-basis:0; } }
+.pdm-health-row[hidden] { display:none; }
+.pdm-health-row b { white-space:normal; text-align:right; max-width:46%; line-height:1.15; overflow-wrap:anywhere; }
+.pdm-health-row b i { display:block; font-style:normal; font-family:'Inter',sans-serif; font-size:12px; color: var(--dim); }
+.pdm-health-row b.long { font-size:15px; }
+.pdm-health-row small { line-height:1.5; margin-top:2px; overflow-wrap:anywhere; }
+.pdm-health-row .pdm-tag { margin:3px 0; }
+.pdm-compare .pdm-health-ok { font-size:13px; }
+/* No celular o nome do exame ou remédio fica com a linha toda. */
+@media (max-width:480px) { .pdm-root .pdm-health-hero .pdm-proj-hero-head { flex-wrap:wrap; } .pdm-root .pdm-health-hero h2 { flex:1 0 calc(100% - 60px); } }
+.pdm-health-ok { color: var(--gold-pale); font-weight:600; }
+.pdm-health-actions { display:flex; flex-direction:column; gap:10px; }
+.pdm-health-actions > * { width:100%; margin:0; }
+.pdm-health-actions .pdm-head-btn { width:auto; align-self:flex-start; }
+.pdm-health-lead { margin:0 0 12px; }
+.pdm-health-line { margin:8px 0 0; font-size:14px; line-height:1.45; color: var(--fog); overflow-wrap:anywhere; }
+.pdm-health-line small { display:block; font-size:12.5px; color: var(--dim); }
+.pdm-proj-hero .pdm-stat-grid, .pdm-proj-hero .pdm-health-actions { margin-top:16px; }
+.pdm-health-big { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:12px; }
+.pdm-health-big b { font-family:'Anton',sans-serif; font-weight:400; font-size:54px; line-height:1.05; color: var(--gold-pale); overflow-wrap:anywhere; }
+.pdm-health-big b.long { font-size:30px; }
+.pdm-health-big span { font-size:15px; color: var(--dim); }
+.pdm-health-filter { margin-top:12px; }
+.pdm-health-waiting p { margin:0; font-size:14px; color: var(--fog); }
+.pdm-health-privacy { margin:16px 0 0; padding:13px 16px 15px 18px; background: var(--void); box-shadow: inset 6px 0 0 var(--gold); clip-path: polygon(0 3px, 100% 0, calc(100% - 7px) 100%, 3px calc(100% - 3px)); }
+.pdm-health-privacy b { font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; text-transform:uppercase; color: var(--fog); }
+.pdm-health-privacy p { margin:6px 0 0; font-size:13px; line-height:1.5; color: var(--fog); }
+.pdm-health-chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 16px; }
+.pdm-health-chips > * { min-height:42px; padding:0 14px; margin:0; font-size:13px; }
+.pdm-dose-time { flex-shrink:0; width:52px; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; color: var(--gold-pale); }
+.pdm-dose.done .pdm-dose-time { color: var(--dim); }
+.pdm-dose-day { margin:14px 0 6px; font-family:'Oswald',sans-serif; font-weight:600; font-size:13px; text-transform:uppercase; color: var(--dim); }
+.pdm-dose-when { margin:-6px 0 14px; }
+.pdm-dose-when + .pdm-choice-list .pdm-btn-pair { margin:0; gap:8px; }
+.pdm-dose-when + .pdm-choice-list .pdm-btn-pair > * { padding:0 6px; font-size:13px; min-height:46px; }
+.pdm-med-times { display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+.pdm-med-times > div { display:flex; align-items:center; min-width:0; }
+.pdm-med-times .pdm-input { flex:1; min-width:0; }
+.pdm-exam-edit { margin:0 0 10px; padding:14px 14px 16px; background: var(--void-2); box-shadow: inset 6px 0 0 var(--gold); }
+.pdm-exam-notes { margin-top:18px; }
+.pdm-compare { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.pdm-compare > div { min-width:0; }
+.pdm-compare label { display:block; font-family:'Oswald',sans-serif; font-weight:600; font-size:13px; text-transform:uppercase; color: var(--dim); margin-bottom:6px; }
+.pdm-compare .pdm-select { padding-right:30px; }
+.pdm-compare b { display:block; margin:10px 0 4px; font-family:'Anton',sans-serif; font-weight:400; font-size:32px; line-height:1.1; color: var(--fog); overflow-wrap:anywhere; }
+.pdm-compare b.long { font-size:18px; }
+.pdm-compare small { display:block; margin-top:5px; font-size:12.5px; line-height:1.45; color: var(--dim); overflow-wrap:anywhere; }
+
 /* ---------- NAV ----------
    Celular/tablet: barra inferior com as telas do dia a dia + menu de comandos
    em tela cheia com todas. A partir de 900px, .pdm-nav vira a fila do topo. */
 .pdm-nav {
-  /* As 13 telas dividem a altura que sobra. Só abaixo de 640px a lista rola. */
-  --row: clamp(42px, calc((100dvh - var(--dock-h) - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 13), 62px);
+  /* As 14 linhas (13 telas e um respiro) dividem a altura que sobra. Só abaixo de 640px a lista rola. */
+  --row: clamp(42px, calc((100dvh - var(--dock-h) - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 14), 62px);
   position:fixed; inset:0; z-index:80; overflow:hidden auto; overscroll-behavior:contain; background: var(--gold);
   display:flex; flex-direction:column; align-items:flex-start;
   padding: calc(14px + env(safe-area-inset-top)) 20px calc(var(--dock-h) + 20px + env(safe-area-inset-bottom)) 16px;
@@ -490,18 +540,21 @@ html, body {
 .pdm-diet-items small { font-size:12px; color: var(--dim); }
 .pdm-diet-items b { font-family:'Space Mono',monospace; font-weight:400; font-size:12px; line-height:1.7; color: var(--gold-pale); }
 .pdm-diet-macros-title { margin-top:22px; }
-.pdm-weight-chart { position:relative; margin:14px 0 4px; touch-action: pan-y; cursor:crosshair; }
-.pdm-weight-chart svg { display:block; max-width:100%; }
-.pdm-weight-chart text { font-family:'Inter',sans-serif; font-size:12px; fill: var(--dim); }
-.pdm-weight-chart .grid { stroke: var(--line); stroke-width:1; }
-.pdm-weight-chart polyline { fill:none; stroke: var(--gold-pale); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
-.pdm-weight-chart circle { fill: var(--gold-pale); stroke: var(--panel); stroke-width:2; }
-.pdm-weight-chart circle.approx { fill: var(--panel); stroke: var(--gold-pale); }
-.pdm-weight-chart .cross { stroke: var(--dim); stroke-width:1; }
-.pdm-weight-chart .focus { fill: var(--blade); stroke: var(--gold-pale); }
-.pdm-weight-chart:not(.probing) :is(.cross, .focus, .pdm-weight-tip) { visibility:hidden; }
-.pdm-weight-tip { position:absolute; pointer-events:none; padding:6px 13px 7px; white-space:nowrap; background: var(--blade); color: var(--blade-ink); font-size:12.5px; clip-path: polygon(0 5%, 100% 0, calc(100% - 5px) 100%, 4px 94%); }
-.pdm-weight-tip b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; line-height:1.15; }
+.pdm-line-chart { position:relative; margin:14px 0 4px; touch-action: pan-y; cursor:crosshair; }
+.pdm-line-chart svg { display:block; max-width:100%; }
+.pdm-line-chart text { font-family:'Inter',sans-serif; font-size:12px; fill: var(--dim); }
+.pdm-line-chart .grid { stroke: var(--line); stroke-width:1; }
+.pdm-line-chart polyline { fill:none; stroke: var(--gold-pale); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.pdm-line-chart circle { fill: var(--gold-pale); stroke: var(--panel); stroke-width:2; }
+.pdm-line-chart circle.approx { fill: var(--panel); stroke: var(--gold-pale); }
+.pdm-line-chart .band { fill: color-mix(in srgb, var(--gold) 13%, transparent); }
+.pdm-line-chart .limit { stroke: var(--gold-pale); stroke-width:1; stroke-dasharray:4 4; opacity:.7; }
+.pdm-line-chart .alert { fill: var(--rose-pale); stroke: var(--panel); stroke-width:2; }
+.pdm-line-chart .cross { stroke: var(--dim); stroke-width:1; }
+.pdm-line-chart .focus { fill: var(--blade); stroke: var(--gold-pale); }
+.pdm-line-chart:not(.probing) :is(.cross, .focus, .pdm-line-tip) { visibility:hidden; }
+.pdm-line-tip { position:absolute; pointer-events:none; padding:6px 13px 7px; white-space:nowrap; background: var(--blade); color: var(--blade-ink); font-size:12.5px; clip-path: polygon(0 5%, 100% 0, calc(100% - 5px) 100%, 4px 94%); }
+.pdm-line-tip b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; line-height:1.15; }
 .pdm-weight-add { width:100%; margin:14px 0 10px; }
 .pdm-weight-paste { width:100%; margin:0 0 20px; }
 #pdmHistorySave[disabled] { opacity:.5; }
@@ -1477,7 +1530,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 
   /* Menu lateral */
   .pdm-nav, .menu-open .pdm-nav {
-    --row: clamp(40px, calc((100vh - 230px) / 13), 56px);
+    --row: clamp(40px, calc((100vh - 230px) / 14), 56px);
     right:auto; width:var(--side); padding:20px 0 20px 16px; visibility:visible; transition:none; overflow:hidden auto; scrollbar-width:none;
     clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 31%, calc(100% - 3px) 33%, calc(100% - 17px) 71%, calc(100% - 5px) 73%, calc(100% - 15px) 100%, 0 100%);
   }
@@ -1736,6 +1789,10 @@ if ('serviceWorker' in navigator) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12h2M20 12h2M7 12h10M5 8v8M7 6v12M17 6v12M19 8v8"/></svg>
           Treinos
         </button>
+        <button class="pdm-nav-btn" data-view="saude" onclick="pdmGoto('saude')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0112 7a4.5 4.5 0 019 1.5C21 14.5 12 20 12 20z"/><path d="M5 12h4l2-3 2 5 2-2h4"/></svg>
+          Saúde
+        </button>
         <button class="pdm-nav-btn" data-view="estatisticas" onclick="pdmGoto('estatisticas')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
           Estatísticas
@@ -1761,7 +1818,7 @@ if ('serviceWorker' in navigator) {
         <button type="button" class="pdm-dock-btn" data-view="projetos" onclick="pdmGoto('projetos')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg><span>Projetos</span>
         </button>
-        <button type="button" class="pdm-dock-btn" data-view="diet treinos" onclick="pdmGotoBody()">
+        <button type="button" class="pdm-dock-btn" data-view="diet treinos saude" onclick="pdmGotoBody()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12h2M20 12h2M7 12h10M5 8v8M7 6v12M17 6v12M19 8v8"/></svg><span>Corpo</span>
         </button>
         <button type="button" class="pdm-dock-btn" id="pdmMenuBtn" onclick="pdmToggleMenu()" aria-expanded="false" aria-controls="pdmNav">
@@ -1810,6 +1867,17 @@ if ('serviceWorker' in navigator) {
           <div class="pdm-panel">
             <div class="pdm-eyebrow">Missões de hoje</div>
             <div id="pdmHomeMissions"></div>
+          </div>
+
+          <div class="pdm-panel" id="pdmHomeDosesPanel" style="display:none;">
+            <div class="pdm-section-head">
+              <div class="pdm-eyebrow">Pra tomar hoje</div>
+              <button class="pdm-head-btn" onclick="pdmGoto('saude')">
+                Saúde
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div id="pdmHomeDoses"></div>
           </div>
 
           <div class="pdm-panel" id="pdmHomeTasksPanel">
@@ -1965,13 +2033,13 @@ if ('serviceWorker' in navigator) {
 
       <!-- ===== TREINOS ===== -->
       <div class="pdm-view" data-view="treinos">
-        <div class="pdm-body-tabs" id="pdmBodyTabsTreino"><div class="pdm-segmented"><button type="button" onclick="pdmGoto('diet')">Dieta</button><button type="button" class="active" onclick="pdmGoto('treinos')">Treino</button></div></div>
+        <div class="pdm-body-tabs" id="pdmBodyTabsTreino"><div class="pdm-segmented"><button type="button" onclick="pdmGoto('diet')">Dieta</button><button type="button" class="active" onclick="pdmGoto('treinos')">Treino</button><button type="button" onclick="pdmGoto('saude')">Saúde</button></div></div>
         <div id="pdmWorkoutsRoot" data-masonry></div>
       </div>
 
       <!-- ===== DIETA ===== -->
       <div class="pdm-view" data-view="diet">
-        <div class="pdm-body-tabs"><div class="pdm-segmented"><button type="button" class="active" onclick="pdmGoto('diet')">Dieta</button><button type="button" onclick="pdmGoto('treinos')">Treino</button></div></div>
+        <div class="pdm-body-tabs"><div class="pdm-segmented"><button type="button" class="active" onclick="pdmGoto('diet')">Dieta</button><button type="button" onclick="pdmGoto('treinos')">Treino</button><button type="button" onclick="pdmGoto('saude')">Saúde</button></div></div>
         <div class="pdm-panel pdm-diet-day">
           <div class="pdm-agenda-nav">
             <button class="pdm-agenda-nav-btn" onclick="pdmDietShift(-1)" aria-label="Dia anterior">
@@ -1992,6 +2060,13 @@ if ('serviceWorker' in navigator) {
         <button class="pdm-fab" onclick="pdmOpenDietAddModal()" aria-label="Registrar alimento">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
         </button>
+      </div>
+
+      <!-- ===== SAÚDE ===== -->
+      <div class="pdm-view" data-view="saude">
+        <div class="pdm-body-tabs" id="pdmBodyTabsSaude"><div class="pdm-segmented"><button type="button" onclick="pdmGoto('diet')">Dieta</button><button type="button" onclick="pdmGoto('treinos')">Treino</button><button type="button" class="active" onclick="pdmGoto('saude')">Saúde</button></div></div>
+        <div class="pdm-page-tabs" id="pdmHealthTabs"></div>
+        <div id="pdmHealthRoot" data-masonry></div>
       </div>
 
       <!-- ===== ESTATÍSTICAS E EVOLUÇÃO ===== -->
@@ -2036,7 +2111,7 @@ if ('serviceWorker' in navigator) {
 
         <div class="pdm-panel">
           <div class="pdm-eyebrow">IA (reconhecimento de foto e estimativa de alimento)</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Usada na Dieta pra reconhecer alimento por foto e estimar valores nutricionais quando a busca não acha nada. Usa a API do Gemini (Google AI) com uma chave sua.</p>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Usada na Dieta pra calcular macros e reconhecer alimento por foto, e em Saúde pra ler laudo de exame. Usa a API do Gemini (Google AI) com uma chave sua.</p>
           <div class="pdm-sync-status" id="pdmGeminiConfigStatus"></div>
         </div>
 
@@ -2437,11 +2512,55 @@ service cloud.firestore {
     </div>
   </div>
 
+  <!-- ===== SAÚDE ===== -->
+  <div class="pdm-modal-bg" id="pdmExamModal" role="dialog" aria-modal="true" aria-labelledby="pdmExamTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmExamTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmExamBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" id="pdmExamClose" onclick="pdmCancelExam()">Cancelar</button>
+        <button class="pdm-btn" id="pdmExamOk" onclick="pdmSubmitExam()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmIndicatorModal" role="dialog" aria-modal="true" aria-labelledby="pdmIndicatorModalTitle">
+    <div class="pdm-modal">
+      <h3 id="pdmIndicatorModalTitle">Nome do indicador</h3>
+      <div class="pdm-field"><label for="pdmIndicatorName">Nome</label>
+        <input class="pdm-input" id="pdmIndicatorName" list="pdmIndicatorNames" autocomplete="off"><datalist id="pdmIndicatorNames"></datalist>
+        <p class="pdm-field-hint">O laboratório escreveu de outro jeito? Use o nome de um indicador que já existe, com a mesma unidade, e os dois viram um só.</p></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmIndicatorModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitIndicatorRename()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmMedModal" role="dialog" aria-modal="true" aria-labelledby="pdmMedTitle">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3 id="pdmMedTitle"></h3>
+      <div class="pdm-modal-scroll" id="pdmMedBody"></div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmMedModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitMed()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pdm-modal-bg" id="pdmDoseModal" role="dialog" aria-modal="true" aria-labelledby="pdmDoseTitle">
+    <div class="pdm-modal">
+      <h3 id="pdmDoseTitle"></h3>
+      <div id="pdmDoseBody"></div>
+      <div class="pdm-modal-row"><button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmDoseModal')">Fechar</button></div>
+    </div>
+  </div>
+
   <!-- Diet: config da IA (Gemini) — reconhecimento por foto e estimativa por nome -->
   <div class="pdm-modal-bg" id="pdmGeminiConfigModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Configurar IA</h3>
-      <p>Calcular os macros do que você escreveu, reconhecer alimento por foto e montar plano de estudo usam a <b>API do Gemini</b> (Google AI), gratuita até um limite generoso. Você precisa da sua própria chave, restrita ao domínio do app.</p>
+      <p>Calcular os macros do que você escreveu, reconhecer alimento por foto, ler laudo de exame e montar plano de estudo usam a <b>API do Gemini</b> (Google AI), gratuita até um limite generoso. Você precisa da sua própria chave, restrita ao domínio do app.</p>
       <p style="margin-top:-8px;">
         1. Abra o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--gold-pale);">Google AI Studio</a> e crie uma chave de API<br>
         2. Na própria chave, clique em "Restringir chave" e limite por <b>referenciador HTTP (websites)</b> ao domínio onde o app está publicado<br>
@@ -2577,12 +2696,15 @@ service cloud.firestore {
 <script src="./js/stats-data.js"></script>
 <script src="./js/diet-data.js"></script>
 <script src="./js/body-data.js"></script>
+<script src="./js/health-data.js"></script>
 <script src="./js/projects-data.js"></script>
 <script src="./js/study-plans.js"></script>
 <script src="./js/workouts-data.js"></script>
 <script src="./js/diet-foodsearch.js"></script>
 <script src="./js/diet-ai.js"></script>
+<script src="./js/health-ai.js"></script>
 <script src="./js/gcal.js"></script>
+<script src="./js/line-chart.js"></script>
 <script src="./js/habits-missions-ui.js"></script>
 <script src="./js/goals-ui.js"></script>
 <script src="./js/diet-ui.js"></script>
@@ -2590,6 +2712,7 @@ service cloud.firestore {
 <script src="./js/gcal-ui.js"></script>
 <script src="./js/projects-ui.js"></script>
 <script src="./js/workouts-ui.js"></script>
+<script src="./js/health-ui.js"></script>
 <script src="./js/gamification-ui.js"></script>
 <script src="./js/stats-ui.js"></script>
 <script src="./js/home-ui.js"></script>
@@ -2669,6 +2792,7 @@ function pdmGoto(view) {
   if (view === 'diet' && window.pdmRenderBody) window.pdmRenderBody();
   if (view === 'projetos' && window.pdmEnterProjects) window.pdmEnterProjects();
   if (view === 'treinos' && window.pdmEnterWorkouts) window.pdmEnterWorkouts();
+  if (view === 'saude' && window.pdmEnterHealth) window.pdmEnterHealth();
   if (view === 'config') pdmRenderConfig();
   if (view === 'estatisticas' && window.pdmRenderStats) window.pdmRenderStats();
 }
@@ -2844,6 +2968,7 @@ function renderAll() {
   if (window.pdmRenderBody) window.pdmRenderBody();
   if (window.pdmRenderProjects) window.pdmRenderProjects(); // só desenham se a view está aberta
   if (window.pdmRenderWorkouts) window.pdmRenderWorkouts();
+  if (window.pdmRenderHealth) window.pdmRenderHealth();
   pdmRenderConfig();
 }
 
@@ -2881,7 +3006,7 @@ function pdmOpenModal(id) { document.getElementById(id).classList.add('open'); }
 function pdmConfirmFullReset() {
   const modal = document.getElementById('pdmConfirmModal');
   document.getElementById('pdmConfirmTitle').textContent = 'Zerar todo o progresso';
-  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, peso, dieta, treinos, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
+  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, peso, dieta, treinos, saúde, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
   const btn = document.getElementById('pdmConfirmBtn');
   btn.onclick = async () => {
     // Zerar é destrutivo DE PROPÓSITO — sem isso o guard de sincronização
@@ -2973,6 +3098,7 @@ window.pdmToast = pdmToast;
   if (window.PdmBody) await window.PdmBody.init();
   if (window.PdmProjects) await window.PdmProjects.init();
   if (window.PdmWorkouts) await window.PdmWorkouts.init();
+  if (window.PdmHealth) await window.PdmHealth.init();
   if (syncResult && syncResult.sync && syncResult.sync.merged) window.PdmHM.recomputeAllStats();
   const missed = window.PdmHM.processMissedMissions();
   document.getElementById('pdmLoading').style.display = 'none';
@@ -2984,6 +3110,7 @@ window.pdmToast = pdmToast;
     pdmToast(missed.count + (missed.count === 1 ? ' missão perdida' : ' missões perdidas') + ': -' + missed.xpLost + ' XP');
   }
   if (window.PdmReminders) window.PdmReminders.scheduleTodayReminders();
+  if (window.pdmHealthBoot) window.pdmHealthBoot(); // toque num lembrete com o app fechado
 
   // Conflito de sincronização tem prioridade sobre o onboarding: significa
   // que há dado real dos dois lados e o app está esperando o usuário decidir

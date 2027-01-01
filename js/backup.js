@@ -46,6 +46,9 @@
     'mestre-weights',
     'mestre-diet-entries',
     'mestre-diet-goals',
+    'mestre-health-exams',
+    'mestre-health-meds',
+    'mestre-health-doses',
     'mestre-onboarding',
   ];
 
@@ -79,6 +82,9 @@
       case 'mestre-tasks':
       case 'mestre-workouts':
       case 'mestre-workout-sessions':
+      case 'mestre-health-exams':
+      case 'mestre-health-meds':
+      case 'mestre-health-doses':
         return Array.isArray(data) ? data.length : 0;
 
       // Só o que o usuário criou conta — as padrão vêm de fábrica.
@@ -161,6 +167,9 @@
     'mestre-gamification': ['evento de XP', 'eventos de XP'],
     'mestre-diet-entries': ['registro de dieta', 'registros de dieta'],
     'mestre-weights': ['registro de peso', 'registros de peso'],
+    'mestre-health-exams': ['exame', 'exames'],
+    'mestre-health-meds': ['remédio ou vitamina', 'remédios e vitaminas'],
+    'mestre-health-doses': ['dose registrada', 'doses registradas'],
     'mestre-monthly-photos': ['foto de evolução', 'fotos de evolução'],
   };
   function countLabel(key, n) { return n + ' ' + (LABELS[key] || ['item', 'itens'])[n === 1 ? 0 : 1]; }

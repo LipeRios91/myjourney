@@ -9,7 +9,7 @@
   const VIEW_TITLES = {
     home: 'Herói', quests: 'Missões', habits: 'Hábitos', goals: 'Objetivos',
     habilidades: 'Habilidades', pass: 'Escalada',
-    diet: 'Dieta', treinos: 'Treinos', projetos: 'Projetos', estatisticas: 'Estatísticas', config: 'Configurações', perfil: 'Perfil',
+    diet: 'Dieta', treinos: 'Treinos', saude: 'Saúde', projetos: 'Projetos', estatisticas: 'Estatísticas', config: 'Configurações', perfil: 'Perfil',
   };
   // Modais que exigem uma decisão explícita: o Voltar não pode fechá-los,
   // senão o usuário descartaria sem querer a escolha entre duas versões dos
@@ -20,7 +20,7 @@
   // Página aberta DENTRO da view (um projeto, um treino em andamento): quem
   // abre registra aqui como voltar dela, e o Voltar passa por ela antes da Home.
   let closeSubpage = null;
-  let bodyView = 'diet'; // última das duas telas de Corpo (Dieta e Treinos)
+  let bodyView = 'diet'; // última das telas de Corpo (Dieta, Treinos e Saúde)
 
   const root = () => document.getElementById('pdmRoot');
   const isMenuOpen = () => root().classList.contains('menu-open');
@@ -76,7 +76,7 @@
   const wide = window.matchMedia('(min-width: 900px)');
   const VIEW_POSES = {
     home: null, quests: 'lista', habits: 'relogio', projetos: 'apontar', goals: 'bracos', habilidades: 'treino', pass: 'vitoria',
-    diet: 'comer', treinos: 'treino', estatisticas: 'estudo', config: 'descanso', perfil: 'bracos',
+    diet: 'comer', treinos: 'treino', saude: 'oculos', estatisticas: 'estudo', config: 'descanso', perfil: 'bracos',
   };
   let sidePose; // null: a Home já tem o personagem no pôster
   function syncSidePose() {
@@ -179,7 +179,7 @@
     const changed = currentView !== null && currentView !== view;
     currentView = view;
     closeSubpage = null;
-    if (view === 'diet' || view === 'treinos') bodyView = view;
+    if (['diet', 'treinos', 'saude'].includes(view)) bodyView = view;
     document.querySelectorAll('.pdm-nav-btn, .pdm-dock-btn[data-view]').forEach((b) => {
       const on = b.dataset.view.split(' ').indexOf(view) !== -1; // um botão pode valer por duas views irmãs
       b.classList.toggle('active', on);

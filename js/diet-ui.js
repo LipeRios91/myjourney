@@ -634,6 +634,7 @@
     pdmCloseModal('pdmGeminiConfigModal');
     pdmToast('IA configurada.');
     pdmRenderGeminiConfigStatus();
+    if (window.pdmExamKeyChanged) pdmExamKeyChanged();
     const addModal = document.getElementById('pdmDietAddModal');
     if (addModal && addModal.classList.contains('open') && dietAdd) {
       // Retoma o fluxo que pediu a config: câmera volta pro modo câmera já
