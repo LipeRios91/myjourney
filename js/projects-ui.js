@@ -225,9 +225,9 @@
   }
 
   function domainName(p, id) { const d = (p.domains || []).find((x) => x.id === id); return d ? d.name : ''; }
-  function rankHtml(rows) {
+  function tallyHtml(rows) {
     const max = rows.length ? rows[0][1] : 1;
-    return rows.map(([name, n]) => '<div class="pdm-rank"><span>' + escapeHtml(name) + '</span><b>' + n + '</b><div class="pdm-skill-bar"><div class="pdm-skill-bar-fill" style="width:' + (n / max) * 100 + '%"></div></div></div>').join('');
+    return rows.map(([name, n]) => '<div class="pdm-tally"><span>' + escapeHtml(name) + '</span><b>' + n + '</b><div class="pdm-skill-bar"><div class="pdm-skill-bar-fill" style="width:' + (n / max) * 100 + '%"></div></div></div>').join('');
   }
   function errorsHtml(p) {
     const due = PdmProjects.errorsToReview(p), errors = (p.errors || []).slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
@@ -243,8 +243,8 @@
     html += '<div class="pdm-panel"><div class="pdm-eyebrow">Caderno de erros</div><p class="pdm-proj-desc">Não copie a questão. Escreva a regra que resolve a próxima, com suas palavras. Ela volta pra revisão em 2, 7, 21 e 45 dias.</p>' +
       '<button type="button" class="pdm-btn" onclick="pdmOpenErrorForm(\'' + p.id + '\')">Guardar erro</button>';
     if (errors.length) {
-      html += '<div class="pdm-stats-chart-title">Por que você erra</div>' + rankHtml(PdmProjects.countBy(p, 'cause'));
-      if ((p.domains || []).length) html += '<div class="pdm-stats-chart-title">Onde você erra</div>' + rankHtml(PdmProjects.countBy(p, 'domain').map(([id, n]) => [domainName(p, id) || 'Outra área', n]));
+      html += '<div class="pdm-stats-chart-title">Por que você erra</div>' + tallyHtml(PdmProjects.countBy(p, 'cause'));
+      if ((p.domains || []).length) html += '<div class="pdm-stats-chart-title">Onde você erra</div>' + tallyHtml(PdmProjects.countBy(p, 'domain').map(([id, n]) => [domainName(p, id) || 'Outra área', n]));
       html += '<div class="pdm-stats-chart-title">Suas regras</div>' + errors.map((e) =>
         '<div class="pdm-stats-list-row pdm-stats-skill-row" role="button" tabindex="0" onclick="pdmOpenErrorForm(\'' + p.id + '\', \'' + e.id + '\')"><div class="pdm-error-rule">' + escapeHtml(e.rule) + '</div>' +
         '<div class="pdm-stats-list-row-meta">' + escapeHtml([domainName(p, e.domain), e.cause, e.reviewAt ? 'volta ' + (e.reviewAt <= todayISO() ? 'hoje' : shortDate(e.reviewAt)) : 'dominada'].filter(Boolean).join(' · ')) + '</div></div>').join('');

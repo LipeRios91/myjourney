@@ -19,7 +19,7 @@
     lista: { name: 'Lista', plural: 'Listas', icon: 'checklist' },
   };
   // Por que a questão foi errada. A causa mais frequente diz o que mudar.
-  const ERROR_CAUSES = ['Não sabia o conceito', 'Li rápido demais', 'Fiquei entre duas', 'Tradução'];
+  const ERROR_CAUSES = ['Não sabia o conceito', 'Não sabia o próximo passo', 'Li rápido demais', 'Fiquei entre duas', 'Tradução'];
   // Revisão espaçada do caderno de erros: dias até a próxima volta.
   const REVIEW_STEPS = [2, 7, 21, 45];
 
