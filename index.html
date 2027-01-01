@@ -555,6 +555,9 @@ html, body {
 .pdm-line-chart:not(.probing) :is(.cross, .focus, .pdm-line-tip) { visibility:hidden; }
 .pdm-line-tip { position:absolute; pointer-events:none; padding:6px 13px 7px; white-space:nowrap; background: var(--blade); color: var(--blade-ink); font-size:12.5px; clip-path: polygon(0 5%, 100% 0, calc(100% - 5px) 100%, 4px 94%); }
 .pdm-line-tip b { display:block; font-family:'Anton',sans-serif; font-weight:400; font-size:20px; line-height:1.15; }
+.pdm-day-summary { margin-bottom:14px; padding:13px 16px; background: var(--void-2); border-left:4px solid var(--gold); }
+.pdm-day-summary b { font-family:'Oswald',sans-serif; font-weight:600; font-size:16px; }
+.pdm-day-summary p { margin:6px 0 0; font-size:14px; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere; color: var(--dim); }
 .pdm-weight-add { width:100%; margin:14px 0 10px; }
 .pdm-weight-paste { width:100%; margin:0 0 20px; }
 #pdmHistorySave[disabled] { opacity:.5; }
@@ -2109,6 +2112,12 @@ if ('serviceWorker' in navigator) {
         </div>
 
         <div class="pdm-panel">
+          <div class="pdm-eyebrow">Resumo do dia</div>
+          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Uma notificação que fica na tela de bloqueio com as missões e tarefas que faltam. Ela se atualiza quando você usa o app e, com ele fechado, só quando o celular deixar. Se ela sumir, volta na próxima vez que você abrir. Quem olhar a tela bloqueada consegue ler os nomes. Vale só neste aparelho.</p>
+          <div id="pdmDaySummaryStatus"></div>
+        </div>
+
+        <div class="pdm-panel">
           <div class="pdm-eyebrow">Sincronização em nuvem</div>
           <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Mantenha seu progresso igual no celular e na web, usando um projeto Firebase gratuito e só seu. Os dados continuam privados, só passam a viver também na sua conta Google. Não é em tempo real: envia a cada mudança e busca ao abrir o app.</p>
           <div class="pdm-sync-status" id="pdmSyncStatus"></div>
@@ -2292,11 +2301,12 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <!-- Evolução: peso (obrigatório) e foto (opcional) -->
+  <!-- Evolução: peso, abdômen (um dos dois basta) e foto (opcional) -->
   <div class="pdm-modal-bg" id="pdmBodyModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
-      <h3 id="pdmBodyTitle">Registrar peso</h3>
+      <h3 id="pdmBodyTitle">Registrar medidas</h3>
       <div class="pdm-field"><label for="pdmBodyKg">Peso (kg)</label><input class="pdm-input" id="pdmBodyKg" inputmode="decimal" autocomplete="off" placeholder="Ex: 78,4"></div>
+      <div class="pdm-field"><label for="pdmBodyCm">Circunferência abdominal (cm)</label><input class="pdm-input" id="pdmBodyCm" inputmode="decimal" autocomplete="off" placeholder="Ex: 92,5"><p class="pdm-field-hint">Pode preencher só uma das medidas. Pra comparar direito, meça sempre no mesmo ponto, na altura do umbigo, sem apertar a fita.</p></div>
       <div class="pdm-field"><label for="pdmBodyDate">Data</label><input class="pdm-input" type="date" id="pdmBodyDate"><p class="pdm-field-hint" id="pdmBodyDateHint"></p></div>
       <div class="pdm-field"><label>Foto (opcional)</label>
         <img class="pdm-body-photo" id="pdmBodyPhoto" alt="Foto deste registro">
@@ -2729,6 +2739,7 @@ service cloud.firestore {
 <script src="./js/home-ui.js"></script>
 <script src="./js/onboarding-ui.js"></script>
 <script src="./js/reminders.js"></script>
+<script src="./js/day-summary.js"></script>
 <script src="./js/backup.js"></script>
 <script src="./js/sync-defaults.js"></script>
 <script src="./js/merge.js"></script>
@@ -2941,6 +2952,7 @@ function pdmRenderConfig() {
   if (window.pdmRenderGCalConfigStatus) window.pdmRenderGCalConfigStatus();
   if (window.pdmRenderGeminiConfigStatus) window.pdmRenderGeminiConfigStatus();
   if (window.pdmRenderBackupStatus) window.pdmRenderBackupStatus();
+  if (window.pdmRenderDaySummary) window.pdmRenderDaySummary();
   pdmRenderOnboardingHelp();
 }
 
@@ -2981,6 +2993,7 @@ function renderAll() {
   if (window.pdmRenderWorkouts) window.pdmRenderWorkouts();
   if (window.pdmRenderHealth) window.pdmRenderHealth();
   pdmRenderConfig();
+  if (window.PdmDaySummary) window.PdmDaySummary.refresh(); // a notificação fixa acompanha o que mudou
 }
 
 // ---------------------------------------------------------------
@@ -3017,7 +3030,7 @@ function pdmOpenModal(id) { document.getElementById(id).classList.add('open'); }
 function pdmConfirmFullReset() {
   const modal = document.getElementById('pdmConfirmModal');
   document.getElementById('pdmConfirmTitle').textContent = 'Zerar todo o progresso';
-  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, peso, dieta, treinos, saúde, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
+  document.getElementById('pdmConfirmText').textContent = 'Isso apaga XP, streaks, objetivos, hábitos e missões, e recomeça com os hábitos padrão. Fotos, peso, medidas, dieta, treinos, saúde, projetos e tarefas não são apagados. Essa ação não pode ser desfeita.';
   const btn = document.getElementById('pdmConfirmBtn');
   btn.onclick = async () => {
     // Zerar é destrutivo DE PROPÓSITO — sem isso o guard de sincronização
@@ -3146,6 +3159,7 @@ window.pdmToast = pdmToast;
   } else if (window.PdmOnboarding && !window.PdmOnboarding.isResolved() && window.pdmStartOnboarding) {
     window.pdmStartOnboarding();
   }
+  if (window.PdmDaySummary) window.PdmDaySummary.boot(); // por último: atalho não passa na frente dessas telas
   if (syncResult && syncResult.sync) {
     if (syncResult.sync.restored) pdmToast('Dados restaurados da nuvem.');
     else if (syncResult.sync.restoredCloud) pdmToast('Nuvem estava vazia: enviando seus dados.');

@@ -44,6 +44,7 @@
     'mestre-profile-photo', // recurso removido na v46; fica aqui pra "Começar do zero" ainda apagar a antiga
     'mestre-monthly-photos',
     'mestre-weights',
+    'mestre-waist',
     'mestre-diet-entries',
     'mestre-diet-goals',
     'mestre-health-exams',
@@ -124,6 +125,9 @@
       case 'mestre-weights':
         return typeof data === 'object' && !Array.isArray(data) ? Object.keys(data).filter((d) => data[d] && data[d].kg).length : 0;
 
+      case 'mestre-waist':
+        return typeof data === 'object' && !Array.isArray(data) ? Object.keys(data).filter((d) => data[d] && data[d].cm).length : 0;
+
       case 'mestre-profile-photo':
         return data && data.dataUrl ? 1 : 0;
 
@@ -167,6 +171,7 @@
     'mestre-gamification': ['evento de XP', 'eventos de XP'],
     'mestre-diet-entries': ['registro de dieta', 'registros de dieta'],
     'mestre-weights': ['registro de peso', 'registros de peso'],
+    'mestre-waist': ['medida do abdômen', 'medidas do abdômen'],
     'mestre-health-exams': ['exame', 'exames'],
     'mestre-health-meds': ['remédio ou vitamina', 'remédios e vitaminas'],
     'mestre-health-doses': ['dose registrada', 'doses registradas'],

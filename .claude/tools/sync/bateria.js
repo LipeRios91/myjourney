@@ -1,5 +1,7 @@
 // Bateria de perda de dados da sincronização. Uso (com python3 -m http.server 8765
 // na raiz): node .claude/tools/sync/bateria.js [1,7,17]
+// Falhou? Repita com ESPERA=3 na frente (triplica as esperas): máquina cheia
+// atrasa o envio e parece dado perdido. Se falhar também assim, é defeito.
 const {chromium,Cloud,device,eq,fails}=require('./srv');
 const only=process.argv[2]?process.argv[2].split(',').map(Number):null;
 const food=(d,n)=>d.ev(n=>PdmDiet.addEntry({name:n,kcal:100,mealType:'lanche'}),n);
@@ -116,5 +118,12 @@ const T={
   const set=(d,n)=>d.ev(([id,n])=>{const p=PdmProjects.getProject(id);PdmProjects.addItem(id,'mocks',PdmProjects.baselineFrom(p,{date:todayISO(),total:[n,40],areas:{}}))},[id,n]);await set(cel,10);await pc.wait(30);await set(pc,20);await cel.ev(id=>PdmProjects.addItem(id,'mocks',{title:'S1',score:60,scores:{}}),id);
   for(const d of [pc,cel]){await d.ev(()=>localStorage.setItem('__off','0'));await d.open();await d.wait(900)}await pc.open();await pc.wait(400);
   const look=d=>d.ev(id=>{const p=PdmProjects.getProject(id);return [p.mocks.length,PdmProjects.mockScore(p,PdmProjects.getBaseline(p)),PdmProjects.listMocks(p).map(m=>m.title)]},id);eq('33. uma linha de base, a mais nova, e o simulado fica',await look(cel),[2,50,['S1']]);eq('33b. iguais no outro',await look(pc),await look(cel))},
+ // abdômen no PC e peso no celular, no mesmo dia e sem internet: os dois ficam
+ 34:async()=>{const c=new Cloud(),cel=await device(b,c),pc=await device(b,c);await cel.open();await cel.ev(()=>PdmBody.save({date:addDaysISO(todayISO(),-7),kg:81,cm:95}));await cel.wait(900);await pc.open();await pc.wait(500);await cel.net(false);await pc.net(false);
+  await cel.ev(()=>PdmBody.save({date:todayISO(),kg:80}));await pc.ev(()=>PdmBody.save({date:todayISO(),cm:94}));
+  for(const d of [pc,cel]){await d.ev(()=>localStorage.setItem('__off','0'));await d.open();await d.wait(900)}await pc.open();await pc.wait(400);
+  const look=d=>d.ev(()=>PdmBody.list().map(r=>[r.kg,r.cm]));eq('34. peso de um e abdômen do outro ficam',await look(cel),[[81,95],[80,94]]);eq('34b. iguais no outro',await look(pc),await look(cel));
+  await cel.ev(()=>{localStorage.clear();localStorage.setItem('__init','1')});await cel.open();await cel.page.click('#pdmRecoveryBtn');await cel.page.waitForEvent('load',{timeout:8000});await cel.page.waitForFunction(()=>pdmApp.style.display==='block');await cel.wait(300);eq('34c. limpou o navegador: volta',await look(cel),[[81,95],[80,94]]);
+  await cel.ev(async()=>{for(const r of PdmBody.list())await PdmBody.remove(r.key)});await cel.wait(900);eq('34d. excluir tudo sobe sem perguntar',[Object.keys(cloudVal(c,'mestre-waist')||{}).length,(await status(cel)).blocked],[0,null])},
 };
 (async()=>{b=await chromium.launch();const t=Date.now();await Promise.all(Object.keys(T).filter(k=>!only||only.includes(+k)).map(k=>T[k]().catch(e=>eq(k+'. ERRO '+e.message.split('\n')[0].slice(0,160),0,1))));await b.close();process.exitCode=fails()?1:0;console.log('falhas:',fails(),((Date.now()-t)/1000).toFixed(0)+'s')})();

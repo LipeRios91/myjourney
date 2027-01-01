@@ -227,6 +227,7 @@
   }
 
   window.addEventListener('popstate', () => {
+    if (location.hash.indexOf('#ir=') === 0) return; // atalho do ícone, não é Voltar (js/day-summary.js)
     if (!closeTopLayer() && currentView && currentView !== 'home') window.pdmGoto('home');
     syncBackGuard();
   });

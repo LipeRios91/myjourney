@@ -1,4 +1,5 @@
-const CACHE_NAME = 'jornada-do-heroi-v56';
+const CACHE_NAME = 'jornada-do-heroi-v57';
+const SUMMARY = { cache: 'heroi-resumo', url: './resumo-dia.json', tag: 'resumo-dia' }; // mesmo de js/day-summary.js
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,6 +8,9 @@ const APP_SHELL = [
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
   './icons/apple-touch-icon.png',
+  './icons/atalho-tarefa.png',
+  './icons/atalho-missoes.png',
+  './icons/atalho-refeicao.png',
   './fonts/anton.woff2',
   './fonts/oswald.woff2',
   './fonts/inter.woff2',
@@ -72,6 +76,7 @@ const APP_SHELL = [
   './js/home-ui.js',
   './js/onboarding-ui.js',
   './js/reminders.js',
+  './js/day-summary.js',
   './js/backup.js',
   './js/sync-defaults.js',
   './js/merge.js',
@@ -91,7 +96,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== SUMMARY.cache).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -99,6 +104,17 @@ self.addEventListener('activate', (event) => {
 // Toque no lembrete: volta pro app aberto ou abre um novo (js/reminders.js).
 // Lembrete de remédio leva junto a dose e o botão tocado (js/health-ui.js).
 self.addEventListener('notificationclick', (event) => {
+  // Resumo do dia (js/day-summary.js): abre a tela certa e continua na barra.
+  const place = event.notification.data && event.notification.data.go;
+  if (place) {
+    const to = event.action || place;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      if (!list.length) return self.clients.openWindow('./#ir=' + to);
+      list[0].postMessage({ type: 'go', to });
+      return list[0].focus();
+    }));
+    return;
+  }
   event.notification.close();
   const dose = event.notification.data && event.notification.data.dose, act = event.action || 'open';
   event.waitUntil(
@@ -109,6 +125,19 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
+// Virou o dia com o app fechado: troca o resumo pelo do dia, que o app deixou
+// pronto. Só quando o navegador resolve acordar o service worker.
+async function refreshSummary() {
+  const saved = await (await caches.open(SUMMARY.cache)).match(SUMMARY.url);
+  if (!saved) return;
+  const d = new Date(), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const now = (await saved.json())[iso];
+  const shown = (await self.registration.getNotifications({ tag: SUMMARY.tag }))[0];
+  if (!now || (shown && shown.title === now.title)) return;
+  await self.registration.showNotification(now.title, { body: now.body, tag: SUMMARY.tag, silent: true, requireInteraction: true, icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { go: 'missoes' }, actions: [{ action: 'nova-tarefa', title: 'Nova tarefa' }] });
+}
+self.addEventListener('periodicsync', (event) => { if (event.tag === SUMMARY.tag) event.waitUntil(refreshSummary()); });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;

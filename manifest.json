@@ -10,6 +10,11 @@
   "theme_color": "#07070B",
   "lang": "pt-BR",
   "dir": "ltr",
+  "shortcuts": [
+    { "name": "Nova tarefa", "url": "./index.html#ir=nova-tarefa", "icons": [{ "src": "./icons/atalho-tarefa.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Missões de hoje", "url": "./index.html#ir=missoes", "icons": [{ "src": "./icons/atalho-missoes.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Lançar refeição", "url": "./index.html#ir=refeicao", "icons": [{ "src": "./icons/atalho-refeicao.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

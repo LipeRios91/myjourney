@@ -1,12 +1,18 @@
-// Evolução corporal: peso por data, com foto opcional (window.PdmBody).
+// Evolução corporal: peso e circunferência abdominal por data, com foto
+// opcional (window.PdmBody).
 // Só dados; a tela é js/body-ui.js, dentro da view Dieta.
 //
 //   mestre-weights         { 'AAAA-MM-DD': { kg, updatedAt } }
+//   mestre-waist           { 'AAAA-MM-DD': { cm, updatedAt } }
 //   mestre-monthly-photos  { 'AAAA-MM-DD': { photo, weight } }
 //
 // As fotos ficam numa chave separada porque são grandes: junto delas, cada
 // pesagem reenviaria todas as fotos pra nuvem, e o peso ficaria de fora dos
 // pontos de restauração (que não guardam foto).
+//
+// O abdômen também tem chave própria: um aparelho numa versão anterior regrava
+// o peso do dia inteiro, e levaria a medida junto. E pesar no celular e medir no
+// PC no mesmo dia vira duas mudanças que se juntam, não uma que vence a outra.
 //
 // Até a v42 o registro era um por MÊS ('AAAA-MM'), com o peso junto da foto e
 // sem o dia. Esses registros são lidos como estão, nunca convertidos em
@@ -14,8 +20,9 @@
 // continuar gravando assim. Só viram um registro com dia se a pessoa editar.
 
 (function () {
-  const MIN_KG = 20, MAX_KG = 400;
+  const MIN_KG = 20, MAX_KG = 400, MIN_CM = 40, MAX_CM = 250;
   let WEIGHTS = {};
+  let WAISTS = {};
   let PHOTOS = {};
 
   async function read(key) {
@@ -24,23 +31,23 @@
   }
   async function init() {
     WEIGHTS = await read('mestre-weights');
+    WAISTS = await read('mestre-waist');
     PHOTOS = await read('mestre-monthly-photos');
     // Formato mais antigo ainda: a foto direto no valor.
     Object.keys(PHOTOS).forEach((k) => { if (typeof PHOTOS[k] === 'string') PHOTOS[k] = { photo: PHOTOS[k], weight: null }; });
   }
   // Lança se o aparelho não tiver espaço: quem chamou avisa na tela.
   const saveWeights = async () => window.storage.set('mestre-weights', JSON.stringify(WEIGHTS));
+  const saveWaists = async () => window.storage.set('mestre-waist', JSON.stringify(WAISTS));
   const savePhotos = async () => window.storage.set('mestre-monthly-photos', JSON.stringify(PHOTOS));
 
-  // { key, date, monthOnly, kg|null, photo|null }, do mais antigo ao mais novo.
+  // { key, date, monthOnly, kg|null, cm|null, photo|null }, do mais antigo ao mais novo.
   function list() {
-    const out = Object.keys(WEIGHTS).map((d) => ({ key: d, date: d, monthOnly: false, kg: Number(WEIGHTS[d].kg) || null, photo: (PHOTOS[d] && PHOTOS[d].photo) || null }));
-    Object.keys(PHOTOS).forEach((k) => {
-      const p = PHOTOS[k];
-      if (WEIGHTS[k] || !p || (!p.photo && !p.weight)) return;
-      const monthOnly = k.length === 7;
-      out.push({ key: k, date: monthOnly ? k + '-01' : k, monthOnly, kg: Number(p.weight) || null, photo: p.photo || null });
-    });
+    const keys = new Set([].concat(Object.keys(WEIGHTS), Object.keys(WAISTS), Object.keys(PHOTOS)));
+    const out = Array.from(keys).map((k) => {
+      const w = WEIGHTS[k], c = WAISTS[k], p = PHOTOS[k] || {}, monthOnly = k.length === 7;
+      return { key: k, date: monthOnly ? k + '-01' : k, monthOnly, kg: Number(w ? w.kg : p.weight) || null, cm: (c && Number(c.cm)) || null, photo: p.photo || null };
+    }).filter((r) => r.kg || r.cm || r.photo);
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
   const get = (key) => list().find((r) => r.key === key) || null;
@@ -50,16 +57,31 @@
     return all.length ? (all.filter((r) => r.date <= date).pop() || all[0]).kg : null;
   }
 
+  function isValidCm(cm) { return isFinite(cm) && cm >= MIN_CM && cm <= MAX_CM; }
   function isValidKg(kg) { return isFinite(kg) && kg >= MIN_KG && kg <= MAX_KG; }
 
   // `fromKey` é o registro em edição (muda de data = muda de chave).
-  // `photo`: undefined mantém a que havia, null tira, texto troca.
-  // Devolve { photoFailed } se o peso entrou mas a foto não coube.
-  async function save({ fromKey, date, kg, photo }) {
+  // `kg`, `cm` e `photo`: undefined mantém o que havia, null tira, valor troca.
+  // Devolve { photoFailed } se as medidas entraram mas a foto não coube.
+  async function save({ fromKey, date, kg, cm, photo }) {
     const old = fromKey ? PHOTOS[fromKey] : null, moved = fromKey && fromKey !== date;
-    WEIGHTS[date] = { kg: Math.round(kg * 10) / 10, updatedAt: new Date().toISOString() };
-    if (moved) delete WEIGHTS[fromKey];
-    await saveWeights(); // o peso primeiro: é ele que não pode faltar
+    const next = (map, field, v) => {
+      const out = Object.assign({}, map);
+      if (v === undefined && moved && map[fromKey]) v = map[fromKey][field];
+      const value = v == null ? v : Math.round(v * 10) / 10;
+      // Valor igual não é mudança: renovar a data dele venceria uma edição do outro aparelho.
+      if (value != null) { if (!out[date] || out[date][field] !== value) out[date] = { [field]: value, updatedAt: new Date().toISOString() }; }
+      else if (value === null && fromKey === date) delete out[date];
+      if (moved) delete out[fromKey];
+      return out;
+    };
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), lost = (a, b) => Object.keys(a).some((k) => !b[k]);
+    const was = [WEIGHTS, WAISTS];
+    WEIGHTS = next(WEIGHTS, 'kg', kg); WAISTS = next(WAISTS, 'cm', cm);
+    const write = async () => { if (!same(was[0], WEIGHTS)) await saveWeights(); if (!same(was[1], WAISTS)) await saveWaists(); };
+    // As medidas primeiro: são elas que não podem faltar.
+    try { await (lost(was[0], WEIGHTS) || lost(was[1], WAISTS) ? onPurpose(write) : write()); }
+    catch (e) { [WEIGHTS, WAISTS] = was; await saveWeights().catch(() => {}); throw e; }
     const before = Object.assign({}, PHOTOS);
     const kept = photo === undefined ? (old && old.photo) || (PHOTOS[date] && PHOTOS[date].photo) || null : photo;
     if (moved) delete PHOTOS[fromKey];
@@ -87,10 +109,12 @@
     try { await fn(); } finally { if (window.PdmSync) window.PdmSync.endDestructive(); }
   }
   function remove(key) {
+    const waist = !!WAISTS[key];
     delete WEIGHTS[key];
+    delete WAISTS[key];
     delete PHOTOS[key];
-    return onPurpose(async () => { await saveWeights(); await savePhotos(); });
+    return onPurpose(async () => { await saveWeights(); if (waist) await saveWaists(); await savePhotos(); });
   }
 
-  window.PdmBody = { init, list, get, weightOn, isValidKg, hasWeight, addMissing, save, remove };
+  window.PdmBody = { init, list, get, weightOn, isValidKg, isValidCm, hasWeight, addMissing, save, remove };
 })();

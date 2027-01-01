@@ -14,6 +14,6 @@ async function device(b,cloud,{signed=true,first=true}={}){const ctx=await b.new
  await ctx.addInitScript(FAKE);
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const d={ctx,page,errors,async open(){await page.goto('http://localhost:8765/index.html');await page.waitForFunction(()=>pdmApp.style.display==='block',null,{timeout:20000});await page.waitForTimeout(250)},
-  net:(on)=>page.evaluate(on=>{window.__online=on;localStorage.setItem('__off',on?'0':'1');window.dispatchEvent(new Event(on?'online':'offline'))},on),ev:(f,a)=>page.evaluate(f,a),wait:(ms)=>page.waitForTimeout(ms)};return d}
+  net:(on)=>page.evaluate(on=>{window.__online=on;localStorage.setItem('__off',on?'0':'1');window.dispatchEvent(new Event(on?'online':'offline'))},on),ev:(f,a)=>page.evaluate(f,a),wait:(ms)=>page.waitForTimeout(ms*(Number(process.env.ESPERA)||1))};return d}
 let fails=0;const eq=(l,a,e)=>{const ok=JSON.stringify(a)===JSON.stringify(e);if(!ok)fails++;console.log((ok?'OK    ':'FALHA ')+l+(ok?'':' -> '+JSON.stringify(a)+' esperado '+JSON.stringify(e)))};
 module.exports={chromium,Cloud,device,eq,fails:()=>fails};

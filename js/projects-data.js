@@ -250,8 +250,10 @@
     const open = all.filter((t) => !t.done);
     if (filter === 'proximas') return open.filter((t) => t.date && t.date > today).sort(byWhen);
     if (filter === 'sem-data') return open.filter((t) => !t.date && !t.projectId).sort(byOrder);
-    return open.filter((t) => t.date && t.date <= today).sort(byWhen);
+    return listOpenUntil(today);
   }
+  // O que está aberto num dia, com o que ficou pra trás.
+  function listOpenUntil(iso) { return TASKS.filter((t) => visible(t) && !t.done && t.date && t.date <= iso).sort(byWhen); }
 
   function progress(projectId) {
     const list = TASKS.filter((t) => t.projectId === projectId);
@@ -423,7 +425,7 @@
     listProjects, listArchived, getProject, createProject, createFromPlan, updateProject, setMain,
     archiveProject, restoreProject, deleteProject, addItem, updateItem, removeItem,
     createTask, getTask, updateTask, deleteTask, putTask, toggleTask, clearDone, givesXp,
-    listTasks, listTasksForDate, listInbox, isLate, progress, daysLeft, currentSection,
+    listTasks, listTasksForDate, listInbox, listOpenUntil, isLate, progress, daysLeft, currentSection,
     mockScore, BASELINE, getBaseline, listMocks, baselineFrom, addError, reviewError, errorsToReview, countBy,
     parseQuickTask, parsePlanText, parseDayMonth,
   };

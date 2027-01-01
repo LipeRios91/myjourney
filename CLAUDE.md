@@ -105,7 +105,8 @@ Tudo roda 100% client-side:
   (`window.PdmDietAI`, reconhecimento por foto via Gemini) são independentes
   entre si e de `PdmDiet` — só a UI (`js/diet-ui.js`) os conecta.
 - `js/body-data.js` (`window.PdmBody`) + `js/body-ui.js` — evolução corporal
-  (peso por data, foto opcional), um painel dentro da view Dieta.
+  (peso e circunferência abdominal por data, foto opcional), um painel dentro da
+  view Dieta.
 - `js/health-data.js` (`window.PdmHealth`) + `js/health-ai.js` + `js/health-ui.js`
   — exames, indicadores, remédios e lembretes de dose, ver seção "Saúde".
 - `js/line-chart.js` (`pdmLineChart`) — gráfico de linha valor × data, usado pelo
@@ -130,6 +131,8 @@ Tudo roda 100% client-side:
   notificação sai pelo service worker (`reg.showNotification`): o Chrome do
   Android recusa `new Notification()`, e por isso até a v40 nenhum lembrete
   tocava lá.
+- `js/day-summary.js` (`window.PdmDaySummary`) — resumo do dia na tela de bloqueio
+  e atalhos do ícone, ver seção própria.
 - `js/merge.js` — junta duas versões do mesmo dado sem perder nenhuma
   (`window.PdmMerge`, funções puras), usado por `sync.js` e `window.storage`.
 - `js/sync.js` — sincronização em nuvem OPCIONAL via Firebase (ver seção
@@ -605,7 +608,7 @@ de backup manual exportar/importar.
     `mestre-missions`, `mestre-projects`, `mestre-tasks`, `mestre-workouts`,
     `mestre-workout-sessions`, `mestre-goals`, `mestre-goal-categories`,
     `mestre-gamification`, `mestre-skills`, `mestre-profile-photo`,
-    `mestre-monthly-photos`, `mestre-weights`, `mestre-diet-entries`, `mestre-diet-goals`,
+    `mestre-monthly-photos`, `mestre-weights`, `mestre-waist`, `mestre-diet-entries`, `mestre-diet-goals`,
     `mestre-onboarding`). É isto que `dataWeight()` pesa e o que decide
     push/pull/conflito. Ao adicionar uma chave aqui, atualize também
     `DATA_KEYS` e `dataWeight()` em `js/backup.js` (ver "Proteção de dados").
@@ -911,6 +914,22 @@ Exames, Indicadores, Remédios e Lembretes. Independente do resto: sem XP, e
 - **O repositório é público**: nunca ponha exame, remédio ou qualquer dado real de
   saúde do usuário em código, teste ou print. Só exemplo inventado.
 
+## Resumo do dia e atalhos do ícone
+
+`js/day-summary.js`, painel "Resumo do dia" na view `config`. Nasceu do pedido de um
+widget: **widget de verdade exige app Android nativo**, então isto é uma notificação
+fixa (tag `resumo-dia`, silenciosa) com as missões e tarefas que faltam.
+
+- Opcional e por aparelho (`mestre-day-summary`, fora da nuvem e do backup).
+- `renderAll()` chama `refresh()`, que só reenvia se o texto mudou.
+- Com o app fechado, depende de o navegador acordar o service worker
+  (`periodicsync`), sem garantia. Os próximos 7 dias ficam prontos no cache
+  `heroi-resumo`, que o `activate` do `sw.js` preserva, e o título sempre leva a
+  data. O painel diz esses limites; não prometa mais que isso.
+- **Atalhos** (`shortcuts` no `manifest.json`) abrem `#ir=missoes`, `#ir=nova-tarefa`
+  ou `#ir=refeicao`, os mesmos destinos do toque na notificação (`PLACES`). Com uma
+  janela aberta ou o onboarding na tela, o atalho não faz nada, pra não atropelar.
+
 ## Dieta (registro de calorias e macronutrientes)
 
 `js/diet-data.js` (`window.PdmDiet`), `js/diet-foodsearch.js`
@@ -964,10 +983,14 @@ não chamam `PdmGamification` nem são chamados por ela.
   antes de hoje, ou os 7 que terminam no dia aberto quando é passado. Dia sem
   registro fica fora da conta (não é zero) e hoje só entra amanhã. A meta
   comparada é a média do saldo (`kcalBudget`) dos mesmos dias, com o cardio.
-- **Evolução** (`PdmBody`): peso obrigatório, foto opcional, um registro por data
-  e gráfico de peso × data em SVG próprio, com eixo de tempo real. Pesos em
-  `mestre-weights` (`{data: {kg, updatedAt}}`) e fotos em `mestre-monthly-photos`,
-  separados porque foto é grande. Até a v42 era um registro por MÊS (`AAAA-MM`,
+- **Evolução** (`PdmBody`): um registro por data com peso, circunferência abdominal
+  (pelo menos um dos dois) e foto opcional. O alternador Peso/Abdômen (`METRICS`)
+  troca números, gráfico e lista; uma medida por vez, porque kg e cm no mesmo
+  desenho pediriam duas escalas. Pesos em `mestre-weights` (`{data: {kg, updatedAt}}`),
+  abdômen em `mestre-waist` (`{data: {cm, updatedAt}}`) e fotos em
+  `mestre-monthly-photos`. Chaves separadas de propósito: pesar no celular e medir
+  no PC no mesmo dia se juntam, e um aparelho desatualizado não apaga a medida.
+  Só números: nada de dizer se a medida é boa ou ruim. Até a v42 era um registro por MÊS (`AAAA-MM`,
   com o peso junto da foto): esses são lidos como estão e só ganham dia se a
   pessoa editar. **Não migre em massa nem invente o dia.**
 - **Busca por nome — duas fontes combinadas** (`js/diet-foodsearch.js`):
@@ -1401,7 +1424,8 @@ Não há framework de testes automatizados ainda. Para qualquer mudança de UI:
 4. Checar `page.on('pageerror')`/console antes de considerar concluído.
 
 Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`,
-`.claude/tools/fluxo-treinos.js` e `.claude/tools/fluxo-saude.js` percorrem as telas inteiras e têm que terminar
+`.claude/tools/fluxo-treinos.js`, `.claude/tools/fluxo-saude.js` e
+`.claude/tools/fluxo-corpo.js` percorrem as telas inteiras e têm que terminar
 em "falhas 0 erros []"; `.claude/tools/auditoria-ui.js` mede toque, texto e
 contraste (o terceiro argumento é o tamanho da tela, ex. `320x568`);
 `.claude/tools/sync/bateria.js` prova que nada se perde.

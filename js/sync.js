@@ -47,6 +47,7 @@
     'mestre-profile-photo',
     'mestre-monthly-photos',
     'mestre-weights',
+    'mestre-waist',
     'mestre-diet-entries',
     'mestre-diet-goals',
     'mestre-health-exams',
