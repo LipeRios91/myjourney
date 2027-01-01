@@ -879,6 +879,23 @@ html, body {
 /* A placa atrás disfarça o corte reto dos braços, que é a borda do desenho. */
 .pdm-art--wait { position:absolute; right:10px; bottom:13px; width:clamp(104px, 32vw, 134px); isolation:isolate; }
 .pdm-art--wait::before { content:''; position:absolute; inset:26% 0 0; z-index:-1; background: var(--gold); clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%); }
+/* Levantando peso: no próximo treino, apoiado no botão, e no topo do treino em
+   andamento. No computador ele já está no menu lateral, fazendo a mesma coisa. */
+.pdm-art--lift { position:absolute; right:0; bottom:0; width: var(--lift); pointer-events:none; }
+@media (min-width: 900px) { .pdm-art--lift { display:none; } }
+@media (max-width: 899px) {
+  .pdm-workout.next, .pdm-session-head { --lift: clamp(104px, 33vw, 150px); }
+  .pdm-workout.next .pdm-workout-info { position:relative; min-height: calc(var(--lift) * 1.353 - 14px); padding-right: calc(var(--lift) + 8px); }
+  .pdm-root .pdm-workout.next { flex-wrap:wrap; }
+  .pdm-root .pdm-workout.next :is(.pdm-workout-body, .pdm-workout-go) { flex-basis:100%; }
+  .pdm-workout.next .pdm-art--lift { right:-4px; bottom:-14px; }
+  .pdm-root .pdm-session-head { padding-right: calc(var(--lift) + 22px); min-height: calc(var(--lift) * 1.353 + 24px); }
+  .pdm-session-head .pdm-art--lift { right:12px; bottom:12px; }
+  .pdm-session-head h2 { font-size:clamp(21px, 6.6vw, 34px); }
+  .pdm-session-head .pdm-session-top { display:block; }
+  .pdm-session-head .pdm-session-score { text-align:left; margin-top:10px; }
+  .pdm-session-head .pdm-session-score small { display:inline; margin-left:6px; }
+}
 .pdm-ex-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .pdm-ex-head h3 { font-family:'Anton',sans-serif; font-weight:400; font-size:23px; line-height:1.15; text-transform:uppercase; margin:0; color: var(--fog); overflow-wrap:anywhere; }
 .pdm-ex.all-done .pdm-ex-head h3 { color: var(--dim); }

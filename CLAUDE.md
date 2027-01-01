@@ -1242,7 +1242,9 @@ genérico: não troque por outra arte sem ele pedir.
   `relogio` são imagem única (`art/pose-*`). Todas têm as duas camadas, então
   seguem a cor do tema. Arquivo novo entra no `APP_SHELL`.
   Lugares: o menu alterna retrato, `bracos` e `apontar` a cada abertura; `estudo`
-  na contagem da prova; `relogio` no treino aberto; `bracos` na lista toda
+  na contagem da prova; `treino` no cartão do próximo treino e no topo da sessão
+  (`.pdm-art--lift`, só < 900px: no PC ele já está no menu lateral); `relogio` no
+  aviso de treino aberto; `bracos` na lista toda
   riscada; `vitoria`/`oculos` nas faixas e na subida de nível.
 - **Onde aparece**: menu, carregamento, cabeçalho e pôster da Home,
   frase do dia (como diálogo), agenda/missões/dieta vazias, subida de

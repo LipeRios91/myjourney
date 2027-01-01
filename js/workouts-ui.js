@@ -48,8 +48,8 @@
     const last = PdmWorkouts.lastDone(w.id);
     const meta = plural(w.exercises.length, 'exercício', 'exercícios') + (last ? ' · ' + DAYS(daysBetween(last, todayISO())) : ' · ainda não feito');
     return '<div class="pdm-workout' + (isNext ? ' next' : '') + '"><div class="pdm-workout-body" role="button" tabindex="0" onclick="pdmOpenWorkoutForm(\'' + w.id + '\')">' +
-      (isNext ? '<em class="pdm-tag">Próximo treino</em>' : '') + '<div class="pdm-habit-name">' + escapeHtml(w.name) + '</div><div class="pdm-habit-meta">' + meta + '</div>' +
-      '<div class="pdm-workout-list">' + escapeHtml(w.exercises.map((e) => e.name).join(', ')) + '</div></div>' +
+      (isNext ? '<em class="pdm-tag">Próximo treino</em>' : '') + '<div class="pdm-habit-name">' + escapeHtml(w.name) + '</div><div class="pdm-workout-info"><div class="pdm-habit-meta">' + meta + '</div>' +
+      '<div class="pdm-workout-list">' + escapeHtml(w.exercises.map((e) => e.name).join(', ')) + '</div>' + (isNext ? pdmArtHtml('lift', 'treino') : '') + '</div></div>' +
       '<button type="button" class="pdm-btn pdm-workout-go" onclick="pdmStartWorkout(\'' + w.id + '\')">Treinar</button></div>';
   }
 
@@ -69,7 +69,7 @@
       html += '<div class="pdm-panel pdm-active-workout">' + pdmArtHtml('wait', 'relogio') + '<div class="pdm-eyebrow">Treino aberto</div><h2>' + escapeHtml(active.name) + '</h2><p class="pdm-proj-desc">' + done + ' de ' + parts(active, total) + ', começou ' + escapeHtml(formatDateLabel(active.date).toLowerCase()) + '.</p><button type="button" class="pdm-btn" onclick="pdmOpenSession()">Continuar</button></div>';
     }
     if (!workouts.length) {
-      html += '<div class="pdm-panel"><div class="pdm-eyebrow">Comece por aqui</div>' + (sessions.length ? '' : '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'treino') + '<div>Escolha um modelo e ajuste depois, ou monte a sua ficha do zero.</div></div>') +
+      html += '<div class="pdm-panel"><div class="pdm-eyebrow">Comece por aqui</div><div class="pdm-empty-state">' + pdmArtHtml('empty', 'treino') + '<div>Escolha um modelo e ajuste depois, ou monte a sua ficha do zero.</div></div>' +
         '<div class="pdm-choice-list">' + W.PRESETS.map((p) => '<button type="button" class="pdm-choice" onclick="pdmAddWorkoutPreset(\'' + p.key + '\')"><b>' + escapeHtml(p.name) + '</b><span>' + escapeHtml(p.hint) + '</span></button>').join('') + '</div>' +
         '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenWorkoutForm()">Montar a minha</button><button type="button" class="pdm-btn-ghost" onclick="pdmStartWorkout()">Treino livre</button></div>' + cardioBtn + '</div>';
     } else {
@@ -110,7 +110,7 @@
     // A série da vez: a primeira ainda por fazer.
     const nowEx = s.exercises.find((e) => e.sets.some((x) => !x.done));
     let html = '<button type="button" class="pdm-modal-back page" onclick="pdmLeaveTrainingPage()">' + ICON.back + 'Treinos</button>' +
-      '<div class="pdm-panel pdm-session-head"><div class="pdm-session-top"><h2>' + escapeHtml(s.name) + '</h2><div class="pdm-session-score"><b>' + done + '</b>/' + total + '<small>' + parts(s, total).split(' ')[1] + '</small></div></div><div class="pdm-xpbar"><div class="pdm-xpbar-fill" style="width:' + (total ? (done / total) * 100 : 0) + '%"></div></div></div>';
+      '<div class="pdm-panel pdm-session-head">' + pdmArtHtml('lift', 'treino') + '<div class="pdm-session-top"><h2>' + escapeHtml(s.name) + '</h2><div class="pdm-session-score"><b>' + done + '</b>/' + total + '<small>' + parts(s, total).split(' ')[1] + '</small></div></div><div class="pdm-xpbar"><div class="pdm-xpbar-fill" style="width:' + (total ? (done / total) * 100 : 0) + '%"></div></div></div>';
     html += s.exercises.map((e) => {
       const last = PdmWorkouts.lastTime(e.name, e.type, s.id), all = e.sets.length && e.sets.every((x) => x.done), nowSet = e === nowEx ? e.sets.findIndex((x) => !x.done) : -1;
       return '<div class="pdm-panel pdm-ex' + (all ? ' all-done' : '') + '"><div class="pdm-ex-head"><h3>' + (all ? '<em class="pdm-tag">Feito</em>' : '') + escapeHtml(e.name) + '</h3><button type="button" class="pdm-task-edit" aria-label="Tirar ' + escapeHtml(e.name) + ' deste treino" onclick="pdmRemoveSessionExercise(\'' + e.id + '\')">×</button></div>' +
