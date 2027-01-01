@@ -526,10 +526,12 @@ html, body {
 .pdm-diet-macro-row b { color: var(--gold-pale); }
 
 .pdm-diet-entry { display:flex; align-items:center; gap:10px; padding:10px 12px 10px 18px; margin-bottom:8px; box-shadow: inset 6px 0 0 var(--gold); background: var(--void-2); clip-path: polygon(0 3px, 100% 0, calc(100% - 8px) 100%, 5px calc(100% - 2px)); }
+.pdm-diet-entry-open { flex:1; min-width:0; min-height:44px; display:flex; align-items:center; gap:10px; cursor:pointer; }
 .pdm-diet-entry-body { flex:1; min-width:0; }
 .pdm-diet-entry-name { font-family:'Oswald',sans-serif; font-weight:600; font-size:13.5px; letter-spacing:0.02em; color:var(--fog); text-transform:uppercase; }
 .pdm-diet-entry-meta { font-size:12px; color:var(--dim); margin-top:2px; font-family:'Space Mono',monospace; }
 .pdm-diet-entry-kcal { font-family:'Space Mono',monospace; font-size:13px; color:var(--gold-pale); white-space:nowrap; }
+.pdm-diet-entry-kcal small { display:block; margin-top:2px; font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; text-transform:uppercase; text-align:right; text-decoration:underline; text-underline-offset:3px; color: var(--dim); }
 .pdm-diet-entry-del { background:none; border:none; color:var(--dim); cursor:pointer; width:44px; height:44px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .pdm-diet-entry-del svg { width:17px; height:17px; display:block; }
 .pdm-diet-entry-del:hover { color: var(--rose-pale); }
@@ -2391,6 +2393,31 @@ service cloud.firestore {
       <h3>Registrar refeição</h3>
       <div class="pdm-modal-scroll" id="pdmDietAddBody"></div>
       <div class="pdm-modal-row" style="margin-top:16px;" id="pdmDietAddFooter"></div>
+    </div>
+  </div>
+
+  <!-- Diet: editar um registro já lançado -->
+  <div class="pdm-modal-bg" id="pdmDietEditModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal pdm-modal-lg">
+      <h3>Editar registro</h3>
+      <div class="pdm-modal-scroll">
+        <div class="pdm-field"><label for="dietEditName">Nome</label><input class="pdm-input" id="dietEditName" autocomplete="off"></div>
+        <div class="pdm-field"><label>Refeição</label><div id="dietEditMeals"></div></div>
+        <div class="pdm-field-row pdm-diet-macros-row">
+          <div class="pdm-field"><label for="dietEditProtein">Proteína</label><input class="pdm-input" inputmode="decimal" autocomplete="off" id="dietEditProtein" placeholder="g" oninput="pdmDietEditMacros()"></div>
+          <div class="pdm-field"><label for="dietEditCarbs">Carbo</label><input class="pdm-input" inputmode="decimal" autocomplete="off" id="dietEditCarbs" placeholder="g" oninput="pdmDietEditMacros()"></div>
+          <div class="pdm-field"><label for="dietEditFat">Gordura</label><input class="pdm-input" inputmode="decimal" autocomplete="off" id="dietEditFat" placeholder="g" oninput="pdmDietEditMacros()"></div>
+        </div>
+        <div class="pdm-field-row">
+          <div class="pdm-field"><label for="dietEditKcal">Calorias (kcal)</label><input class="pdm-input" inputmode="decimal" autocomplete="off" id="dietEditKcal" placeholder="0" oninput="pdmDietEditRebase()"></div>
+          <div class="pdm-field"><label for="dietEditGrams">Gramas</label><input class="pdm-input" inputmode="decimal" autocomplete="off" id="dietEditGrams" placeholder="opcional" oninput="pdmDietEditGrams()"></div>
+        </div>
+        <p class="pdm-field-hint">Mudar um macro recalcula as calorias. Mudar as gramas ajusta tudo na proporção.</p>
+      </div>
+      <div class="pdm-modal-row" style="margin-top:16px;">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmDietEditModal')">Cancelar</button>
+        <button class="pdm-btn" onclick="pdmSubmitDietEdit()">Salvar</button>
+      </div>
     </div>
   </div>
 

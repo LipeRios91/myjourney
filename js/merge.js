@@ -144,7 +144,7 @@
     if (key === 'mestre-projects') return mergeProject(l, c);
     if (key === 'mestre-tasks') return mergeTask(l, c, undo);
     if (key === 'mestre-workout-sessions') return mergeSession(l, c, undo);
-    if (key === 'mestre-workouts' || key === 'mestre-weights') return newest(l, c)[0];
+    if (key === 'mestre-workouts' || key === 'mestre-weights' || key === 'mestre-diet-entries') return newest(l, c)[0];
     if (key === 'mestre-missions') {
       const win = betterMission(l, c);
       undo.push(win === l ? c : l);

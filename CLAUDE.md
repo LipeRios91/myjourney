@@ -902,6 +902,10 @@ não chamam `PdmGamification` nem são chamados por ela.
   - Campos numéricos são texto com `inputmode="decimal"` e aceitam vírgula.
   - `pdmOpenDietAddModal` esvazia o corpo antes de desenhar, senão a preservação
     de campos traria de volta os valores do registro anterior.
+- **Editar um registro** (`pdmOpenDietEdit`, `#pdmDietEditModal`): tocar na linha
+  muda nome, refeição, macros, calorias e gramas. Mudar as gramas ajusta tudo na
+  proporção (`dietEdit.base`); mudar macro recalcula as calorias. Editado em dois
+  aparelhos, vale o `updatedAt` mais novo.
 - **Saldo do dia = meta + gasto do cardio** (`kcalBudget`). A UI da dieta lê de
   `PdmWorkouts`/`PdmBody`; sentido único, `PdmDiet` continua sem saber deles.
 - **Colar histórico** (`parseHistory` em `js/body-ui.js`): uma linha por dia, em kg

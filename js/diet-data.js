@@ -113,6 +113,7 @@
     });
     if (typeof e.name === 'string') e.name = e.name.trim();
     if (data.grams !== undefined) e.grams = Math.round(Number(data.grams) || 0);
+    e.updatedAt = new Date().toISOString(); // editado em dois aparelhos: vale o mais novo
     saveEntries();
     return e;
   }

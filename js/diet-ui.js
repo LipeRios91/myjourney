@@ -126,11 +126,12 @@
 
   function dietEntryRowHtml(e) {
     return '<div class="pdm-diet-entry">' +
+        '<div class="pdm-diet-entry-open" role="button" tabindex="0" onclick="pdmOpenDietEdit(\'' + e.id + '\')">' +
         '<div class="pdm-diet-entry-body">' +
           '<div class="pdm-diet-entry-name">' + escapeHtml(e.name) + '</div>' +
-          '<div class="pdm-diet-entry-meta">' + (e.grams ? e.grams + 'g · ' : '') + 'P ' + grams(dietNum(e.protein)) + ' · C ' + grams(dietNum(e.carbs)) + ' · G ' + grams(dietNum(e.fat)) + '</div>' +
+          '<div class="pdm-diet-entry-meta">' + (e.grams ? e.grams + 'g · ' : '') + 'P&nbsp;' + grams(dietNum(e.protein)) + ' · C&nbsp;' + grams(dietNum(e.carbs)) + ' · G&nbsp;' + grams(dietNum(e.fat)) + '</div>' +
         '</div>' +
-        '<div class="pdm-diet-entry-kcal">' + Math.round(dietNum(e.kcal)) + ' kcal</div>' +
+        '<div class="pdm-diet-entry-kcal">' + Math.round(dietNum(e.kcal)) + ' kcal<small>Editar</small></div></div>' +
         '<button class="pdm-diet-entry-del" onclick="pdmDietConfirmDelete(\'' + e.id + '\')" aria-label="Excluir registro">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6"/></svg>' +
         '</button>' +
@@ -143,6 +144,65 @@
       window.pdmRenderAll();
       pdmToast('Registro removido.');
     });
+  }
+
+  // ---------------------------------------------------------------
+  // EDITAR UM REGISTRO
+  // ---------------------------------------------------------------
+  // `base` são os valores e as gramas de referência: mudar as gramas ajusta tudo
+  // na proporção, sempre a partir dela, pra digitar "1", "15", "150" não ir
+  // acumulando arredondamento.
+  let dietEdit = null;
+  const EDIT_FIELDS = { protein: 'dietEditProtein', carbs: 'dietEditCarbs', fat: 'dietEditFat', kcal: 'dietEditKcal' };
+  const autoMealName = (key) => (key === 'dia' ? 'Total do dia' : 'Total: ' + PdmDiet.getMealTypeName(key));
+  const readEdit = () => Object.fromEntries(Object.entries(EDIT_FIELDS).map(([k, id]) => [k, numOf(id)]));
+  const setEdit = (k, v) => { document.getElementById(EDIT_FIELDS[k]).value = v ? br(Math.round(v * 10) / 10) : ''; };
+
+  function pdmOpenDietEdit(id) {
+    const e = PdmDiet.getEntry(id);
+    if (!e) return;
+    // "Dia inteiro" é pra totais; um alimento da busca ou da foto é de uma refeição.
+    dietEdit = { id, mealType: e.mealType, wholeDay: e.mealType === 'dia' || !['search', 'photo'].includes(e.source) };
+    document.getElementById('dietEditName').value = e.name || '';
+    document.getElementById('dietEditGrams').value = e.grams || '';
+    Object.keys(EDIT_FIELDS).forEach((k) => setEdit(k, dietNum(e[k])));
+    pdmDietEditRebase();
+    renderEditMeals();
+    document.getElementById('pdmDietEditModal').classList.add('open');
+  }
+  // Valor corrigido à mão passa a ser a referência da porção atual.
+  function pdmDietEditRebase() { dietEdit.base = Object.assign(readEdit(), { grams: numOf('dietEditGrams') }); }
+  function renderEditMeals() {
+    document.getElementById('dietEditMeals').innerHTML = buildSegmented(PdmDiet.listMealTypes().filter((m) => !m.macrosOnly || dietEdit.wholeDay).map((m) => [m.key, m.name]), dietEdit.mealType, 'pdmDietEditMeal');
+    document.getElementById('dietEditName').placeholder = autoMealName(dietEdit.mealType);
+  }
+  function pdmDietEditMeal(key) {
+    const name = document.getElementById('dietEditName');
+    if (name.value.trim() === autoMealName(dietEdit.mealType)) name.value = autoMealName(key); // o nome automático acompanha a refeição
+    dietEdit.mealType = key;
+    renderEditMeals();
+  }
+  function pdmDietEditGrams() {
+    const g = numOf('dietEditGrams'), b = dietEdit.base;
+    // Sem porção registrada, as gramas são só uma anotação.
+    if (b.grams && g) Object.keys(EDIT_FIELDS).forEach((k) => setEdit(k, b[k] * (g / b.grams)));
+  }
+  function pdmDietEditMacros() {
+    const m = readEdit();
+    setEdit('kcal', PdmDiet.kcalFromMacros(m.protein, m.carbs, m.fat));
+    pdmDietEditRebase();
+  }
+  function pdmSubmitDietEdit() {
+    const m = readEdit();
+    if (!m.kcal) m.kcal = PdmDiet.kcalFromMacros(m.protein, m.carbs, m.fat);
+    if (!m.kcal) { pdmToast('Preencha as calorias ou os macros.'); return; }
+    const saved = PdmDiet.updateEntry(dietEdit.id, Object.assign(m, {
+      mealType: dietEdit.mealType, grams: numOf('dietEditGrams'),
+      name: document.getElementById('dietEditName').value.trim() || autoMealName(dietEdit.mealType),
+    }));
+    pdmCloseModal('pdmDietEditModal');
+    window.pdmRenderAll();
+    pdmToast(saved ? 'Registro atualizado.' : 'Esse registro não existe mais.');
   }
 
   // ---------------------------------------------------------------
@@ -478,7 +538,7 @@
     const m = readMacros();
     if (!m.kcal && !m.protein && !m.carbs && !m.fat) { pdmToast('Preencha pelo menos um valor.'); return; }
     const typedName = document.getElementById('pdmDietMacroName').value.trim();
-    const name = typedName || (dietAdd.mealType === 'dia' ? 'Total do dia' : 'Total: ' + PdmDiet.getMealTypeName(dietAdd.mealType));
+    const name = typedName || autoMealName(dietAdd.mealType);
     PdmDiet.addEntry(Object.assign({
       date: dietAdd.date, mealType: dietAdd.mealType, name,
       grams: document.getElementById('pdmDietMacroGrams').value, source: dietAdd.meal && dietAdd.meal.items ? 'ai_text' : 'macros',
@@ -593,6 +653,7 @@
   }
 
   Object.assign(window, {
+    pdmOpenDietEdit, pdmDietEditMeal, pdmDietEditGrams, pdmDietEditMacros, pdmDietEditRebase, pdmSubmitDietEdit,
     pdmRenderDiet, pdmDietShift, pdmDietGoToday, pdmDietConfirmDelete,
     pdmOpenDietGoalsModal, pdmSubmitDietGoals, pdmDietGoalMacros,
     pdmOpenDietAddModal, pdmDietSetMode, pdmDietSetMealType,

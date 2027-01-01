@@ -97,5 +97,10 @@ const T={
   await d.ev(()=>{localStorage.clear();localStorage.setItem('__init','1')});await d.open();await d.page.click('#pdmRecoveryBtn');await d.page.waitForEvent('load',{timeout:8000});await d.page.waitForFunction(()=>pdmApp.style.display==='block');await d.wait(300);
   eq('30. limpou o navegador: peso, foto e cardio voltam',await d.ev(()=>[PdmBody.list().map(r=>[r.kg,!!r.photo]),PdmWorkouts.cardioOn(todayISO(),80).map(x=>x.min)]),[[[80,true]],[30]]);
   await d.ev(()=>PdmBody.remove(todayISO()));await d.wait(900);eq('30b. excluir o último sobe sem perguntar',[Object.keys(cloudVal(c,'mestre-weights')||{}).length,(await status(d)).blocked],[0,null])},
+ 31:async()=>{const c=new Cloud(),cel=await device(b,c),pc=await device(b,c);await cel.open();for(const n of ['a','b','d'])await food(cel,n);await cel.wait(900);await pc.open();await pc.wait(500);await cel.net(false);await pc.net(false);
+  const edit=(d,n,x)=>d.ev(([n,x])=>{PdmDiet.updateEntry(PdmDiet.listEntriesForDate(todayISO()).find(e=>e.name===n).id,x)},[n,x]);
+  await edit(cel,'a',{name:'a velho'});await edit(cel,'b',{mealType:'jantar'});await pc.wait(30);await edit(pc,'a',{name:'a novo',kcal:250});await edit(pc,'d',{kcal:70});
+  for(const d of [pc,cel]){await d.ev(()=>localStorage.setItem('__off','0'));await d.open();await d.wait(900)}await pc.open();await pc.wait(400);
+  const look=d=>d.ev(()=>PdmDiet.listEntriesForDate(todayISO()).map(e=>[e.name,e.kcal,e.mealType]).sort());eq('31. dieta editada nos dois sem internet: vale a mais nova, nada duplica',await look(cel),[['a novo',250,'lanche'],['b',100,'jantar'],['d',70,'lanche']]);eq('31b. iguais no outro',await look(pc),await look(cel))},
 };
 (async()=>{b=await chromium.launch();const t=Date.now();await Promise.all(Object.keys(T).filter(k=>!only||only.includes(+k)).map(k=>T[k]().catch(e=>eq(k+'. ERRO '+e.message.split('\n')[0].slice(0,160),0,1))));await b.close();process.exitCode=fails()?1:0;console.log('falhas:',fails(),((Date.now()-t)/1000).toFixed(0)+'s')})();
