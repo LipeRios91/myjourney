@@ -276,9 +276,24 @@
     const domains = p.domains || [];
     if (!domains.length) return m.score != null ? m.score : null;
     const scores = m.scores || {};
-    if (domains.some((d) => scores[d.id] == null)) return null;
+    if (domains.some((d) => scores[d.id] == null)) return m.id === BASELINE && m.score != null ? m.score : null;
     const weight = domains.reduce((sum, d) => sum + (Number(d.weight) || 0), 0) || 1;
     return Math.round(domains.reduce((sum, d) => sum + scores[d.id] * (Number(d.weight) || 0), 0) / weight);
+  }
+  // Linha de base: o que a pessoa acerta antes de estudar. Mora na lista de
+  // simulados com id fixo, então entra de graça na nuvem, no backup e na junção,
+  // e dois aparelhos nunca criam duas. Sem todas as áreas, vale o total.
+  const BASELINE = 'baseline';
+  const getBaseline = (p) => (p.mocks || []).find((m) => m.id === BASELINE) || null;
+  const listMocks = (p) => (p.mocks || []).filter((m) => m.id !== BASELINE);
+  // `areas`: { idDaÁrea: [acertos, questões] }; questões null = já é porcentagem.
+  function baselineFrom(p, { date, total, areas }) {
+    const pct = (x) => Math.round(x[1] ? (x[0] / x[1]) * 100 : x[0]);
+    const all = (p.domains || []).map((d) => areas[d.id]), sum = (i) => all.reduce((n, x) => n + x[i], 0);
+    const whole = all.length && all.every((x) => x && x[1]) ? [sum(0), sum(1)] : total;
+    const scores = {};
+    Object.keys(areas).forEach((id) => { scores[id] = pct(areas[id]); });
+    return { id: BASELINE, title: 'Linha de base', date, target: null, total: whole || null, areas, scores, score: whole ? pct(whole) : null };
   }
   function addError(projectId, data) {
     return addItem(projectId, 'errors', { rule: data.rule.trim(), cue: (data.cue || '').trim(), domain: data.domain || null, cause: data.cause, at: now(), step: 0, reviewAt: addDaysISO(todayISO(), REVIEW_STEPS[0]) });
@@ -409,7 +424,7 @@
     archiveProject, restoreProject, deleteProject, addItem, updateItem, removeItem,
     createTask, getTask, updateTask, deleteTask, putTask, toggleTask, clearDone, givesXp,
     listTasks, listTasksForDate, listInbox, isLate, progress, daysLeft, currentSection,
-    mockScore, addError, reviewError, errorsToReview, countBy,
+    mockScore, BASELINE, getBaseline, listMocks, baselineFrom, addError, reviewError, errorsToReview, countBy,
     parseQuickTask, parsePlanText, parseDayMonth,
   };
 })();

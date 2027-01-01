@@ -205,9 +205,23 @@
   // ---------------------------------------------------------------
   // PLANO DE ESTUDO: simulados e caderno de erros
   // ---------------------------------------------------------------
+  function domainScoresHtml(p, m) {
+    const rows = (p.domains || []).filter((d) => (m.scores || {})[d.id] != null);
+    return rows.length ? '<div class="pdm-mock-domains">' + rows.map((d) => '<span>' + escapeHtml(d.name) + ' <b>' + m.scores[d.id] + '%</b></span>').join('') + '</div>' : '';
+  }
+  // Ponto de partida, sempre em primeiro: é contra ele que as notas se comparam.
+  function baselineHtml(p, base, score) {
+    const open = '<div class="pdm-mock pdm-mock-base" role="button" tabindex="0" onclick="pdmOpenBaselineForm(\'' + p.id + '\')"><div class="pdm-mock-head"><span>';
+    if (!base) return open + 'Linha de base</span><strong>Registrar</strong></div><div class="pdm-habit-meta">Quantas questões você acerta antes de estudar? É daqui que seu avanço é medido.</div></div>';
+    return open + '<em class="pdm-tag">Ponto de partida</em>Linha de base</span><b>' + (score != null ? score + '%' : '') + '</b></div>' +
+      '<div class="pdm-mock-bar"><i style="width:' + (score || 0) + '%"></i></div>' +
+      '<div class="pdm-habit-meta">' + [base.date ? shortDate(base.date) : '', base.total && base.total[1] ? base.total[0] + ' de ' + plural(base.total[1], 'questão', 'questões') : ''].filter(Boolean).join(' · ') + '</div>' + domainScoresHtml(p, base) + '</div>';
+  }
   function mocksHtml(p) {
-    const mocks = (p.mocks || []).slice().sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-    let html = '<div class="pdm-panel"><div class="pdm-eyebrow">Simulados</div>';
+    const mocks = PdmProjects.listMocks(p).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const base = PdmProjects.getBaseline(p), baseScore = base ? PdmProjects.mockScore(p, base) : null;
+    const since = (score) => { const d = score - baseScore; return d ? (d > 0 ? '+' : '−') + plural(Math.abs(d), 'ponto', 'pontos') + ' desde a linha de base' : 'igual à linha de base'; };
+    let html = '<div class="pdm-panel"><div class="pdm-eyebrow">Simulados</div>' + baselineHtml(p, base, baseScore);
     const next = mocks.find((m) => PdmProjects.mockScore(p, m) == null); // o que espera nota
     html += mocks.length ? mocks.map((m) => {
       const score = PdmProjects.mockScore(p, m), days = m.date ? daysBetween(todayISO(), m.date) : null;
@@ -217,8 +231,8 @@
       return '<div class="pdm-mock' + (hit ? ' hit' : '') + (m === next ? ' next' : '') + '" role="button" tabindex="0" onclick="pdmOpenMockForm(\'' + p.id + '\', \'' + m.id + '\')">' +
         '<div class="pdm-mock-head"><span>' + verdict + escapeHtml(m.title) + '</span><b>' + corner + '</b></div>' +
         '<div class="pdm-mock-bar"><i style="width:' + (score || 0) + '%"></i>' + (m.target != null ? '<u style="left:' + clampPct(m.target) + '%"></u>' : '') + '</div>' +
-        '<div class="pdm-habit-meta">' + escapeHtml([m.date ? shortDate(m.date) : '', m.target != null ? 'meta ' + m.target + '%' : '', score != null ? '' : m === next ? 'toque pra lançar a nota' : 'sem nota ainda'].filter(Boolean).join(' · ')) + '</div>' +
-        (score != null && (p.domains || []).length ? '<div class="pdm-mock-domains">' + p.domains.map((d) => '<span>' + escapeHtml(d.name) + ' <b>' + m.scores[d.id] + '%</b></span>').join('') + '</div>' : '') + '</div>';
+        '<div class="pdm-habit-meta">' + escapeHtml([m.date ? shortDate(m.date) : '', m.target != null ? 'meta ' + m.target + '%' : '', score != null ? (baseScore != null ? since(score) : '') : m === next ? 'toque pra lançar a nota' : 'sem nota ainda'].filter(Boolean).join(' · ')) + '</div>' +
+        (score != null ? domainScoresHtml(p, m) : '') + '</div>';
     }).join('') : '<p class="pdm-field-hint">Marque seus simulados com uma meta pra ver se está no ritmo.</p>';
     html += '<div class="pdm-btn-pair"><button type="button" class="pdm-btn" onclick="pdmOpenMockForm(\'' + p.id + '\')">Novo simulado</button><button type="button" class="pdm-btn-ghost" onclick="pdmOpenDomainsForm(\'' + p.id + '\')">Áreas e pesos</button></div>';
     if ((p.domains || []).length) html += '<p class="pdm-field-hint">A nota é a média pelos pesos: ' + escapeHtml(p.domains.map((d) => d.name + ' ' + d.weight + '%').join(', ')) + '.</p>';
@@ -595,7 +609,8 @@
   function pdmDeleteProject(id) {
     const p = PdmProjects.getProject(id), pr = PdmProjects.progress(id);
     const parts = [p.kind === 'lista' ? plural(pr.total, 'item', 'itens') : plural(pr.total, 'tarefa', 'tarefas')];
-    const mocks = (p.mocks || []).filter((m) => PdmProjects.mockScore(p, m) !== null).length, errors = (p.errors || []).length;
+    const mocks = PdmProjects.listMocks(p).filter((m) => PdmProjects.mockScore(p, m) !== null).length, errors = (p.errors || []).length;
+    if (PdmProjects.getBaseline(p)) parts.push('a linha de base');
     if (mocks) parts.push(plural(mocks, 'nota de simulado', 'notas de simulado'));
     if (errors) parts.push(plural(errors, 'erro do caderno', 'erros do caderno'));
     const what = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0];
@@ -632,7 +647,7 @@
     const num = (domId) => { const v = val(domId); return v === '' ? null : Math.max(0, Math.min(100, Math.round(Number(v)))); };
     const domains = p.domains || [], scoreBefore = id ? PdmProjects.mockScore(p, m) : null;
     openItemModal(id ? 'Simulado' : 'Novo simulado',
-      field('Nome', '<input class="pdm-input" id="itTitle" value="' + escapeHtml(m.title || 'Simulado ' + (p.mocks.length + 1)) + '">') +
+      field('Nome', '<input class="pdm-input" id="itTitle" value="' + escapeHtml(m.title || 'Simulado ' + (PdmProjects.listMocks(p).length + 1)) + '">') +
       '<div class="pdm-field-row">' + field('Data', '<input class="pdm-input" type="date" id="itDate" value="' + (m.date || '') + '">') + pct('itTarget', 'Meta (%)', m.target) + '</div>' +
       '<div class="pdm-stats-chart-title">Resultado</div>' + (domains.length ? domains.map((d, i) => pct('itScore' + i, d.name + ' (peso ' + d.weight + '%)', (m.scores || {})[d.id])).join('') : pct('itScore', 'Nota (%)', m.score)),
       { pid, list: 'mocks', itemId: id, read: () => {
@@ -643,6 +658,45 @@
         const score = PdmProjects.mockScore(p, item);
         if (score != null && item.target != null && score >= item.target && scoreBefore !== score) pdmShowCutin('Meta batida!', item.title + ': ' + score + '%', 'oculos');
       } });
+  }
+  // Linha de base em acertos, que é como o resultado de um bloco de questões vem.
+  function pdmOpenBaselineForm(pid) {
+    const p = PdmProjects.getProject(pid), base = PdmProjects.getBaseline(p), domains = p.domains || [];
+    const num = (name, v, label) => '<input class="pdm-input" type="text" inputmode="numeric" maxlength="4" id="' + name + '" value="' + (v != null ? v : '') + '" aria-label="' + escapeHtml(label) + '" oninput="pdmBaselineChanged()">';
+    const pair = (key, name, x) => '<div class="pdm-base-row"><span>' + escapeHtml(name) + '</span>' + num('bsHit' + key, x[0], name + ': acertos') + num('bsAll' + key, x[1], name + ': questões') + '</div>';
+    openItemModal('Linha de base',
+      '<p class="pdm-field-hint pdm-base-intro">O resultado das primeiras questões, antes de estudar.</p>' +
+      field('Data', '<input class="pdm-input" type="date" id="itDate" value="' + (base ? base.date || '' : todayISO()) + '">') +
+      '<div class="pdm-base-row head"><span></span><span>Acertos</span><span>Questões</span></div>' + pair('T', 'Total', base ? base.total || [] : [null, 40]) +
+      (domains.length ? domains.map((d, i) => pair(i, d.name, (base && base.areas || {})[d.id] || [])).join('') + '<p class="pdm-field-hint">As áreas são opcionais. Com todas preenchidas, a nota usa os pesos da prova, igual aos simulados.</p>' : '') +
+      '<p class="pdm-field-hint">Só tem a porcentagem? Ponha ela em acertos e deixe questões em branco.</p><p class="pdm-base-score" id="bsScore" aria-live="polite"></p>',
+      { pid, list: 'mocks', itemId: base ? base.id : null, read: readBaseline, after: (item) => pdmToast('Linha de base: ' + PdmProjects.mockScore(PdmProjects.getProject(pid), item) + '%.') });
+    pdmBaselineChanged();
+  }
+  // Devolve o registro pronto ou, se algo não fecha, a frase que explica.
+  function readBaseline() {
+    const p = PdmProjects.getProject(itemDraft.pid), areas = {};
+    let wrong = '';
+    const pair = (key, name) => {
+      const hit = val('bsHit' + key), all = val('bsAll' + key);
+      if (hit === '') return null;
+      if (!/^\d+$/.test(hit) || (all !== '' && !/^\d+$/.test(all))) wrong = wrong || name + ': use só números inteiros.';
+      else if (all === '' && Number(hit) > 100) wrong = wrong || name + ': falta dizer quantas questões eram.';
+      else if (all !== '' && (Number(all) === 0 || Number(hit) > Number(all))) wrong = wrong || name + ': os acertos passam das questões.';
+      return [Number(hit), all === '' ? null : Number(all)];
+    };
+    (p.domains || []).forEach((d, i) => { const x = pair(i, d.name); if (x) areas[d.id] = x; });
+    const complete = (p.domains || []).length && p.domains.every((d) => areas[d.id] && areas[d.id][1]);
+    const total = complete ? null : pair('T', 'Total'); // com as áreas completas, o total é a soma delas
+    if (wrong) return wrong;
+    const data = PdmProjects.baselineFrom(p, { date: val('itDate') || null, total, areas });
+    return PdmProjects.mockScore(p, data) == null ? 'Preencha os acertos do total' + ((p.domains || []).length ? ' ou de todas as áreas.' : '.') : data;
+  }
+  function pdmBaselineChanged() {
+    const data = readBaseline(), p = PdmProjects.getProject(itemDraft.pid);
+    const typing = document.activeElement && /^bs(Hit|All)T$/.test(document.activeElement.id);
+    if (typeof data === 'object' && data.total && !typing) { el('bsHitT').value = data.total[0]; el('bsAllT').value = data.total[1] || ''; }
+    el('bsScore').textContent = typeof data === 'object' ? 'Nota: ' + PdmProjects.mockScore(p, data) + '%' : '';
   }
   function pdmOpenErrorForm(pid, id) {
     const p = PdmProjects.getProject(pid), e = findItem(pid, 'errors', id) || {};
@@ -715,7 +769,7 @@
     pdmSubmitTask, pdmDeleteTask, pdmTaskToCalendar,
     pdmOpenProjectForm, pdmProjectMode, pdmProjectTemplate, pdmProjectPick, pdmProjectAskAI, pdmSubmitProject, pdmPlanPreview,
     pdmArchiveProject, pdmRestoreProject, pdmDeleteProject,
-    pdmOpenSectionForm, pdmOpenMockForm, pdmOpenErrorForm, pdmOpenDomainsForm, pdmSubmitProjectItem, pdmDeleteProjectItem, pdmReviewError,
+    pdmOpenSectionForm, pdmOpenMockForm, pdmOpenBaselineForm, pdmBaselineChanged, pdmOpenErrorForm, pdmOpenDomainsForm, pdmSubmitProjectItem, pdmDeleteProjectItem, pdmReviewError,
     pdmInboxFilter: (f) => { inboxFilter = f; pdmRenderProjects(); },
     pdmStudyTab: (t) => { studyTab = t; pdmRenderProjects(); },
     pdmKeepSection: (id, isOpen) => { openSections[id] = isOpen; },

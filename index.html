@@ -864,6 +864,13 @@ html, body {
 .pdm-mock-bar u { position:absolute; top:-4px; bottom:-4px; width:4px; margin-left:-2px; background: var(--fog); }
 .pdm-mock-domains { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-size:13px; color: var(--dim); }
 .pdm-mock-domains b { color: var(--fog); }
+.pdm-mock-base { margin-bottom:16px; border-left:5px solid var(--gold); }
+.pdm-mock-head strong { flex-shrink:0; font-size:15px; text-transform:uppercase; color: var(--gold-pale); }
+.pdm-base-intro { margin-top:0; }
+.pdm-base-row { display:grid; grid-template-columns:minmax(0,1fr) 78px 78px; gap:8px; align-items:center; margin-bottom:8px; font-family:'Oswald',sans-serif; font-weight:500; font-size:15px; line-height:1.25; overflow-wrap:anywhere; }
+.pdm-base-row .pdm-input { text-align:center; padding-left:6px; padding-right:6px; }
+.pdm-base-row.head { margin-bottom:4px; font-size:13px; text-align:center; color: var(--dim); }
+.pdm-root .pdm-modal .pdm-base-score, .pdm-modal p.pdm-base-score { min-height:32px; margin:10px 0 0; font-family:'Anton',sans-serif; font-weight:400; font-size:24px; line-height:1.3; color: var(--gold-pale); }
 /* Carta de revisão: a pista na placa de cor; a regra entra por cima, virada. */
 .pdm-review-card { position:relative; isolation:isolate; margin:2px -8px 18px -6px; padding:20px 20px 22px 22px; }
 .pdm-review-card::before { content:''; position:absolute; inset:0; z-index:-2; background: var(--gold); clip-path: polygon(0 6%, 62% 0, 60% 5%, 100% 2%, 98% 96%, 40% 100%, 42% 95%, 2% 98%); }

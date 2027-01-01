@@ -826,6 +826,10 @@ tem feito ou não feito e nunca pune.
   (`parsePlanText`: `## Etapa (dd/mm a dd/mm)`, `- [x] tarefa`, `@prova`,
   `@dominio`, `@rotina`, `@simulado`), da IA (devolve esse mesmo texto pra
   pessoa ajustar antes) ou do zero.
+- **Linha de base** (`baselineFrom`, `pdmOpenBaselineForm`): acertos das primeiras
+  questões, antes de estudar. Mora em `mocks` com id fixo `baseline` (dois aparelhos
+  nunca criam duas); quem quer só os simulados usa `listMocks()`, não `p.mocks`. Aceita
+  só o total ou as áreas, e toda nota de simulado mostra os pontos desde ela.
 - **O repositório é público**: modelo é roteiro genérico. Dado pessoal de estudo
   (data de prova, elegibilidade, notas) nunca entra em `study-plans.js`.
 - **Lembrete com o app fechado só pelo Google Agenda** (`pdmTaskToCalendar`): com

@@ -19,6 +19,7 @@ const VIEWS=['home','quests','habits','goals','habilidades','pass','diet','trein
 const PAGES=[['menu',()=>{pdmGoto('home');pdmToggleMenu()}],
   ['plano',()=>pdmOpenProject(PdmProjects.listProjects('estudo')[0].id)],
   ['simulados',()=>{pdmOpenProject(PdmProjects.listProjects('estudo')[0].id);pdmStudyTab('simulados')}],
+  ['base-form',()=>{pdmOpenBaselineForm(PdmProjects.listProjects('estudo')[0].id);bsHitT.value='18';pdmBaselineChanged()}], ['base',()=>{pdmSubmitProjectItem()}],
   ['erros',()=>{const p=PdmProjects.listProjects('estudo')[0];PdmProjects.updateItem(p.id,'errors',p.errors[0].id,{reviewAt:todayISO(),cue:'Chegou um pedido de mudança. E agora?'});pdmOpenProject(p.id);pdmStudyTab('erros');pdmRevealError(p.errors[0].id)}],
   ['erros-perguntas',()=>pdmToggleQuiz()],
   ['lista',()=>{const l=PdmProjects.listProjects('lista')[0];PdmProjects.listTasks(l.id).forEach(t=>{if(!t.done)PdmProjects.toggleTask(t.id)});pdmOpenProject(l.id)}],
