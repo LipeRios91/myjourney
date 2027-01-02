@@ -41,6 +41,10 @@ jobs:
       fail-fast: false
       matrix:
         api: [36, 35, 29]
+        roteiro: [celular]
+        include:
+          - { api: 35, roteiro: reinicio }
+          - { api: 36, roteiro: reinicio }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -64,7 +68,7 @@ jobs:
           timeout 180 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -20 /tmp/emu.log; exit 1; }
           python3 -m http.server 8765 >/dev/null 2>&1 &
           export PATH=$(ls -d $RUNNER_TOOL_CACHE/node/2[24]*/x64/bin | tail -1):$PATH; node --version
-          node android/teste/celular.js ${{ matrix.api }}
+          node android/teste/${{ matrix.roteiro }}.js ${{ matrix.api }}
       - name: Prints
         if: always()
         run: for f in $(ls /tmp/prints/* 2>/dev/null); do node android/teste/mostrar.js $f print; done
