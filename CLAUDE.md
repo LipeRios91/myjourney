@@ -968,8 +968,10 @@ nativo, em Java, sem framework.
   `hábito|data`, id da missão ou id da tarefa.
 - **Modo alarme** é por item (`alarm` na tarefa, na missão avulsa, em `habit.reminder`
   e no remédio), nunca padrão. Toca no volume do despertador até ser respondido, por no
-  máximo 10 minutos, e depois vira aviso comum. Quem toca é o aviso (`FLAG_INSISTENT`);
-  `AlarmActivity` é só a tela com os botões por cima do bloqueio, e esconde o nome do
+  máximo 10 minutos, e depois vira aviso comum. Quem toca é o aviso (`FLAG_INSISTENT`),
+  segurado por `RingService`, um da fila por vez. **Serviço + aviso colorido não é
+  enfeite**: sem isso o Android 16 junta o alarme aos outros avisos do app e ele fica
+  mudo e sem acender a tela (visto no teste). `AlarmActivity` é só a tela com os botões por cima do bloqueio, e esconde o nome do
   remédio quando o Android esconde avisos. Sem padrão de vibração próprio: ele não quis.
 - Campos de lembrete de qualquer formulário saem de `PdmReminders.selectHtml` e
   `alarmHtml`. Missão reagendada (`adiada`) continua em aberto: use `PdmHM.isOpenMission`.

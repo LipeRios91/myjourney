@@ -115,6 +115,7 @@
   // A etiqueta do lembrete diz de quem ele é: hábito|data, missão ou tarefa.
   function fromNotification(tag, act) {
     if (act === 'snooze') { snooze(tag); return; }
+    if (act === 'open' && !document.querySelector('.pdm-modal-bg.open')) pdmGoto('quests'); // tocou no alarme
     if (act !== 'done') return;
     const task = PdmProjects.getTask(tag), [habitId, date] = tag.split('|');
     const mission = task ? null : date ? PdmHM.listMissionsInRange(date, date).find((m) => m.habitId === habitId) : PdmHM.getMission(tag);

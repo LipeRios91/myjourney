@@ -12,6 +12,8 @@
 
     <!-- Alarme: acende a tela com os botões, por cima do bloqueio. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -58,6 +60,9 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:configChanges="mcc|mnc|colorMode|touchscreen|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|navigation|locale|layoutDirection" />
+
+        <!-- "systemExempted" é o tipo que o Android reserva pra alarmes de hora exata. -->
+        <service android:name=".RingService" android:exported="false" android:foregroundServiceType="systemExempted" />
 
         <receiver android:name=".Reminders" android:exported="false">
             <intent-filter>

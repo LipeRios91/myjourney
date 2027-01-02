@@ -61,7 +61,7 @@ import java.util.List;
 public class MainActivity extends Activity {
     static final String EXTRA_GO = "go", EXTRA_DOSE = "dose", EXTRA_ITEM = "item", EXTRA_ACT = "act", EXTRA_TOKEN = "token";
     private static final List<String> PLACES = Arrays.asList("missoes", "nova-tarefa", "refeicao");
-    private static final List<String> ACTS = Arrays.asList("open", "taken", "snooze");
+    private static final List<String> ACTS = Arrays.asList("open", "taken", "snooze"), ITEM_ACTS = Arrays.asList("open", "done");
     private static final int REQ_FILE = 1, REQ_SAVE = 2, REQ_NOTIFY = 3;
     private static final int SKIN = 0xFF07070B; // fundo do app web
 
@@ -360,9 +360,9 @@ public class MainActivity extends Activity {
         String go = i.getStringExtra(EXTRA_GO), dose = i.getStringExtra(EXTRA_DOSE), item = i.getStringExtra(EXTRA_ITEM), act = i.getStringExtra(EXTRA_ACT);
         String id = dose != null ? dose : item;
         if (go != null && PLACES.contains(go)) pendingHash = "#ir=" + go;
-        else if (id != null && (dose != null ? ACTS.contains(act) : "done".equals(act)) && Reminders.tokenOk(this, i.getStringExtra(EXTRA_TOKEN))) {
+        else if (id != null && (dose != null ? ACTS.contains(act) : ITEM_ACTS.contains(act)) && Reminders.tokenOk(this, i.getStringExtra(EXTRA_TOKEN))) {
             pendingHash = (dose != null ? "#dose=" : "#item=") + Uri.encode(id) + "&act=" + act;
-            new Thread(() -> Reminders.answered(getApplicationContext(), id), "heroi-resposta").start(); // botões não fecham o aviso sozinhos
+            new Thread(() -> Reminders.answered(getApplicationContext(), id), "heroi-resposta").start(); // botões não fecham o aviso sozinhos, e o alarme só para aqui
         }
         i.removeExtra(EXTRA_GO); i.removeExtra(EXTRA_DOSE); i.removeExtra(EXTRA_ITEM);
         if (pendingHash != null) pendingWasUsed = true;

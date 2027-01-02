@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v62';
+const CACHE_NAME = 'jornada-do-heroi-v63';
 const SUMMARY = { cache: 'heroi-resumo', url: './resumo-dia.json', tag: 'resumo-dia' }; // mesmo de js/day-summary.js
 // Cenas animadas da Home (js/scene.js): 2,6 MB que não mudam de versão pra versão.
 // Moram num cache à parte pra baixar uma vez só. Trocou um arquivo? Suba o número.

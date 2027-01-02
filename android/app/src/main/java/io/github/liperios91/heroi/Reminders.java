@@ -36,13 +36,12 @@ import java.util.Set;
  * próprio Android e este app conseguem chamar.
  */
 public class Reminders extends BroadcastReceiver {
-    private static final String ACTION_REMIND = "io.github.liperios91.heroi.LEMBRAR", ACTION_TICK = "io.github.liperios91.heroi.VIRADA", ACTION_SNOOZE = "io.github.liperios91.heroi.ADIAR";
+    private static final String ACTION_REMIND = "io.github.liperios91.heroi.LEMBRAR", ACTION_TICK = "io.github.liperios91.heroi.VIRADA", ACTION_SNOOZE = "io.github.liperios91.heroi.ADIAR", ACTION_DROP = "io.github.liperios91.heroi.DISPENSAR";
     private static final String CH_REMIND = "lembretes", CH_DOSE = "remedios", CH_ALARM = "alarmes", CH_SUMMARY = "resumo";
     private static final String TAG_SUMMARY = "resumo-dia", TAG_PREFIX = "r:";
     private static final String LAST = "ultimo", TOKEN = "senha-interna", SNOOZED = "adiados", RINGING = "tocando", EXTRA_ID = "id";
     private static final long LATE_MS = 6 * 3600_000L; // celular desligado na hora: ainda avisa se passou pouco
     private static final long SNOOZE_MS = 15 * 60_000L, RING_MS = 10 * 60_000L; // alarme sem resposta: depois disso vira aviso comum
-    private static final long SETTLE_MS = 3_000L; // o Android leva um instante pra listar um aviso recém-criado
 
     @Override public void onReceive(Context c, Intent intent) {
         // Boot, atualização do app, mudança de hora ou o próprio alarme: o
@@ -52,8 +51,9 @@ public class Reminders extends BroadcastReceiver {
         Context app = c.getApplicationContext();
         new Thread(() -> {
             try {
-                String id = intent.getStringExtra(EXTRA_ID);
-                if (id != null && String.valueOf(intent.getAction()).startsWith(ACTION_SNOOZE)) snooze(app, id);
+                String id = intent.getStringExtra(EXTRA_ID), action = String.valueOf(intent.getAction());
+                if (id != null && action.startsWith(ACTION_SNOOZE)) snooze(app, id);
+                else if (id != null && action.startsWith(ACTION_DROP)) answered(app, id);
                 else { refresh(app); HeroWidget.drawNow(app); }
             } finally { done.finish(); }
         }, "heroi-lembrete").start();
@@ -90,7 +90,8 @@ public class Reminders extends BroadcastReceiver {
             if (r == null || r.at > now || snoozed.optLong(id) <= now) snoozed.remove(id);
         }
         prefs.edit().putLong(LAST, now).putString(SNOOZED, snoozed.toString()).putString(RINGING, ringing.toString()).apply();
-        for (Plan.Reminder r : due) show(c, plan, r, ring.contains(r.id) ? Mode.RING : Mode.PLAIN); // depois de anotar: a tela do alarme lê a lista
+        for (Plan.Reminder r : due) if (!ring.contains(r.id)) show(c, plan, r, false);
+        RingService.sync(c); // depois de anotar: quem toca e a tela do alarme leem a lista
         summary(c, plan);
 
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -130,73 +131,50 @@ public class Reminders extends BroadcastReceiver {
         refresh(c);
     }
 
-    /** Respondido: o aviso sai. Se outro alarme estava tocando junto, ele volta a tocar. */
+    /** Respondido ou dispensado: o aviso sai, e o próximo alarme da fila, se houver, passa a tocar. */
     static synchronized void answered(Context c, String id) {
         manager(c).cancel(TAG_PREFIX + id, 1);
-        stopRinging(c, id);
+        unring(c, id);
     }
 
-    /** Para de tocar, mas o aviso continua lá pra depois. */
+    /** Para de tocar, mas o aviso fica lá pra depois. */
     static synchronized void hush(Context c, String id) {
         Plan plan = Plan.load(c);
         Plan.Reminder r = plan.reminder(id);
-        manager(c).cancel(TAG_PREFIX + id, 1);
-        if (r != null) show(c, plan, r, Mode.QUIET);
-        stopRinging(c, id);
+        if (r != null) show(c, plan, r, true);
+        unring(c, id);
     }
 
-    private static void stopRinging(Context c, String id) {
+    private static void unring(Context c, String id) {
         SharedPreferences prefs = Plan.prefs(c);
         JSONObject ringing = map(prefs, RINGING);
-        if (!ringing.has(id)) return;
-        ringing.remove(id);
+        if (ringing.remove(id) == null) return;
         prefs.edit().putString(RINGING, ringing.toString()).apply();
-        // O Android só repete o som do último aviso: os outros precisam ser chamados de novo.
-        Plan plan = Plan.load(c);
-        Set<String> there = showing(c);
-        for (String other : keys(ringing)) {
-            Plan.Reminder r = plan.reminder(other);
-            if (r == null || !there.contains(TAG_PREFIX + other)) continue;
-            manager(c).cancel(TAG_PREFIX + other, 1);
-            show(c, plan, r, Mode.RING);
-        }
+        RingService.sync(c);
     }
 
-    /** Alarme dispensado sai da lista; tocando há 10 minutos, vira aviso comum. Devolve quando conferir de novo. */
+    /** O que foi resolvido no app sai da fila; tocando há 10 minutos, vira aviso comum. Devolve quando conferir de novo. */
     private static long settle(Context c, Plan plan, JSONObject ringing, long now) {
         long wake = Long.MAX_VALUE;
-        if (ringing.length() == 0) return wake;
-        Set<String> there = showing(c);
         for (String id : keys(ringing)) {
-            long since = ringing.optLong(id);
+            long since = Math.min(now, ringing.optLong(id)); // relógio do celular pode voltar
             Plan.Reminder r = plan.reminder(id);
-            boolean gone = r == null || since > now || (now - since > SETTLE_MS && !there.contains(TAG_PREFIX + id));
-            if (!gone && now - since < RING_MS) { wake = Math.min(wake, since + RING_MS); continue; }
+            if (r != null && now - since < RING_MS) { wake = Math.min(wake, since + RING_MS); continue; }
             ringing.remove(id);
-            if (!gone) { manager(c).cancel(TAG_PREFIX + id, 1); show(c, plan, r, Mode.QUIET); }
+            if (r != null) show(c, plan, r, true);
         }
         return wake;
     }
 
-    /** O que está tocando agora, do mais antigo pro mais novo. Sem trava: a tela do alarme chama. */
+    /** Fila do que está tocando. Sem trava: a tela do alarme e o serviço chamam. */
     static List<Plan.Reminder> ringing(Context c) {
         List<Plan.Reminder> out = new ArrayList<>();
         JSONObject ringing = map(Plan.prefs(c), RINGING);
-        if (ringing.length() == 0) return out;
-        long now = System.currentTimeMillis();
-        Set<String> there = showing(c);
-        for (Plan.Reminder r : Plan.load(c).reminders) {
-            if (ringing.has(r.id) && (there.contains(TAG_PREFIX + r.id) || now - ringing.optLong(r.id) < SETTLE_MS)) out.add(r);
-        }
+        if (ringing.length() > 0) for (Plan.Reminder r : Plan.load(c).reminders) if (ringing.has(r.id)) out.add(r);
         return out;
     }
 
     private static NotificationManager manager(Context c) { return (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); }
-    private static Set<String> showing(Context c) {
-        Set<String> out = new HashSet<>();
-        for (StatusBarNotification n : manager(c).getActiveNotifications()) if (n.getTag() != null) out.add(n.getTag());
-        return out;
-    }
     private static JSONObject map(SharedPreferences prefs, String key) {
         try { return new JSONObject(prefs.getString(key, "{}")); } catch (JSONException e) { return new JSONObject(); }
     }
@@ -241,29 +219,48 @@ public class Reminders extends BroadcastReceiver {
         return new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_heroi).setColor(plan.accent);
     }
 
-    /** RING repete som e vibração até ser respondido; QUIET aparece sem fazer barulho. */
-    private enum Mode { PLAIN, RING, QUIET }
-
-    private static void show(Context c, Plan plan, Plan.Reminder r, Mode mode) {
+    /** quiet: aparece sem fazer barulho. */
+    private static void show(Context c, Plan plan, Plan.Reminder r, boolean quiet) {
         if (!allowed(c)) return;
+        Notification.Builder b = reminder(c, plan, r, r.dose.isEmpty() ? CH_REMIND : CH_DOSE)
+                .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true)
+                .setContentIntent(r.dose.isEmpty() ? open(c, "missoes") : activity(c, answer(c, r, "open")));
+        if (quiet) b.setGroup("quieto").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+        manager(c).notify(TAG_PREFIX + r.id, 1, b.build());
+    }
+
+    /**
+     * Aviso do alarme, mostrado por RingService: repete som e vibração até ser
+     * respondido. Colorido de propósito, e não só pela beleza: no Android 16 é
+     * isso, junto do serviço, que impede o sistema de juntá-lo aos outros avisos
+     * do app, o que o deixaria mudo e sem acender a tela.
+     */
+    static Notification alarm(Context c, Plan.Reminder r) {
+        channels(c);
+        Notification n = reminder(c, Plan.load(c), r, CH_ALARM)
+                .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setColorized(true)
+                .setContentIntent(activity(c, answer(c, r, "open")))
+                .setDeleteIntent(receiver(c, ACTION_DROP, r.id)) // arrastou pro lado: viu
+                .setFullScreenIntent(activity(c, new Intent(c, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)), true).build();
+        n.flags |= Notification.FLAG_INSISTENT;
+        return n;
+    }
+
+    private static Notification.Builder reminder(Context c, Plan plan, Plan.Reminder r, String channel) {
         boolean dose = !r.dose.isEmpty();
-        Notification.Builder b = base(c, plan, mode == Mode.RING ? CH_ALARM : dose ? CH_DOSE : CH_REMIND)
+        Notification.Builder b = base(c, plan, channel)
                 .setContentTitle(r.title.isEmpty() ? "Herói" : r.title).setContentText(r.text)
-                .setStyle(new Notification.BigTextStyle().bigText(r.text))
-                .setCategory(mode == Mode.RING ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER).setAutoCancel(true).setWhen(r.at).setShowWhen(true)
-                .setContentIntent(dose ? activity(c, answer(c, r, "open")) : open(c, "missoes"));
-        if (dose) {
-            // Some da tela bloqueada se o Android estiver configurado pra esconder conteúdo.
-            b.setVisibility(Notification.VISIBILITY_PRIVATE)
-                    .setPublicVersion(base(c, plan, CH_DOSE).setContentTitle("Herói").setContentText("Você tem um lembrete de saúde.").build())
-                    .addAction(action("Tomei", activity(c, answer(c, r, "taken"))));
-        } else if (r.done) b.addAction(action("Feito", activity(c, answer(c, r, "done"))));
-        if (dose || r.done) b.addAction(action("Adiar 15 min", PendingIntent.getBroadcast(c, 0, new Intent(c, Reminders.class).setAction(ACTION_SNOOZE + "." + r.id).putExtra(EXTRA_ID, r.id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)));
-        if (mode == Mode.RING) b.setFullScreenIntent(activity(c, new Intent(c, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)), true);
-        if (mode == Mode.QUIET) b.setGroup("quieto").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
-        Notification n = b.build();
-        if (mode == Mode.RING) n.flags |= Notification.FLAG_INSISTENT;
-        manager(c).notify(TAG_PREFIX + r.id, 1, n);
+                .setStyle(new Notification.BigTextStyle().bigText(r.text)).setWhen(r.at).setShowWhen(true);
+        // Remédio some da tela bloqueada se o Android estiver configurado pra esconder conteúdo.
+        if (dose) b.setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(base(c, plan, channel).setContentTitle("Herói").setContentText("Você tem um lembrete de saúde.").build());
+        if (dose || r.done) b.addAction(action(dose ? "Tomei" : "Feito", activity(c, answer(c, r, dose ? "taken" : "done")))).addAction(action("Adiar 15 min", receiver(c, ACTION_SNOOZE, r.id)));
+        return b;
+    }
+    /** Só pra cumprir a regra do serviço quando o alarme acaba antes de ele começar. */
+    static Notification leaving(Context c) { channels(c); return base(c, Plan.load(c), CH_SUMMARY).setContentTitle("Herói").build(); }
+    private static PendingIntent receiver(Context c, String action, String id) {
+        return PendingIntent.getBroadcast(c, 0, new Intent(c, Reminders.class).setAction(action + "." + id).putExtra(EXTRA_ID, id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static Notification.Action action(String title, PendingIntent p) { return new Notification.Action.Builder(null, title, p).build(); }

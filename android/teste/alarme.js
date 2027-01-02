@@ -7,6 +7,9 @@ const note = (re) => { const all = notes().split(/\n(?=\s*NotificationRecord\()/
 const clock = (ms) => sh(`date -u @${Math.floor(ms / 1000)}; am broadcast -a android.intent.action.TIME_SET --receiver-foreground >/dev/null`);
 const nowMs = () => Number(sh('date +%s').trim()) * 1000;
 const sleepPhone = async () => { sh('input keyevent SLEEP'); await sleep(1500); };
+// O Android anota cada vez que um aviso vibra ou toca: notification_alert [chave, vibrou, tocou, ...]
+const alerts = () => sh('logcat -d -b events -s notification_alert').split('\n').filter((l) => l.includes(PKG));
+const alerted = (n) => alerts().slice(n).filter((l) => /,1,1,|,1,0,|,0,1,/.test(l.slice(l.indexOf('[')))).length;
 const awake = () => /mWakefulness=Awake/.test(sh('dumpsys power'));
 const alarmOn = () => awake() && /AlarmActivity/.test(front());
 // Retrato do estado quando algo não acontece
@@ -39,10 +42,11 @@ const diag = (why) => { console.log('   ---', why, sh('date').trim(), '|', front
   let text = nodes().map((n) => n.text).join('|'); t('mostra a tarefa e os três botões', /Entregar o relatório|lembrete de saúde/.test(text) && /Adiar 15 min/.test(text) && /Parar/.test(text), text); t('remédio não aparece na tela bloqueada', !/Vitamina/.test(text), text);
 
   // Adiar sem desbloquear: sai um, o outro continua tocando
+  t('o Android registrou que tocou', alerted(0) > 0, alerts().slice(-4).join('\n')); let seen = alerts().length;
   const first = /lembrete de saúde/.test(text) ? 'dose' : 'tarefa'; await tap(/^Adiar 15 min$/); await sleep(2500); text = nodes().map((n) => n.text).join('|'); shot('a2-segundo-alarme');
-  t('adiar mostra o outro alarme', alarmOn() && (first === 'dose' ? /Entregar o relatório/ : /lembrete de saúde/).test(text), text); const other = note(first === 'dose' ? /Entregar o relatório/ : /Hora de tomar/); t('que voltou a tocar', other && other.ring, other); t('o adiado saiu', !note(first === 'dose' ? /Hora de tomar/ : /Entregar o relatório/));
+  t('adiar mostra o outro alarme', alarmOn() && (first === 'dose' ? /Entregar o relatório/ : /lembrete de saúde/).test(text), text); const other = note(first === 'dose' ? /Entregar o relatório/ : /Hora de tomar/); t('que voltou a tocar', other && other.ring && alerted(seen) > 0, [other, alerts().slice(seen)]); t('o adiado saiu', !note(first === 'dose' ? /Hora de tomar/ : /Entregar o relatório/));
   t('nada abriu o app', !/MainActivity/.test(front()));
-  await tap(/^Parar$/); await sleep(2500); t('parar fecha a tela', !alarmOn(), front()); const quiet = note(first === 'dose' ? /Entregar o relatório/ : /Hora de tomar/); t('e deixa o aviso calado', quiet && !quiet.ring, quiet); t('vibração parou', !/IsVibrating: true|mCurrentVibration: (?!null)\S/.test(sh('dumpsys vibrator_manager')), '');
+  await tap(/^Parar$/); await sleep(2500); t('parar fecha a tela', !alarmOn(), front()); const quiet = note(first === 'dose' ? /Entregar o relatório/ : /Hora de tomar/); t('e deixa o aviso calado', quiet && !quiet.ring, quiet); t('o serviço do alarme saiu', !/ServiceRecord[^\n]*RingService/.test(sh('dumpsys activity services ' + PKG)));
   sh('input keyevent SLEEP'); await sleep(800); shot('a3-depois');
 
   // O adiado volta 15 minutos depois, ainda com o app fechado
@@ -57,9 +61,9 @@ const diag = (why) => { console.log('   ---', why, sh('date').trim(), '|', front
   t('nada foi concluído sozinho', await js("return PdmProjects.listOpenUntil(todayISO()).length===2&&PdmHealth.dosesOn(todayISO()).every(d=>d.status==='pendente')"));
 
   // "Feito" na tela do alarme, com senha, e com a barra já cheia de avisos do app
-  for (const n of ['Um', 'Dois', 'Três', 'Quatro']) await mk('Aviso ' + n, 2, false); await sleep(900); clock(nowMs() + 125000); await until(() => note(/Aviso Quatro/), 15000, 600); diag('barra cheia');
+  for (const n of ['Um', 'Dois', 'Três', 'Quatro']) await mk('Aviso ' + n, 2, false); await sleep(900); clock(nowMs() + 125000); await until(() => note(/Aviso Quatro/), 15000, 600); await sleep(1500); diag('barra cheia'); seen = alerts().length;
   await mk('Ligar pro banco', 2, true); const id = await js('return window.__last'); await sleep(900); sh('input keyevent HOME'); await sleep(600); await sleepPhone(); clock(nowMs() + 125000);
-  t('com a barra cheia também acende a tela', !!(await until(alarmOn, 15000, 600)) || diag('barra cheia, alarme')); await sleep(1800); shot('a4-alarme-tarefa'); t('alarme da tarefa na tela', /Ligar pro banco/.test(nodes().map((n) => n.text).join('|'))); await tap(/^Feito$/); await sleep(2000); const hushed = note(/Ligar pro banco/); t('calou na hora', hushed && !hushed.ring, hushed); shot('a5-senha');
+  t('com a barra cheia também acende a tela', !!(await until(alarmOn, 15000, 600)) || diag('barra cheia, alarme')); t('e toca', alerted(seen) > 0, alerts().slice(seen)); await sleep(1800); shot('a4-alarme-tarefa'); t('alarme da tarefa na tela', /Ligar pro banco/.test(nodes().map((n) => n.text).join('|'))); await tap(/^Feito$/); await sleep(2000); const hushed = note(/Ligar pro banco/); t('calou na hora', hushed && !hushed.ring, hushed); shot('a5-senha');
   sh('input text 1234; input keyevent ENTER'); await sleep(3500); await attach(); await ready(); t('desbloqueou e marcou a tarefa', !!await until(() => js(`return PdmProjects.getTask('${id}').done`), 9000, 500), front()); await sleep(500); shot('a6-feito'); t('aviso saiu', !note(/Ligar pro banco/)); t('a tela do alarme não sobrou', !alarmOn());
   sh('locksettings clear --old 1234; locksettings set-disabled true'); await sleep(800);
 
@@ -69,6 +73,14 @@ const diag = (why) => { console.log('   ---', why, sh('date').trim(), '|', front
   await until(() => { sh('cmd statusbar expand-notifications'); return find(/Comprar pão/); }, 12000, 1200); await sleep(900); let done = null;
   for (let i = 0; i < 4 && !done; i++) { done = find(/^Feito$/i); if (done) { shot('a7-aviso'); sh(`input tap ${Math.round(done.x)} ${Math.round(done.y)}`); break; } const e = find(/^Expand$/i); if (e) sh(`input tap ${Math.round(e.x)} ${Math.round(e.y)}`); await sleep(1300); }
   await sleep(1500); sh('cmd statusbar collapse'); await sleep(2500); await attach(); await ready(); t('Feito no aviso marca com o app fechado', !!done && await until(() => js(`return PdmProjects.getTask('${id2}').done`), 9000, 500), done ? 'não marcou' : 'botão não apareceu');
+
+  // Arrastar o alarme pro lado e tocar nele também param o som
+  const quietNow = (re) => !note(re) && !/ServiceRecord[^\n]*RingService/.test(sh('dumpsys activity services ' + PKG)), ringingNow = (re) => until(() => { const n = note(re); return n && n.ring; }, 15000, 600);
+  await mk('Alarme em uso', 2, true); await sleep(900); sh('input keyevent HOME'); await sleep(600); clock(nowMs() + 125000); await ringingNow(/Alarme em uso/); await sleep(1500); shot('a8-em-uso'); t('com o celular em uso não toma a tela', !alarmOn(), front());
+  await until(() => { sh('cmd statusbar expand-notifications'); return find(/Alarme em uso/); }, 12000, 1200); await sleep(700); shot('a9-barra'); await tap(/Alarme em uso/); await sleep(2500); await attach(); await ready(); t('tocar no alarme abre o app e para o som', !!(await until(() => quietNow(/Alarme em uso/), 5000, 500)) && await js("return document.querySelector('.pdm-view.active').dataset.view==='quests'&&PdmProjects.listOpenUntil(todayISO()).some(t=>t.title==='Alarme em uso')"), note(/Alarme em uso/));
+  // O Android encerra o app no meio do alarme: ele volta
+  await mk('Resistente', 2, true); await sleep(900); sh('input keyevent HOME'); await sleep(600); clock(nowMs() + 125000); await ringingNow(/Resistente/); kill(); await sleep(500); t('alarme volta depois de o app ser encerrado', !!(await until(() => { const n = note(/Resistente/); return n && n.ring && sh('pidof ' + PKG).trim(); }, 25000, 800)) || diag('encerrado'));
+  start(); await sleep(1500); await attach(); await ready(); await js("PdmProjects.listOpenUntil(todayISO()).forEach(t=>PdmProjects.deleteTask(t.id));pdmRenderAll()"); t('apagar a tarefa no app cala o alarme', !!(await until(() => quietNow(/Resistente/), 8000, 600)), note(/Resistente/));
 
   // Segurança: outro app não marca nada, não adia e não abre a tela do alarme
   await mk('Protegida', 600, true); const id3 = await js('return window.__last'); start(`--es item '${id3}' --es act done --es token 123`); await sleep(1500); t('sem a senha interna não marca', await js(`return !PdmProjects.getTask('${id3}').done`));
