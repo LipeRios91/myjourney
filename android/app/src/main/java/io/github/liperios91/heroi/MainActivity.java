@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private android.view.View bar;
     private JavaScriptReplyProxy page;
     private String pendingHash;
-    private boolean loadFailed;
+    private boolean loadFailed, waitingBack;
     private ValueCallback<Uri[]> fileCallback;
     private File photo;
     private String saveText;
@@ -88,9 +88,15 @@ public class MainActivity extends Activity {
         paintBar();
         readIntent(getIntent());
         createWeb();
-        opening = new OpeningView(this);
-        root.addView(opening, match());
-        web.loadUrl(BuildConfig.BASE_URL);
+        if (oldWebView() && !Plan.prefs(this).getBoolean("navegador-antigo", false)) {
+            notice("FALTA UMA ATUALIZAÇÃO", "O Herói usa o navegador do Android, e o deste celular está antigo. Atualize o Android System WebView na Play Store e abra de novo.", "Atualizar",
+                    () -> tryOpen(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview")), new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))),
+                    "Abrir mesmo assim", () -> { Plan.prefs(this).edit().putBoolean("navegador-antigo", true).apply(); web.loadUrl(BuildConfig.BASE_URL); hideOffline(); });
+        } else {
+            opening = new OpeningView(this);
+            root.addView(opening, match());
+            web.loadUrl(BuildConfig.BASE_URL);
+        }
         Reminders.refresh(this);
         HeroWidget.update(this);
     }
@@ -184,6 +190,13 @@ public class MainActivity extends Activity {
         root.addView(web, 0, p);
     }
 
+    /** O visual do app usa recursos do Chrome 111 (2023) em diante. */
+    private boolean oldWebView() {
+        android.content.pm.PackageInfo p = WebViewCompat.getCurrentWebViewPackage(this);
+        if (p == null || p.versionName == null) return false;
+        try { return Integer.parseInt(p.versionName.split("\\.")[0]) < 111; } catch (NumberFormatException e) { return false; }
+    }
+
     private static boolean isOurs(Uri u) {
         Uri base = Uri.parse(BuildConfig.BASE_URL);
         return base.getScheme().equals(u.getScheme()) && base.getAuthority().equals(u.getAuthority()) && u.getPath() != null && u.getPath().startsWith(base.getPath());
@@ -203,6 +216,12 @@ public class MainActivity extends Activity {
 
     private void showOffline() {
         if (opening != null) { OpeningView o = opening; opening = null; o.leave(true, () -> root.removeView(o)); }
+        notice("SEM CONEXÃO", "A primeira abertura precisa de internet. Depois disso o app funciona offline. Seus registros não se perdem.",
+                "Tentar de novo", () -> web.loadUrl(BuildConfig.BASE_URL), null, null);
+    }
+
+    /** Tela própria pra quando a página não pode aparecer. */
+    private void notice(String heading, String body, String button, Runnable act, String second, Runnable act2) {
         web.setVisibility(WebView.INVISIBLE);
         if (offline != null) return;
         float d = getResources().getDisplayMetrics().density;
@@ -212,17 +231,23 @@ public class MainActivity extends Activity {
         offline.setPadding((int) (32 * d), 0, (int) (32 * d), 0);
         offline.setBackgroundColor(SKIN);
         TextView title = new TextView(this);
-        title.setText("SEM CONEXÃO");
+        title.setText(heading);
         title.setTypeface(Art.anton(this)); title.setTextSize(34); title.setTextColor(Color.WHITE); title.setRotation(-3); title.setGravity(Gravity.CENTER);
         TextView text = new TextView(this);
-        text.setText("A primeira abertura precisa de internet. Depois disso o app funciona offline. Seus registros não se perdem.");
+        text.setText(body);
         text.setTextSize(16); text.setTextColor(0xFFC9C6D6); text.setGravity(Gravity.CENTER); text.setPadding(0, (int) (16 * d), 0, (int) (24 * d));
         Button again = new Button(this);
         int accent = Plan.load(this).accent;
-        again.setText("Tentar de novo"); again.setAllCaps(false); again.setTypeface(Art.oswald(this)); again.setTextSize(18);
+        again.setText(button); again.setAllCaps(false); again.setTypeface(Art.oswald(this)); again.setTextSize(18);
         again.setTextColor(Art.onAccent(accent)); again.setBackgroundColor(accent); again.setPadding((int) (28 * d), 0, (int) (28 * d), 0); again.setMinHeight((int) (52 * d));
-        again.setOnClickListener(v -> web.loadUrl(BuildConfig.BASE_URL));
+        again.setOnClickListener(v -> act.run());
         offline.addView(title); offline.addView(text); offline.addView(again, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (second != null) {
+            TextView other = new TextView(this);
+            other.setText(second); other.setTypeface(Art.oswald(this)); other.setTextSize(16); other.setTextColor(Color.WHITE); other.setGravity(Gravity.CENTER); other.setMinHeight((int) (48 * d)); other.setPadding((int) (16 * d), 0, (int) (16 * d), 0);
+            other.setOnClickListener(v -> act2.run());
+            offline.addView(other);
+        }
         FrameLayout.LayoutParams p = match();
         p.setMargins(edges[0], edges[1], edges[2], edges[3]);
         root.addView(offline, p);
@@ -251,6 +276,7 @@ public class MainActivity extends Activity {
             case "save": saveFile(m.optString("name"), m.optString("text")); break;
             case "open": openSystem(m.optString("what")); break;
             case "haptic": haptic(m.optString("kind")); break;
+            case "back": if (waitingBack) { waitingBack = false; if (!m.optBoolean("handled")) moveTaskToBack(true); } break;
             default: break;
         }
     }
@@ -415,7 +441,10 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (offline == null && web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+        if (offline != null || page == null || waitingBack) { waitingBack = false; moveTaskToBack(true); return; }
+        waitingBack = true;
+        send("back");
+        web.postDelayed(() -> { if (waitingBack) { waitingBack = false; moveTaskToBack(true); } }, 900); // página travada não prende a pessoa
     }
 
     @Override protected void onDestroy() {

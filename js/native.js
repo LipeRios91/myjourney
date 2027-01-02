@@ -3,8 +3,8 @@
 // tudo aqui vira "não faz nada". Nenhum dado nasce aqui: isto só conta pro
 // celular o que avisar, o que mostrar no widget e qual a cor do tema.
 //
-// Mensagens: hello, plan, login, logout, notifications, save, open, haptic (daqui
-// pra lá) e info, go, login, saved (de lá pra cá). A lista do outro lado é
+// Mensagens: hello, plan, login, logout, notifications, save, open, haptic, back
+// (daqui pra lá) e info, go, login, saved, back (de lá pra cá). A lista do outro lado é
 // fechada: ver onMessage em MainActivity.java.
 
 (function () {
@@ -25,6 +25,7 @@
     if (m.type === 'info') { info = m; answer('info', m); render(); }
     if (m.type === 'login') answer('login', m);
     if (m.type === 'saved') answer('saved', m);
+    if (m.type === 'back') post('back', { handled: !!window.pdmNavBack() });
     if (m.type === 'go' && /^#(ir|dose)=/.test(m.hash)) {
       // Troca o endereço sem criar entrada no histórico: o Voltar não pode
       // passar por um atalho já usado.

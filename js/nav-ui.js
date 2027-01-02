@@ -229,9 +229,17 @@
 
   window.addEventListener('popstate', () => {
     if (/^#(ir|dose)=/.test(location.hash)) return; // atalho do ícone, não é Voltar (js/day-summary.js)
-    if (!closeTopLayer() && currentView && currentView !== 'home') window.pdmGoto('home');
+    pdmNavBack();
     syncBackGuard();
   });
+  // Desfaz uma camada; false = já está na Home limpa. O app Android chama direto
+  // (js/native.js), porque o histórico do WebView ignora o que abriu sem toque.
+  function pdmNavBack() {
+    if (closeTopLayer()) return true;
+    if (!currentView || currentView === 'home') return false;
+    window.pdmGoto('home');
+    return true;
+  }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeTopLayer(); return; }
     // Linhas clicáveis (role="button") respondem ao teclado como um botão.
@@ -252,5 +260,5 @@
   function pdmGotoBody() { pdmGoto(window.PdmWorkouts && PdmWorkouts.getActive() ? 'treinos' : bodyView); }
   function pdmNavSetSubpage(close) { closeSubpage = close || null; root().style.setProperty('--dir', close ? 1 : -1); playEnter(); if (close) window.scrollTo(0, 0); }
 
-  Object.assign(window, { pdmToggleMenu, pdmNavBeforeGoto, pdmNavOnGoto, pdmNavSetSubpage, pdmGotoBody, pdmPlayDone, pdmCutoutHtml: cutoutHtml });
+  Object.assign(window, { pdmToggleMenu, pdmNavBeforeGoto, pdmNavOnGoto, pdmNavBack, pdmNavSetSubpage, pdmGotoBody, pdmPlayDone, pdmCutoutHtml: cutoutHtml });
 })();

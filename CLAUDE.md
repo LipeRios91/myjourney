@@ -951,7 +951,8 @@ nativo, em Java, sem framework.
   Mensagem nova precisa funcionar com APK antigo, que a ignora.
 - **Segurança, não afrouxe**: só o endereço do site abre dentro do app, sem acesso a
   arquivo, sem HTTP, sem backup do Android, receptores não exportados; marcar dose
-  de fora exige a senha interna; nome de remédio não aparece na tela bloqueada.
+  de fora exige a senha interna; aviso de remédio é privado (some da tela bloqueada
+  quando o Android está configurado pra esconder conteúdo).
 - **Login**: Credential Manager devolve um comprovante que entra em
   `signInWithCredential`. Depende de o app estar registrado no Firebase com o nome
   do pacote e o SHA-1 da chave de assinatura. `googleClientId` é público.
@@ -966,7 +967,7 @@ nativo, em Java, sem framework.
 - **Widget** (`HeroWidget.java`): uma imagem desenhada, porque widget não aceita
   forma torta nem fonte própria. Remédio não aparece nele.
 - **Testes**: `.claude/tools/fluxo-apk.js` (a web com um Android falso) e o workflow
-  `android.yml`, que compila e roda `android/teste/celular.js` em Android 15 e 10
+  `android.yml`, que compila e roda `android/teste/celular.js` em Android 16, 15 e 10
   emulados. Push só em `android/` não publica o site.
 
 ## Dieta (registro de calorias e macronutrientes)

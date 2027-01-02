@@ -121,11 +121,16 @@ public class HeroWidget extends AppWidgetProvider {
             if (fh > h * 1.5f) { fh = h * 1.5f; fw = fh / ratio; }
             float top = Math.max(h * 0.05f, h - fh);
             p.setFilterBitmap(true);
+            // Corte torto: capa e braço não invadem a lista nem terminam em linha reta.
+            k.save();
+            if (!done) k.clipPath(poly(0, 0, art * 1.06f, 0, art * 0.94f, h, 0, h));
             k.drawBitmap(fig, null, new RectF(art / 2 - fw / 2, top, art / 2 + fw / 2, top + fh), p);
+            k.restore();
             fig.recycle();
+            if (!done) { p.setColor(Color.WHITE); k.drawPath(poly(art * 1.055f, 0, art * 1.055f + 2.6f, 0, art * 0.94f + 1.2f, h, art * 0.94f, h), p); }
         }
         // Texto sobre tinta: no dia completo a placa é da cor, então ele ganha a própria.
-        float x = art + 8, right = w - 14;
+        float x = art + 13, right = w - 14;
         if (done) { p.setColor(Art.INK); k.drawPath(poly(x - 12, h * 0.16f, w, h * 0.05f, w, h * 0.98f, x - 20, h * 0.92f), p); }
         k.restore();
 

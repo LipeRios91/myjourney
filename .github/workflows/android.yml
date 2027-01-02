@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [35, 29]
+        api: [36, 35, 29]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

@@ -47,5 +47,7 @@ const med=await a.ev(()=>JSON.parse(__msgs.filter(m=>m.type==='plan').pop().plan
 const dose=med.find(r=>r.at>Date.now()).dose;await a.ev(d=>__say({type:'go',hash:'#dose='+encodeURIComponent(d)+'&act=taken'}),dose);await a.wait(600);t('Tomei pela notificação',await a.ev(d=>PdmHealth.getDose(d).status==='tomada',dose));
 await a.ev(()=>__say({type:'go',hash:'javascript:alert(1)'}));await a.wait(100);
 await a.ev(()=>{pdmGoto('saude');pdmHealthTab('lembretes')});await a.wait(700);t('lembretes dizem a verdade',/tocam mesmo com o app fechado/.test(await p.innerText('#pdmHealthRoot')));await p.screenshot({path:OUT+'05-lembretes.png'});
+const back=async()=>{await a.ev(()=>__say({type:'back'}));await a.wait(450);return a.ev(()=>[__msgs.filter(m=>m.type==='back').pop().handled,document.querySelector('.pdm-view.active').dataset.view,!!document.querySelector('.pdm-modal-bg.open')])};
+await a.ev(()=>pdmOpenTask());await a.wait(200);const b1=await back(),b2=await back(),b3=await back();t('Voltar: janela, Home, sair',JSON.stringify([b1,b2,b3])==='[[true,"saude",false],[true,"home",false],[false,"home",false]]',[b1,b2,b3]);
 await a.ev(()=>PdmSync.disconnect());await a.wait(200);t('sair avisa o celular',await a.ev(()=>__msgs.some(m=>m.type==='logout')));
 t('sem erros',!a.errors.length&&!web.errors.length,[a.errors,web.errors]);console.log(ok,'ok, falhas',bad,'erros',JSON.stringify(a.errors));await b.close()})().catch(e=>{console.log('QUEBROU',e.message.slice(0,900));process.exit(1)});

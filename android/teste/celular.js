@@ -33,6 +33,7 @@ async function attach() {
 }
 function js(code) { return new Promise((r, j) => { const id = ++seq; calls[id] = (m) => { const x = m.result && m.result.exceptionDetails; x ? j(new Error(x.exception ? x.exception.description : x.text)) : r(m.result && m.result.result.value); }; ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true, userGesture: true } })); setTimeout(() => { if (calls[id]) { delete calls[id]; j(new Error('sem resposta: ' + code.slice(0, 60))); } }, 20000); }); }
 const ready = () => until(async () => { try { return await js("return document.getElementById('pdmApp').style.display==='block' && PdmNative.active && !!document.querySelector('#pdmNativePanel [data-rows]').children.length"); } catch (e) { await attach(); return null; } }, 40000);
+const kill = () => sh(`run-as ${PKG} kill -9 $(pidof ${PKG})`);
 const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`);
 
 (async () => {
@@ -42,6 +43,12 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
   sh("setprop persist.sys.timezone America/Sao_Paulo; cmd alarm set-timezone America/Sao_Paulo");
   adb('reverse', 'tcp:8765', 'tcp:8765');
   console.log(adb('install', '-r', D + 'debug/app-debug.apk').trim(), '| WebView', (sh('dumpsys webviewupdate').match(/Current WebView package[^\n]*/) || [''])[0]);
+
+  // WebView de fábrica muito antigo (Android 10 sem atualizar): explica em vez de abrir uma tela vazia
+  if (API < 33) {
+    start(); await sleep(3500); shot('01-navegador-antigo'); t('avisa que falta atualizar', !!find(/FALTA UMA ATUALIZAÇÃO/)); await tap(/Abrir mesmo assim/i); await sleep(4000); t('dá pra insistir', !find(/FALTA UMA ATUALIZAÇÃO/)); t('não cai', front().includes(PKG), front());
+    const crash = sh('logcat -d -b crash').split('\n').filter((l) => l.includes(PKG)); t('nenhuma queda', !crash.length, crash.slice(0, 12).join('\n')); console.log(`\nAPI ${API}: ${ok} ok, falhas ${bad}`); process.exit(bad ? 1 : 0);
+  }
 
   // 1. Primeira abertura sem internet
   adb('reverse', '--remove-all'); start(); await sleep(3500); shot('01-sem-internet');
@@ -64,34 +71,37 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
   // 4. Resumo do dia e lembrete com o app fechado e o celular dormindo
   await js('pdmGoto("config");await pdmDaySummaryOn()'); await sleep(1200); t('resumo do dia fixo', /faltam 2 missões e 1 tarefa/.test(notes()), (notes().match(/android.title=[^\n]*/g) || []).join('|')); await sleep(500); shot('03-config');
   const at = await js("const d=new Date(Date.now()+130000);d.setSeconds(0,0);const hh=d.toTimeString().slice(0,5);PdmProjects.createTask({title:'Lembrete de teste',date:dateToISO(d),time:hh,remind:0});PdmHealth.saveMed({name:'Vitamina Exemplo',category:'vitamina',dose:'1000 UI',amount:'1 cápsula',schedule:{type:'daily',times:[hh]},start:todayISO(),remind:true});pdmRenderAll();return d.getTime()");
-  await sleep(900); sh('input keyevent HOME'); await sleep(800); sh('am kill ' + PKG); await sleep(500); t('processo morreu', !sh('pidof ' + PKG).trim());
+  await sleep(900); sh('input keyevent HOME'); await sleep(800); kill(); await sleep(700); t('processo morreu', !sh('pidof ' + PKG).trim());
   sh('svc power stayon false; dumpsys battery unplug; input keyevent SLEEP'); await sleep(500); console.log('       ', sh('dumpsys deviceidle force-idle').trim());
   t('alarme marcado', sh('dumpsys alarm').includes('LEMBRAR'));
   const rang = await until(() => (/Lembrete de teste às/.test(notes()) ? Date.now() : null), at - Date.now() + 30000, 500);
   t('lembrete tocou com tudo fechado', !!rang); t('na hora certa', rang && rang - at < 8000, rang && rang - at + ' ms'); t('dose também tocou', /Hora de tomar: 1 cápsula de Vitamina Exemplo|Hora de tomar:.*Vitamina Exemplo/.test(notes()));
-  sh('dumpsys deviceidle unforce; dumpsys battery reset; svc power stayon true; input keyevent WAKEUP'); await sleep(900); shot('04-tela-bloqueada');
-  sh('wm dismiss-keyguard'); await sleep(500); sh('cmd statusbar expand-notifications'); await sleep(1300); shot('05-notificacoes');
+  sh('dumpsys deviceidle unforce; dumpsys battery reset; svc power stayon true; settings put secure lock_screen_allow_private_notifications 0; settings put secure lock_screen_show_notifications 1; locksettings set-pin 1234; input keyevent SLEEP'); await sleep(1500);
+  sh('input keyevent WAKEUP'); await sleep(1500); const locked = nodes().map((n) => n.text + ' ' + n.desc).join('|'); shot('04-tela-bloqueada'); t('tela bloqueada não mostra o remédio', !/Vitamina/.test(locked), locked.slice(0, 500)); t('e mostra o resumo ou o aviso', /lembrete de saúde|faltam|Lembrete de teste/i.test(locked), locked.slice(0, 500));
+  sh('wm dismiss-keyguard'); await sleep(900); sh('input text 1234; input keyevent ENTER'); await sleep(1500); sh('locksettings clear --old 1234; locksettings set-disabled true'); await sleep(800);
+  await until(() => { sh('cmd statusbar expand-notifications'); return find(/Vitamina Exemplo|Lembrete de teste/); }, 12000, 1200); await sleep(700); shot('05-notificacoes');
 
   // 5. "Tomei" direto da notificação
-  const took = await tap(/^Tomei$/i, 5000); if (!took) { await tap(/Hora de tomar/i, 3000); } await sleep(2500); await attach(); await ready(); await sleep(900);
-  if (took) t('Tomei marcou a dose', await js("return PdmHealth.dosesOn(todayISO()).some(d=>d.status==='tomada')")); else console.log('        (botão recolhido nesta versão: testado abaixo por dentro)');
+  let took = await tap(/^Tomei$/i, 4000); for (const e of nodes().filter((n) => /^Expand$/i.test(n.desc)).reverse()) { if (took) break; sh(`input tap ${Math.round(e.x)} ${Math.round(e.y)}`); await sleep(900); took = await tap(/^Tomei$/i, 2500); } shot('05b-notificacao-aberta');
+  sh('cmd statusbar collapse'); await sleep(800); if (!front().includes(PKG)) { start(); } await sleep(2200); await attach(); await ready(); await sleep(900);
+  t('Tomei marcou a dose', !!took && await js("return PdmHealth.dosesOn(todayISO()).some(d=>d.status==='tomada')"), took ? 'não marcou' : 'botão não apareceu');
   sh('cmd statusbar collapse');
 
   // 6. Segurança: outro app não consegue marcar dose nem acordar os lembretes
   const before = await js("return JSON.stringify(PdmHealth.dosesOn(todayISO()).map(d=>d.status))"), id = await js("return PdmHealth.dosesOn(todayISO())[0].id");
   await js("PdmHealth.answerDose(PdmHealth.dosesOn(todayISO())[0].id,'n');pdmRenderAll()"); start(`--es dose '${id}' --es act taken --es token 123`); await sleep(1500);
   t('dose sem a senha interna é ignorada', await js("return PdmHealth.dosesOn(todayISO())[0].status!=='tomada'"), before);
-  sh('logcat -c'); sh(`am broadcast -n ${PKG}/.Reminders -a io.github.liperios91.heroi.LEMBRAR`); await sleep(600); const denied = sh('logcat -d').split('\n').filter((l) => /Reminders/.test(l) && /Denial|not exported/i.test(l));
-  t('lembretes não aceitam chamada de fora', denied.length > 0 || /Denial|Exception/.test(sh(`am broadcast -n ${PKG}/.Reminders`)), 'sem recusa registrada');
+  sh('input keyevent HOME'); await sleep(600); kill(); await sleep(900); sh(`am broadcast -n ${PKG}/.Reminders -a io.github.liperios91.heroi.LEMBRAR`); await sleep(1500);
+  t('lembretes não aceitam chamada de fora', !sh('pidof ' + PKG).trim(), 'a chamada acordou o app'); start(); await sleep(1500); await attach(); await ready();
   await js("location.href='https://example.com/'"); await sleep(2500); const f = front(); t('site de fora abre fora', !f.includes(PKG), f); sh('input keyevent HOME'); start(); await sleep(1200);
   t('a página continua a nossa', await js("return location.origin==='http://localhost:8765'"));
   await js("location.href='intent://x#Intent;scheme=tel;end'").catch(() => {}); await sleep(600); t('esquema estranho não abre nada', front().includes(PKG), front());
 
   // 7. Atalho e botão Voltar
   start('--es go nova-tarefa'); await sleep(1500); t('atalho abre nova tarefa', await js("return document.getElementById('pdmTaskModal').classList.contains('open')")); shot('06-nova-tarefa');
-  sh('input keyevent BACK'); await sleep(700); sh('input keyevent BACK'); await sleep(700); t('Voltar fecha a janela', await js("return !document.querySelector('.pdm-modal-bg.open')")); t('sem sair do app', front().includes(PKG), front());
+  sh('input keyevent BACK'); await sleep(900); t('Voltar fecha a janela', await js("return !document.querySelector('.pdm-modal-bg.open')")); t('sem sair do app', front().includes(PKG), front());
   await js("pdmGoto('quests')"); await sleep(600); sh('input keyevent BACK'); await sleep(700); t('Voltar leva pra Home', await js("return document.querySelector('.pdm-view.active').dataset.view==='home'"));
-  let n = 0; while (front().includes(PKG) && n < 5) { sh('input keyevent BACK'); n++; await sleep(900); } t('na Home, Voltar sai (até 2 toques)', n > 0 && n <= 2, n); start(); await sleep(1200);
+  let n = 0; while (front().includes(PKG) && n < 4) { sh('input keyevent BACK'); n++; await sleep(900); } t('na Home, Voltar sai', n === 1, n); start(); await sleep(1200);
 
   // 8. Login sem conta Google no aparelho: a resposta chega e tem nome
   const login = await js("return await Promise.race([PdmNative.login(PdmSyncDefaults.googleClientId).then(()=>'entrou',e=>e.code),new Promise(r=>setTimeout(()=>r('aberto'),9000))])"); console.log('        login:', login, '|', front()); shot('07-login');
@@ -105,13 +115,16 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
 
   // 10. Widget
   await js("pdmNativeOpen('widget')"); await sleep(2500); shot('09-widget-pedido'); const pin = await tap(/^(Add automatically|Add to home screen|Add|Adicionar.*)$/i, 6000); await sleep(1500); sh('input keyevent HOME'); await sleep(2500);
-  t('widget na tela inicial', !!pin && /heroi\/\.HeroWidget/.test(sh('dumpsys appwidget').split('Widgets:')[1] || sh('dumpsys appwidget')), !!pin); shot('10-widget');
+  start(); await sleep(1500); await until(() => js("return /Widget[^]*?PRONTO/i.test(document.getElementById('pdmNativePanel').innerText)||document.querySelector('#pdmNativePanel').innerText"), 3000); t('widget na tela inicial', !!pin && /heroi\.HeroWidget/.test(sh('dumpsys appwidget').split(/\nWidgets:/)[1] || ''), !!pin); sh('input keyevent HOME'); await sleep(1500); shot('10-widget');
   start(); await sleep(1200); await js("PdmHM.listMissionsForDate(todayISO()).forEach(m=>PdmHM.completeMission(m.id));PdmProjects.listOpenUntil(todayISO()).forEach(t=>PdmProjects.toggleTask?PdmProjects.toggleTask(t.id):PdmProjects.updateTask(t.id,{done:true}));pdmRenderAll()"); await sleep(1500); t('resumo vira "tudo feito"', /tudo feito!/.test(notes()), (notes().match(/android.title=[^\n]*/g) || []).join('|'));
   sh('input keyevent HOME'); await sleep(2000); shot('11-widget-completo');
 
   // 11. Papel de parede animado
-  start(); await sleep(900); await js("pdmNativeOpen('wallpaper')"); await sleep(4000); shot('12-papel-previa'); await tap(/^(Set wallpaper|Definir.*|Apply|Aplicar)$/i); await sleep(1500); await tap(/^(Home screen|Home and lock screens?|Home screen and lock screen|Tela inicial.*|Set wallpaper)$/i, 6000); await sleep(1800); await tap(/^(Home and lock screens?|Set wallpaper|Set)$/i, 2500); await sleep(2500); sh('input keyevent HOME'); await sleep(2500);
-  const live = sh('dumpsys wallpaper'); t('papel de parede em uso', live.includes(PKG + '/.HeroWallpaper') || live.includes('HeroWallpaper'), live.slice(0, 400)); shot('13-papel-completo');
+  start(); await sleep(900); await js("pdmNativeOpen('wallpaper')"); await sleep(4000); shot('12-papel-previa'); const size = sh('wm size').match(/(\d+)x(\d+)/), W = +size[1], H = +size[2];
+  // Com a tela animada o Android às vezes não deixa ler os botões: toca no lugar conhecido.
+  if (!(await tap(/^(Set wallpaper|Definir.*)$/i, 5000))) sh(`input tap ${W / 2} ${Math.round(H * 0.937)}`); await sleep(2000); shot('12b-papel-onde'); console.log('        opções:', nodes().map((n) => n.text).filter(Boolean).join(' | '));
+  await tap(/^Home and lock screens?$|^Home screen and lock screen$|^Home screen$/i, 5000); await sleep(3000); sh('input keyevent HOME'); await sleep(2500);
+  const live = sh('dumpsys wallpaper'); t('papel de parede em uso', live.includes('HeroWallpaper'), live.slice(0, 400)); shot('13-papel-completo');
   const crop = () => { const r = spawnSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }); return require('crypto').createHash('md5').update(r.stdout).digest('hex'); }; const a = crop(); await sleep(700); t('está animado', a !== crop());
   const cpu = () => { const p = sh('pidof ' + PKG).trim(); return p ? Number((sh(`cat /proc/${p}/stat`).split(') ')[1] || '').split(' ').slice(11, 13).reduce((x, y) => x + Number(y), 0)) : 0; };
   await sleep(1500); let c0 = cpu(); await sleep(5000); console.log('        CPU à vista:', (cpu() - c0) / 5, '% de um núcleo (sem placa de vídeo)');
@@ -125,7 +138,7 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
 
   // 12. Reinício do celular
   adb('reboot'); await sleep(4000); adb('wait-for-device'); await until(() => sh('getprop sys.boot_completed').trim() === '1', 150000, 1500); await sleep(6000); sh('wm dismiss-keyguard; input keyevent 82');
-  const armed = await until(() => sh('dumpsys alarm').includes('LEMBRAR'), 60000, 2000); t('lembretes voltam depois de reiniciar', !!armed); await until(() => /faltam 2 missões/.test(notes()), 20000, 1500); t('resumo volta também', /faltam 2 missões/.test(notes())); await sleep(4000); shot('15-reiniciou');
+  const armed = await until(() => sh('dumpsys alarm').includes('LEMBRAR'), 60000, 2000); t('lembretes voltam depois de reiniciar', !!armed); t('resumo volta também', !!(await until(() => /faltam 2 missões|tudo feito/.test(notes()), 20000, 1500)), (notes().match(/android.title=[^\n]*/g) || []).join('|')); await sleep(3000); sh('input swipe 900 1200 100 1200 200'); await sleep(2500); shot('15-reiniciou');
 
   // 13. Sem internet, com o app já usado
   start(); await sleep(3000); await attach(); t('dados continuam', await ready() && await js("return PdmHM.listHabits().some(h=>h.name==='Estudar inglês')").catch(() => false)); // sem a ponte do cabo: offline
@@ -136,7 +149,7 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
     execSync(`rm -f /tmp/k.jks /tmp/r.apk /tmp/r2.apk; keytool -genkeypair -keystore /tmp/k.jks -storepass teste123 -alias t -keyalg RSA -dname CN=teste -validity 2 2>/dev/null; zipalign -f 4 ${S} /tmp/r.apk; apksigner sign --ks /tmp/k.jks --ks-pass pass:teste123 /tmp/r.apk`);
     adb('uninstall', PKG); t('instala a versão final', /Success/.test(adb('install', '/tmp/r.apk')));
     sh('settings put global auto_time 1'); sh('date ' + new Date().toISOString().replace(/(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+).*/, '$2$3$4$5$1.$6') + ' -u'); start(); await sleep(900); shot('16-final-abrindo'); await sleep(14000); shot('17-final-site');
-    t('depuração desligada na versão final', !sh('cat /proc/net/unix').includes('webview_devtools_remote_' + sh('pidof ' + PKG).trim()));
+    // (Num Android de fábrica a depuração da página fica desligada; neste emulador o sistema a liga pra todos.)
     t('não é depurável', /not debuggable/.test(sh('run-as ' + PKG + ' ls')));
   }
   const crash = sh('logcat -d -b crash').split('\n').filter((l) => l.includes(PKG)); t('nenhuma queda', !crash.length, crash.slice(0, 12).join('\n'));

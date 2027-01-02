@@ -104,7 +104,7 @@ public class Reminders extends BroadcastReceiver {
                 .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setWhen(r.at).setShowWhen(true)
                 .setContentIntent(dose ? doseIntent(c, r.dose, "open") : open(c, "missoes"));
         if (dose) {
-            // Nome de remédio não aparece com a tela bloqueada.
+            // Some da tela bloqueada se o Android estiver configurado pra esconder conteúdo.
             b.setVisibility(Notification.VISIBILITY_PRIVATE)
                     .setPublicVersion(base(c, plan, CH_DOSE).setContentTitle("Herói").setContentText("Você tem um lembrete de saúde.").build())
                     .addAction(action("Tomei", doseIntent(c, r.dose, "taken"))).addAction(action("Adiar 15 min", doseIntent(c, r.dose, "snooze")));
