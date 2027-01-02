@@ -160,6 +160,7 @@ public class MainActivity extends Activity {
                 if (!mainFrame || !isOurs(Uri.parse(String.valueOf(view.getUrl())))) return;
                 page = reply;
                 onMessage(message.getData());
+                sendHash(); // atalho que chegou enquanto a página trocava
             });
         } else Toast.makeText(this, "Atualize o Android System WebView na Play Store pra usar lembretes e widget.", Toast.LENGTH_LONG).show();
 
