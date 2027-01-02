@@ -40,7 +40,10 @@ public class HeroWidget extends AppWidgetProvider {
         worker.post(() -> draw(c));
     }
 
-    private static void draw(Context c) {
+    /** Chamado de uma thread de trabalho: só volta com o widget já desenhado. */
+    static void drawNow(Context c) { if (count(c) > 0) draw(c); }
+
+    private static synchronized void draw(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         float density = c.getResources().getDisplayMetrics().density;
         for (int id : m.getAppWidgetIds(new ComponentName(c, HeroWidget.class))) {

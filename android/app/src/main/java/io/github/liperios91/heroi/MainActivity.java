@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
             root.addView(opening, match());
             web.loadUrl(BuildConfig.BASE_URL);
         }
-        Reminders.refresh(this);
+        new Thread(() -> Reminders.refresh(getApplicationContext()), "heroi-abertura-lembretes").start();
         HeroWidget.update(this);
     }
 
@@ -314,7 +314,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         super.onRequestPermissionsResult(code, p, r);
-        if (code == REQ_NOTIFY) { Reminders.refresh(this); sendInfo(); }
+        if (code == REQ_NOTIFY) { new Thread(() -> Reminders.refresh(getApplicationContext())).start(); sendInfo(); }
     }
 
     private void openSystem(String what) {

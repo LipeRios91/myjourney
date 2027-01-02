@@ -18,6 +18,12 @@ const front = () => (sh('dumpsys activity activities').match(/(?:topResumedActiv
 const notes = () => sh('dumpsys notification --noredact');
 
 // Conversa com a página pelo depurador (só existe no APK de teste)
+// Travamentos ("não está respondendo") que o Android anotou, com o ponto em que parou.
+function frozen() {
+  const all = sh('dumpsys dropbox --print data_app_anr').split(/\n={10,}\n/).filter((x) => x.includes('Process: ' + PKG));
+  t('nenhum travamento', !all.length, all.length + ' vez(es)'); if (!all.length) return;
+  const a = all[0], i = a.indexOf('"main"'); console.log((a.match(/Subject:[^\n]*/) || [''])[0]); console.log(a.slice(i, i + 2600));
+}
 let ws, seq = 0, calls = {};
 async function attach() {
   if (ws) try { ws.close(); } catch (e) { /* já caiu */ }
@@ -155,6 +161,9 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
   // 13. Sem internet, com o app já usado
   start(); await sleep(3000); await attach(); t('dados continuam', await ready() && await js("return PdmHM.listHabits().some(h=>h.name==='Estudar inglês')").catch(() => false)); // sem a ponte do cabo: offline
 
+  // Abrir e fechar várias vezes, com a máquina sobrecarregada de propósito: aparelho lento
+  adb('shell', 'for i in 1 2 3 4; do (timeout 45 sh -c "while :; do :; done" &) ; done'); for (let i = 0; i < 7; i++) { sh(`am start -S -W -n ${PKG}/.MainActivity`); await sleep(1500 + i * 500); sh('input tap 500 1400'); sh('input keyevent BACK'); await sleep(500); } await sleep(6000); frozen();
+
   // 14. Versão final, no site de verdade
   const S = D + 'release/app-release-unsigned.apk';
   if (fs.existsSync(S)) {
@@ -164,6 +173,6 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
     // (Num Android de fábrica a depuração da página fica desligada; neste emulador o sistema a liga pra todos.)
     t('não é depurável', /not debuggable/.test(sh('run-as ' + PKG + ' ls')));
   }
-  const crash = sh('logcat -d -b crash').split('\n').filter((l) => l.includes(PKG)); t('nenhuma queda', !crash.length, crash.slice(0, 12).join('\n'));
+  const crash = sh('logcat -d -b crash').split('\n').filter((l) => l.includes(PKG)); t('nenhuma queda', !crash.length, crash.slice(0, 12).join('\n')); frozen();
   console.log(`\nAPI ${API}: ${ok} ok, falhas ${bad}`); process.exit(bad ? 1 : 0);
-})().catch((e) => { console.log('QUEBROU', e.stack); shot('99-quebrou'); console.log(sh('logcat -d -t 120 *:W').split('\n').filter((l) => /heroi|AndroidRuntime|chromium/i.test(l)).join('\n').slice(-5000)); process.exit(1); });
+})().catch((e) => { console.log('QUEBROU', e.stack); frozen(); shot('99-quebrou'); console.log(sh('logcat -d -t 120 *:W').split('\n').filter((l) => /heroi|AndroidRuntime|chromium/i.test(l)).join('\n').slice(-5000)); process.exit(1); });

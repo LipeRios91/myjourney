@@ -17,7 +17,10 @@ import android.graphics.Shader;
  * versões: de dia (capa ao vento), à noite (sentado na beira de um prédio) e
  * dia completo (punho pro alto).
  *
- * step() lê o próximo quadro e draw() desenha. Quem usa decide o ritmo.
+ * step() lê o próximo quadro e draw() desenha. Quem usa decide o ritmo. Os dois
+ * podem rodar em threads diferentes sem trava: step() nunca escreve no quadro que
+ * está na tela, só troca `current` quando o novo fica pronto. Uma trava aqui faria
+ * a tela esperar a leitura, e num celular lento o app travaria.
  */
 final class Scene {
     static final long FRAME_MS = 83; // 12 quadros por segundo
@@ -33,8 +36,8 @@ final class Scene {
     private BitmapShader stars;
     private Plan.Mood mood;
     private int accent, slot, frame = -1;
-    private Bitmap current;
-    private float time;
+    private volatile Bitmap current;
+    private volatile float time;
 
     Scene(Context c) {
         context = c;
@@ -107,9 +110,10 @@ final class Scene {
     }
 
     private void figure(Canvas c, float cx, float top, float width) {
-        if (current == null || current.isRecycled()) return;
+        Bitmap now = current;
+        if (now == null || now.isRecycled()) return;
         box.set(cx - width / 2, top, cx + width / 2, top + width * ART_H / ART_W);
-        c.drawBitmap(current, null, box, hero);
+        c.drawBitmap(now, null, box, hero);
     }
 
     private void shadeTop(Canvas c, int w, float h, int strength) {

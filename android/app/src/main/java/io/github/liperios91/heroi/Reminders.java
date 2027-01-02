@@ -34,8 +34,12 @@ public class Reminders extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent intent) {
         // Boot, atualização do app, mudança de hora ou o próprio alarme: o
         // trabalho é sempre o mesmo, avisar o que venceu e marcar o próximo.
-        refresh(c);
-        HeroWidget.update(c);
+        // Fora da thread da tela, e o Android espera terminar antes de dormir de novo.
+        PendingResult done = goAsync();
+        Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try { refresh(app); HeroWidget.drawNow(app); } finally { done.finish(); }
+        }, "heroi-lembrete").start();
     }
 
     /** O app web mandou um plano novo. */

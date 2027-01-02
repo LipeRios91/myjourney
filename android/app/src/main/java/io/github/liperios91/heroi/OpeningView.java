@@ -31,7 +31,6 @@ final class OpeningView extends View {
     private final boolean still = !ValueAnimator.areAnimatorsEnabled();
     private volatile boolean drawn, leaving, shown;
     private float in, cut;
-    private final Object sceneLock = new Object();
 
     OpeningView(Context c) {
         super(c);
@@ -69,7 +68,7 @@ final class OpeningView extends View {
     private void loop() {
         if (!shown && drawn) return;
         long start = SystemClock.uptimeMillis();
-        synchronized (sceneLock) { scene.step(); }
+        scene.step();
         drawn = true;
         postInvalidate();
         if (!still && shown) worker.postDelayed(this::loop, Math.max(8, Scene.FRAME_MS - (SystemClock.uptimeMillis() - start)));
@@ -117,7 +116,7 @@ final class OpeningView extends View {
     }
 
     private void content(Canvas c, int w, int h) {
-        synchronized (sceneLock) { scene.draw(c, w, h, (1 - in) * 2.5f, 0); }
+        scene.draw(c, w, h, (1 - in) * 2.5f, 0);
         // Placas com o título e o dia, entrando pelos lados.
         float u = Math.min(w, h * 0.6f) / 100f, y = h * 0.16f;
         String title = (plan.heroTitle.isEmpty() ? "Jornada do Herói" : plan.heroTitle).toUpperCase(java.util.Locale.ROOT);
