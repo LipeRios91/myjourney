@@ -160,7 +160,7 @@ const start = (extra = '') => sh(`am start -W -n ${PKG}/.MainActivity ${extra}`)
   if (fs.existsSync(S)) {
     execSync(`rm -f /tmp/k.jks /tmp/r.apk /tmp/r2.apk; keytool -genkeypair -keystore /tmp/k.jks -storepass teste123 -alias t -keyalg RSA -dname CN=teste -validity 2 2>/dev/null; zipalign -f 4 ${S} /tmp/r.apk; apksigner sign --ks /tmp/k.jks --ks-pass pass:teste123 /tmp/r.apk`);
     adb('uninstall', PKG); t('instala a versão final', /Success/.test(adb('install', '/tmp/r.apk')));
-    sh('settings put global auto_time 1'); sh('date ' + new Date().toISOString().replace(/(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+).*/, '$2$3$4$5$1.$6') + ' -u'); start(); await sleep(900); shot('16-final-abrindo'); await sleep(14000); shot('17-final-site');
+    sh('settings put global auto_time 1'); sh('date ' + new Date().toISOString().replace(/(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+).*/, '$2$3$4$5$1.$6') + ' -u'); start(); await sleep(1300); shot('16-final-abrindo'); await sleep(14000); shot('17-final-site');
     // (Num Android de fábrica a depuração da página fica desligada; neste emulador o sistema a liga pra todos.)
     t('não é depurável', /not debuggable/.test(sh('run-as ' + PKG + ' ls')));
   }

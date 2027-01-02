@@ -99,7 +99,9 @@ public class HeroWallpaper extends WallpaperService {
                 } catch (RuntimeException e) { /* superfície sumiu no meio: o próximo quadro tenta de novo */ }
                 finally { if (c != null) try { holder.unlockCanvasAndPost(c); } catch (RuntimeException e) { /* idem */ } }
             }
-            if (visible && !power.isPowerSaveMode()) worker.postDelayed(tick, Math.max(8, Scene.FRAME_MS - (SystemClock.uptimeMillis() - start)));
+            // Logo depois de ligar o celular, quase parado: não disputa com a inicialização.
+            long pace = SystemClock.elapsedRealtime() < 90_000 ? 1000 : Scene.FRAME_MS;
+            if (visible && !power.isPowerSaveMode()) worker.postDelayed(tick, Math.max(8, pace - (SystemClock.uptimeMillis() - start)));
         }
 
         /** O Android tira daqui as cores dos ícones e dos menus. */

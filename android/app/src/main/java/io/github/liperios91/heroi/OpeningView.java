@@ -41,6 +41,7 @@ final class OpeningView extends View {
         scene.set(plan.mood(), plan.accent);
         thread.start();
         worker = new Handler(thread.getLooper());
+        worker.post(this::loop); // o primeiro quadro já sai pronto
         if (still) in = 1;
         else {
             ValueAnimator a = ValueAnimator.ofFloat(0, 1).setDuration(420);
@@ -66,7 +67,7 @@ final class OpeningView extends View {
     }
 
     private void loop() {
-        if (!shown) return;
+        if (!shown && drawn) return;
         long start = SystemClock.uptimeMillis();
         synchronized (sceneLock) { scene.step(); }
         drawn = true;
