@@ -60,6 +60,7 @@ public class AlarmActivity extends Activity {
 
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
+        box.setClipChildren(false);
         title = new TextView(this);
         title.setTypeface(Art.anton(this));
         title.setTextColor(Art.INK);
@@ -73,6 +74,7 @@ public class AlarmActivity extends Activity {
         yes.setOnClickListener(v -> accept());
         box.addView(yes, row(14, d));
         LinearLayout pair = new LinearLayout(this);
+        pair.setClipChildren(false);
         Button later = button("Adiar 15 min", Art.INK, Color.WHITE, 18, 56, d), stop = button("Parar", Art.INK, Color.WHITE, 18, 56, d);
         later.setOnClickListener(v -> finishOne(v, id -> Reminders.snooze(getApplicationContext(), id)));
         stop.setOnClickListener(v -> finishOne(v, id -> Reminders.hush(getApplicationContext(), id)));
@@ -173,11 +175,16 @@ public class AlarmActivity extends Activity {
     private static final class Slab extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
-        Slab(int color) { paint.setColor(color); }
+        private final int color;
+        Slab(int color) { this.color = color; }
         @Override public void draw(Canvas c) {
             float l = getBounds().left, t = getBounds().top, r = getBounds().right, b = getBounds().bottom, k = Math.min(b - t, r - l) * 0.08f;
             path.rewind();
             path.moveTo(l + k, t + k * 0.6f); path.lineTo(r, t); path.lineTo(r - k * 1.2f, b - k * 0.4f); path.lineTo(l, b); path.close();
+            // Contorno separa a placa do desenho, que usa as mesmas cores.
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeJoin(Paint.Join.MITER); paint.setStrokeWidth(k * (color == Art.INK ? 0.9f : 1.8f)); paint.setColor(color == Art.INK ? Color.WHITE : Art.INK);
+            c.drawPath(path, paint);
+            paint.setStyle(Paint.Style.FILL); paint.setColor(color);
             c.drawPath(path, paint);
         }
         @Override public void setAlpha(int a) { paint.setAlpha(a); invalidateSelf(); }
