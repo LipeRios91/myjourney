@@ -45,6 +45,8 @@ jobs:
         include:
           - { api: 35, roteiro: reinicio }
           - { api: 36, roteiro: reinicio }
+          - { api: 35, roteiro: travar }
+          - { api: 36, roteiro: travar }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
