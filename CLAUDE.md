@@ -62,6 +62,8 @@ Tudo roda 100% client-side:
   Views trocadas via `data-view` + classe `.active` (`pdmGoto()`), sem router.
 - `js/utils.js` — datas/formatação/ids, funções globais (não são módulo ES,
   viram propriedades de `window` automaticamente). Carrega primeiro.
+- `js/native.js` (`window.PdmNative`) — ponte com o app Android (pasta `android/`),
+  ver "App Android". Carrega logo depois de `utils.js`; no navegador não faz nada.
 - `js/nav-ui.js` — navegação (menu de comandos, barra inferior, título da
   tela, botão Voltar do Android), ver "Navegação" abaixo. Só apresentação.
 - `js/hero-art.js` + `art/` — o personagem do app, ver "Personagem" abaixo.
@@ -930,6 +932,43 @@ fixa (tag `resumo-dia`, silenciosa) com as missões e tarefas que faltam.
   ou `#ir=refeicao`, os mesmos destinos do toque na notificação (`PLACES`). Com uma
   janela aberta ou o onboarding na tela, o atalho não faz nada, pra não atropelar.
 
+## App Android (`android/`)
+
+APK de uso pessoal, pedido explícito do usuário. É uma **casca**: uma WebView abre o
+site publicado, então tela nova chega sem APK novo. Só o que o navegador não faz é
+nativo, em Java, sem framework.
+
+- **O que só muda com APK novo**: widget, papel de parede, abertura, lembretes, login.
+- **`PdmNative.active`** diz se estamos dentro do APK. Lá não existe `Notification`
+  e o Google bloqueia login por popup, então lembretes, resumo do dia, login,
+  backup e a agenda têm um ramo próprio. Texto que fala de "app fechado",
+  "navegador" ou "baixar" precisa dos dois jeitos.
+- **Plano** (`buildPlan` em `js/native.js` → `Plan.java`): 14 dias de resumo e
+  lembretes, cor do tema, título e sequência. É a única coisa que o nativo guarda,
+  e não é fonte da verdade. Sai a cada `renderAll()`, só se mudou. Lembrete tem uma
+  origem só, `PdmReminders.collect(dias)`, usada pelo navegador e pelo APK.
+- **Mensagens são lista fechada** (`onMessage`): a página só pede o que está lá.
+  Mensagem nova precisa funcionar com APK antigo, que a ignora.
+- **Segurança, não afrouxe**: só o endereço do site abre dentro do app, sem acesso a
+  arquivo, sem HTTP, sem backup do Android, receptores não exportados; marcar dose
+  de fora exige a senha interna; nome de remédio não aparece na tela bloqueada.
+- **Login**: Credential Manager devolve um comprovante que entra em
+  `signInWithCredential`. Depende de o app estar registrado no Firebase com o nome
+  do pacote e o SHA-1 da chave de assinatura. `googleClientId` é público.
+- **A chave de assinatura nunca entra no repositório nem no GitHub.** O Actions
+  entrega o APK sem assinatura (`app-release-unsigned.apk`, em texto no registro) e
+  a assinatura é feita fora, com a chave que está com o usuário. APK assinado com
+  outra chave não atualiza: exige desinstalar (os dados voltam da nuvem) e
+  registrar o SHA-1 novo.
+- **Cena** (`Scene.java`): dia, noite (20h às 6h) e dia completo, a mesma no papel de
+  parede e na abertura. Cada quadro guarda máscaras (vermelho = branco, verde = cor
+  do tema, transparência = silhueta). Só anima à vista; economia de bateria para.
+- **Widget** (`HeroWidget.java`): uma imagem desenhada, porque widget não aceita
+  forma torta nem fonte própria. Remédio não aparece nele.
+- **Testes**: `.claude/tools/fluxo-apk.js` (a web com um Android falso) e o workflow
+  `android.yml`, que compila e roda `android/teste/celular.js` em Android 15 e 10
+  emulados. Push só em `android/` não publica o site.
+
 ## Dieta (registro de calorias e macronutrientes)
 
 `js/diet-data.js` (`window.PdmDiet`), `js/diet-foodsearch.js`
@@ -1424,8 +1463,8 @@ Não há framework de testes automatizados ainda. Para qualquer mudança de UI:
 4. Checar `page.on('pageerror')`/console antes de considerar concluído.
 
 Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`,
-`.claude/tools/fluxo-treinos.js`, `.claude/tools/fluxo-saude.js` e
-`.claude/tools/fluxo-corpo.js` percorrem as telas inteiras e têm que terminar
+`.claude/tools/fluxo-treinos.js`, `.claude/tools/fluxo-saude.js`,
+`.claude/tools/fluxo-corpo.js` e `.claude/tools/fluxo-apk.js` percorrem as telas inteiras e têm que terminar
 em "falhas 0 erros []"; `.claude/tools/auditoria-ui.js` mede toque, texto e
 contraste (o terceiro argumento é o tamanho da tela, ex. `320x568`);
 `.claude/tools/sync/bateria.js` prova que nada se perde.

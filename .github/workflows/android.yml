@@ -25,7 +25,7 @@ jobs:
         working-directory: android
         run: |
           export JAVA_HOME=$JAVA_HOME_17_X64
-# O compilador que entra aqui tem que ser exatamente o oficial do Gradle.
+          # O compilador que entra aqui tem que ser exatamente o oficial do Gradle.
           V=8.14.9; for k in bin.zip wrapper.jar; do echo "$k $(curl -sSL https://services.gradle.org/distributions/gradle-$V-$k.sha256)"; done
           echo "$(curl -sSL https://services.gradle.org/distributions/gradle-$V-wrapper.jar.sha256)  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
           ./gradlew --no-daemon -q lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt 2>/dev/null | head -80; exit 1; }
