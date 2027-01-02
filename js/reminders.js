@@ -121,7 +121,7 @@
     const mission = task ? null : date ? PdmHM.listMissionsInRange(date, date).find((m) => m.habitId === habitId) : PdmHM.getMission(tag);
     if (!task && !mission) { pdmToast('Este item não existe mais.'); return; }
     // Com um formulário aberto, marca sem tirar a pessoa de onde está.
-    if (!document.querySelector('.pdm-modal-bg.open')) pdmGoto('quests');
+    if (!document.querySelector('.pdm-modal-bg.open')) { if (task) pdmGotoTasks(); else pdmGoto('quests'); }
     if (task ? task.done : !['nao_iniciada', 'em_andamento', 'adiada', 'perdida'].includes(mission.status)) { pdmToast('Já estava resolvido.'); return; }
     if (task) pdmToggleTask(task.id); else pdmQuickToggleMission(mission.id);
   }
