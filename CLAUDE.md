@@ -968,7 +968,12 @@ nativo, em Java, sem framework.
   forma torta nem fonte própria. Remédio não aparece nele.
 - **Testes**: `.claude/tools/fluxo-apk.js` (a web com um Android falso) e o workflow
   `android.yml`, que compila e roda `android/teste/celular.js` em Android 16, 15 e 10
-  emulados. Push só em `android/` não publica o site.
+  emulados, mais `reinicio.js` (ligar o celular com e sem o papel de parede) e
+  `travar.js` (sair e voltar muitas vezes). "System UI isn't responding" aparece no
+  emulador até sem o app; já um travamento **do Herói** é defeito.
+- **A tela nunca espera trabalho pesado**: ler quadro, desenhar widget e avisar rodam
+  em outra thread, sem trava compartilhada com o desenho (ver `Scene.java`).
+- Push só em `android/` não publica o site.
 
 ## Dieta (registro de calorias e macronutrientes)
 
