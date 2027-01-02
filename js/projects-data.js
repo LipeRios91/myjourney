@@ -242,6 +242,21 @@
   }
   function listTasks(projectId) { return TASKS.filter((t) => t.projectId === (projectId || null)).sort(byOrder); }
   function listTasksForDate(iso) { return TASKS.filter((t) => visible(t) && t.date === iso).sort(byWhen); }
+  // O que mostrar num dia da agenda: em aberto primeiro e, hoje, o que ficou pra trás.
+  function listForDay(iso) {
+    const day = listTasksForDate(iso);
+    return (iso === todayISO() ? listOpenUntil(iso) : day.filter((t) => !t.done)).concat(day.filter((t) => t.done));
+  }
+  // Em aberto nos projetos e planos: o que tem data e, no plano de estudo, só a
+  // etapa de agora (um plano inteiro de uma vez seriam dezenas de linhas).
+  function listFromProjects() {
+    return TASKS.filter((t) => {
+      const p = !t.done && t.projectId ? getProject(t.projectId) : null;
+      if (!p || p.archivedAt || p.kind === 'lista') return false;
+      const now = t.date || p.kind !== 'estudo' ? null : currentSection(p);
+      return t.date || p.kind !== 'estudo' || (now ? now.id === t.sectionId : !t.sectionId);
+    }).sort((a, b) => (!a.date - !b.date) || (a.date ? byWhen(a, b) : byOrder(a, b)));
+  }
   // 'hoje' inclui o que ficou pra trás; tarefa sem data de lista fica na lista.
   function listInbox(filter) {
     const today = todayISO();
@@ -425,7 +440,7 @@
     listProjects, listArchived, getProject, createProject, createFromPlan, updateProject, setMain,
     archiveProject, restoreProject, deleteProject, addItem, updateItem, removeItem,
     createTask, getTask, updateTask, deleteTask, putTask, toggleTask, clearDone, givesXp,
-    listTasks, listTasksForDate, listInbox, listOpenUntil, isLate, progress, daysLeft, currentSection,
+    listTasks, listTasksForDate, listForDay, listFromProjects, listInbox, listOpenUntil, isLate, progress, daysLeft, currentSection,
     mockScore, BASELINE, getBaseline, listMocks, baselineFrom, addError, reviewError, errorsToReview, countBy,
     parseQuickTask, parsePlanText, parseDayMonth,
   };

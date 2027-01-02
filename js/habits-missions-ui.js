@@ -138,14 +138,14 @@
     } else {
       list.innerHTML = missions.map(missionRowHtml).join('');
     }
-    const tasks = PdmProjects.listTasksForDate(agendaDate);
-    if (tasks.length) list.innerHTML += '<div class="pdm-stats-chart-title">Tarefas do dia</div>' + tasks.map((t) => pdmTaskRowHtml(t, { showProject: true })).join('');
     const done = missions.filter((m) => m.status === 'concluida').length;
     document.getElementById('pdmQuestProgress').innerHTML = '<b>' + done + '/' + missions.length + '</b> missões concluídas';
   }
-  function pdmAgendaShiftWeek(delta) { agendaDate = addDaysISO(agendaDate || todayISO(), delta * 7); pdmRenderAgenda(); }
-  function pdmAgendaSelectDay(day) { agendaDate = day; pdmRenderAgenda(); }
-  function pdmAgendaGoToday() { agendaDate = todayISO(); pdmRenderAgenda(); }
+  // O painel de tarefas logo abaixo (js/projects-ui.js) acompanha o dia escolhido.
+  function pdmAgendaSelectDay(day) { agendaDate = day; pdmRenderAgenda(); pdmInboxFilter('dia'); }
+  function pdmAgendaShiftWeek(delta) { pdmAgendaSelectDay(addDaysISO(pdmAgendaDate(), delta * 7)); }
+  function pdmAgendaGoToday() { pdmAgendaSelectDay(todayISO()); }
+  function pdmAgendaDate() { return agendaDate || todayISO(); }
 
   // Toque no checkbox da agenda: se já está concluída, desmarca (pra corrigir
   // um toque sem querer); senão, tenta concluir — mas não deixa concluir
@@ -778,7 +778,7 @@
   // EXPORTS
   // ---------------------------------------------------------------
   Object.assign(window, {
-    pdmRenderAgenda, pdmAgendaShiftWeek, pdmAgendaSelectDay, pdmAgendaGoToday, pdmQuickToggleMission,
+    pdmRenderAgenda, pdmAgendaDate, pdmAgendaShiftWeek, pdmAgendaSelectDay, pdmAgendaGoToday, pdmQuickToggleMission,
     pdmRenderHabitsList, pdmToggleArchivedHabits,
     pdmOpenHabitForm, pdmSubmitHabitForm,
     pdmHabitFormPick, pdmHabitFormSetFreqType, pdmHabitFormToggleWeekday, pdmHabitFormSetWeeklyDay,

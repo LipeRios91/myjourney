@@ -152,7 +152,7 @@
     const tasks = PdmProjects.listInbox('hoje'), study = pdmStudyNowHtml();
     document.getElementById('pdmHomeTasksPanel').style.display = tasks.length || study ? '' : 'none';
     document.getElementById('pdmHomeTasks').innerHTML = study + tasks.slice(0, 5).map((t) => pdmTaskRowHtml(t, { showProject: true })).join('') +
-      (tasks.length > 5 ? '<p class="pdm-field-hint">Mais ' + (tasks.length - 5) + ' em Projetos.</p>' : '');
+      (tasks.length > 5 ? '<p class="pdm-field-hint">Mais ' + (tasks.length - 5) + ' em Missões.</p>' : '');
   }
 
   function renderHomeDoses() {
@@ -215,7 +215,7 @@
           '<button class="pdm-btn" onclick="pdmOpenGoalForm()">Criar meu primeiro objetivo</button>' +
           '<button class="pdm-btn-ghost" onclick="pdmOpenHabitForm()">Criar meu primeiro hábito</button>' +
           '<button class="pdm-btn-ghost" onclick="pdmOpenMissionForm()">Criar minha primeira missão</button>' +
-          '<button class="pdm-btn-ghost" onclick="pdmGoto(\'projetos\')">Só anotar uma tarefa</button>' +
+          '<button class="pdm-btn-ghost" onclick="pdmGotoTasks(true)">Só anotar uma tarefa</button>' +
         '</div>' +
       '</div>';
   }

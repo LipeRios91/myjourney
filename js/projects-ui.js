@@ -2,9 +2,10 @@
 // estudo. Só apresentação e formulários; regra e dado são de
 // js/projects-data.js (window.PdmProjects).
 //
-// A view tem duas "páginas" no mesmo lugar: a principal e a de um projeto
-// aberto (openId). A segunda é registrada na navegação (pdmNavSetSubpage) pra
-// o Voltar do Android retornar à lista, e não à Home.
+// Atende duas telas: Projetos (projetos, planos e as tarefas deles) e Missões,
+// onde ficam, abaixo da agenda, as tarefas do dia a dia e as listas. Um item
+// aberto (openId) vira uma "página" dentro da tela dele, registrada na navegação
+// (pdmNavSetSubpage) pra o Voltar do Android retornar a ela, e não à Home.
 
 (function () {
   const svg = (d, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '">' + d + '</svg>';
@@ -23,7 +24,8 @@
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
   let openId = null;       // projeto aberto
-  let inboxFilter = 'hoje';
+  let inboxFilter = 'dia';
+  let backTo = 0;          // rolagem da tela antes de abrir o item
   let studyTab = 'plano';
   let openSections = {};   // etapa -> aberta? (só o que a pessoa mexeu)
   let revealed = null;     // erro cuja regra já foi mostrada na revisão
@@ -88,37 +90,50 @@
       '<div class="pdm-list-tile-items">' + (open.length ? open.slice(0, 3).map((t) => escapeHtml(t.title)).join('<br>') : tasks.length ? 'Tudo riscado' : 'Lista vazia') + '</div></div>';
   }
 
+  function archivedHtml(list, key) {
+    if (!list.length) return '';
+    return '<details class="pdm-stats-section" ' + keepOpen(key) + '><summary>Arquivados</summary><div class="pdm-stats-section-body">' + list.map((p) =>
+      '<div class="pdm-stats-list-row"><div class="pdm-stats-list-row-head"><span>' + escapeHtml(p.title) + '</span></div><div class="pdm-btn-pair">' +
+      '<button type="button" class="pdm-btn-ghost" onclick="pdmRestoreProject(\'' + p.id + '\')">Restaurar</button>' +
+      '<button type="button" class="pdm-btn-ghost pdm-ghost-danger" onclick="pdmDeleteProject(\'' + p.id + '\')">Excluir de vez</button></div></div>').join('') + '</div></details>';
+  }
+
+  // Tela Projetos: só projetos, planos e as tarefas que pertencem a eles.
   function mainHtml() {
     const projects = PdmProjects.listProjects().filter((p) => p.kind !== 'lista');
-    const lists = PdmProjects.listProjects('lista');
-    const archived = PdmProjects.listArchived();
-    const count = (f) => PdmProjects.listInbox(f).length;
-    const filters = [['hoje', 'Hoje'], ['proximas', 'Próximas'], ['sem-data', 'Sem data'], ['feitas', 'Feitas']].map(([k, l]) => [k, l + (k !== 'feitas' && count(k) ? ' ' + count(k) : '')]);
-    const tasks = PdmProjects.listInbox(inboxFilter);
-    const nothing = !projects.length && !lists.length && !['hoje', 'proximas', 'sem-data', 'feitas'].some(count);
-    const emptyText = { hoje: 'Nada pra hoje. Escreva acima o que não pode esquecer.', proximas: 'Nenhuma tarefa marcada pra frente.', 'sem-data': 'Nenhuma tarefa solta.', feitas: 'O que você concluir aparece aqui.' }[inboxFilter];
-
-    let html = '<div class="pdm-panel"><div class="pdm-eyebrow">Tarefas</div>' +
-      quickAddHtml('pdmInboxAdd', 'Ex.: pagar a luz amanhã 9h') +
-      buildSegmented(filters, inboxFilter, 'pdmInboxFilter') +
-      '<div class="pdm-task-list">' + (tasks.length ? tasks.map((t, i) => pdmTaskRowHtml(t, { showProject: true, next: inboxFilter === 'hoje' && !i })).join('') :
-        nothing ? '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'lista') + '<div>Tire da cabeça e ponha aqui. Escreva acima ou toque no + pra montar um projeto, uma lista ou um plano de estudo.</div></div>'
-          : '<p class="pdm-field-hint">' + emptyText + '</p>') + '</div></div>';
-
-    html += '<div class="pdm-panel"><div class="pdm-eyebrow">Projetos e estudos</div>' +
-      (projects.length ? projects.map(projectCardHtml).join('') : '<p class="pdm-field-hint">Um projeto junta várias tarefas com o mesmo fim. Um plano de estudo ainda divide tudo em semanas até a prova.</p>') +
+    const tasks = PdmProjects.listFromProjects(), SHOWN = 12;
+    let html = '<div class="pdm-panel"><div class="pdm-eyebrow">Projetos e estudos</div>' +
+      (projects.length ? projects.map(projectCardHtml).join('') : '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'apontar') + '<div>Um projeto junta várias tarefas com o mesmo fim. Um plano de estudo ainda divide tudo em semanas até a prova.</div></div>') +
       '<div class="pdm-btn-pair"><button type="button" class="pdm-btn-ghost" onclick="pdmOpenProjectForm(\'projeto\')">Novo projeto</button><button type="button" class="pdm-btn-ghost" onclick="pdmOpenProjectForm(\'estudo\')">Novo plano</button></div></div>';
-
-    html += '<div class="pdm-panel"><div class="pdm-eyebrow">Listas</div><div class="pdm-list-grid">' + lists.map(listTileHtml).join('') +
-      '<div class="pdm-list-tile pdm-list-tile-new" role="button" tabindex="0" onclick="pdmOpenProjectForm(\'lista\')">' + ICON.plus + '<div class="pdm-list-tile-name">Nova lista</div></div></div></div>';
-
-    if (archived.length) {
-      html += '<details class="pdm-stats-section" ' + keepOpen('arquivados') + '><summary>Arquivados</summary><div class="pdm-stats-section-body">' + archived.map((p) =>
-        '<div class="pdm-stats-list-row"><div class="pdm-stats-list-row-head"><span>' + escapeHtml(p.title) + '</span></div><div class="pdm-btn-pair">' +
-        '<button type="button" class="pdm-btn-ghost" onclick="pdmRestoreProject(\'' + p.id + '\')">Restaurar</button>' +
-        '<button type="button" class="pdm-btn-ghost pdm-ghost-danger" onclick="pdmDeleteProject(\'' + p.id + '\')">Excluir de vez</button></div></div>').join('') + '</div></details>';
+    if (projects.length) {
+      html += '<div class="pdm-panel"><div class="pdm-eyebrow">Tarefas dos projetos</div><div class="pdm-task-list">' +
+        (tasks.length ? tasks.slice(0, SHOWN).map((t) => pdmTaskRowHtml(t, { showProject: true })).join('') : '<p class="pdm-field-hint">Nada em aberto. Abra um projeto pra criar a próxima tarefa.</p>') + '</div>' +
+        (tasks.length > SHOWN ? '<p class="pdm-field-hint">Mais ' + (tasks.length - SHOWN) + ' dentro dos projetos.</p>' : '') + '</div>';
     }
-    return html;
+    return html + archivedHtml(PdmProjects.listArchived().filter((p) => p.kind !== 'lista'), 'arquivados');
+  }
+
+  // Tela Missões, abaixo da agenda: tarefas (a primeira aba segue o dia
+  // escolhido na faixa da semana) e listas.
+  function questsHtml() {
+    const day = pdmAgendaDate(), today = day === todayISO(), lists = PdmProjects.listProjects('lista');
+    const get = (f) => (f === 'dia' ? PdmProjects.listForDay(day) : PdmProjects.listInbox(f));
+    const filters = [['dia', today ? 'Hoje' : shortDate(day)], ['proximas', 'Próximas'], ['sem-data', 'Sem data'], ['feitas', 'Feitas']].map(([k, l]) => {
+      const n = k === 'feitas' ? 0 : get(k).filter((t) => !t.done).length;
+      return [k, l + (n ? ' ' + n : '')];
+    });
+    const tasks = get(inboxFilter);
+    const nothing = !lists.length && !['dia', 'proximas', 'sem-data', 'feitas'].some((f) => get(f).length);
+    const emptyText = { dia: today ? 'Nenhuma tarefa pra hoje. Escreva acima o que não pode esquecer.' : 'Nenhuma tarefa nesse dia.', proximas: 'Nenhuma tarefa marcada pra frente.', 'sem-data': 'Nenhuma tarefa solta.', feitas: 'O que você concluir aparece aqui.' }[inboxFilter];
+    return '<div class="pdm-panel" id="pdmTasksPanel"><div class="pdm-eyebrow">Tarefas</div>' +
+      quickAddHtml('pdmInboxAdd', day > todayISO() && inboxFilter === 'dia' ? 'Nova tarefa pra ' + shortDate(day) : 'Ex.: pagar a luz amanhã 9h') +
+      buildSegmented(filters, inboxFilter, 'pdmInboxFilter') +
+      '<div class="pdm-task-list">' + (tasks.length ? tasks.map((t, i) => pdmTaskRowHtml(t, { showProject: true, next: inboxFilter === 'dia' && today && !i && !t.done })).join('') :
+        nothing ? '<div class="pdm-empty-state">' + pdmArtHtml('empty', 'lista') + '<div>Tire da cabeça e ponha aqui. Escreva acima ou toque no + pra criar uma lista.</div></div>'
+          : '<p class="pdm-field-hint">' + emptyText + '</p>') + '</div></div>' +
+      '<div class="pdm-panel"><div class="pdm-eyebrow">Listas</div><div class="pdm-list-grid">' + lists.map(listTileHtml).join('') +
+      '<div class="pdm-list-tile pdm-list-tile-new" role="button" tabindex="0" onclick="pdmOpenProjectForm(\'lista\')">' + ICON.plus + '<div class="pdm-list-tile-name">Nova lista</div></div></div></div>' +
+      archivedHtml(PdmProjects.listArchived().filter((p) => p.kind === 'lista'), 'listas-arquivadas');
   }
 
   // ---------------------------------------------------------------
@@ -145,7 +160,7 @@
   function heroHtml(p) {
     const pr = PdmProjects.progress(p.id), left = PdmProjects.daysLeft(p);
     const goal = p.goalId && window.PdmGoals ? PdmGoals.getGoal(p.goalId) : null;
-    return '<button type="button" class="pdm-modal-back page" onclick="pdmCloseProject()">' + ICON.back + 'Projetos</button>' +
+    return '<button type="button" class="pdm-modal-back page" onclick="pdmCloseProject()">' + ICON.back + (p.kind === 'lista' ? 'Missões' : 'Projetos') + '</button>' +
       '<div class="pdm-panel pdm-proj-hero" style="--habit-color:' + color(p) + '">' +
         '<div class="pdm-proj-hero-head"><div class="pdm-habit-icon">' + habitIconSvg(p.icon) + '</div><h2>' + escapeHtml(p.title) + '</h2>' +
         '<button type="button" class="pdm-task-edit" aria-label="Editar" onclick="pdmOpenProjectForm(\'' + p.kind + '\', \'' + p.id + '\')">' + ICON.edit + '</button></div>' +
@@ -289,14 +304,16 @@
   // com data-keep) e devolve o foco, senão riscar uma tarefa apagaria a outra
   // que a pessoa estava escrevendo e fecharia o teclado.
   function pdmRenderProjects() {
-    const root = el('pdmProjectsRoot');
-    if (!root || !window.PdmProjects || !root.closest('.pdm-view').classList.contains('active')) return;
+    const view = document.querySelector('.pdm-view.active'), quests = !!view && view.dataset.view === 'quests';
+    if (!window.PdmProjects || !view || (!quests && view.dataset.view !== 'projetos')) return;
+    const root = el(quests ? 'pdmQuestsRoot' : 'pdmProjectsRoot');
     const p = openId ? PdmProjects.getProject(openId) : null;
     if (openId && (!p || p.archivedAt)) { openId = null; pdmNavSetSubpage(null); }
     const typed = {}, focused = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : '';
     root.querySelectorAll('[data-keep]').forEach((i) => { if (i.value) typed[i.id] = i.value; });
-    root.innerHTML = openId ? projectHtml(p) : mainHtml();
-    el('pdmProjectsFab').style.display = openId ? 'none' : '';
+    root.innerHTML = openId ? projectHtml(p) : quests ? questsHtml() : mainHtml();
+    if (quests) el('pdmAgendaPanel').style.display = openId ? 'none' : '';
+    view.querySelector('.pdm-fab').style.display = openId ? 'none' : '';
     Object.keys(typed).forEach((id) => { if (el(id)) el(id).value = typed[id]; });
     if (focused && el(focused)) el(focused).focus({ preventScroll: true });
   }
@@ -304,14 +321,24 @@
   function pdmOpenProject(id) {
     const p = PdmProjects.getProject(id);
     if (!p) return;
-    pdmGoto('projetos');
+    const host = p.kind === 'lista' ? 'quests' : 'projetos'; // cada um abre na tela em que mora
+    backTo = document.querySelector('.pdm-view.active[data-view="' + host + '"]') && !openId ? window.scrollY : 0;
+    pdmGoto(host);
     openId = id; revealed = null; quiz = null; studyTab = 'plano';
-    pdmNavSetSubpage(() => { openId = null; pdmRenderProjects(); window.scrollTo(0, 0); });
+    pdmNavSetSubpage(closed);
     pdmRenderProjects();
   }
-  function pdmCloseProject() { openId = null; pdmNavSetSubpage(null); pdmRenderProjects(); window.scrollTo(0, 0); }
+  function closed() { openId = null; pdmRenderProjects(); window.scrollTo(0, backTo); }
+  function pdmCloseProject() { pdmNavSetSubpage(null); closed(); }
   // Chamado por pdmGoto: entrar pela barra ou pelo menu sempre cai na principal.
-  function pdmEnterProjects() { openId = null; pdmRenderProjects(); }
+  function pdmEnterProjects() { openId = null; inboxFilter = 'dia'; pdmRenderProjects(); }
+  // "Ver todas" da Home: direto nas tarefas, sem passar pela agenda.
+  function pdmGotoTasks(write) {
+    pdmAgendaGoToday();
+    pdmGoto('quests');
+    el('pdmTasksPanel').scrollIntoView({ block: 'start' });
+    if (write) el('pdmInboxAdd').focus({ preventScroll: true });
+  }
 
   // ---------------------------------------------------------------
   // AÇÕES DE TAREFA
@@ -327,9 +354,11 @@
     const p = projectId ? PdmProjects.getProject(projectId) : null;
     // Em lista o texto entra como está: "2 leite 1/2 gordo" não é uma data.
     const t = p && p.kind === 'lista' ? { title: text } : PdmProjects.parseQuickTask(text);
+    const today = todayISO(), day = pdmAgendaDate();
+    if (!projectId && !t.date && inboxFilter === 'dia' && day > today) t.date = day; // olhando um dia à frente, é pra ele
     PdmProjects.createTask(Object.assign({ projectId, sectionId, remind: t.time ? 0 : null }, t));
     input.value = '';
-    if (!projectId) inboxFilter = !t.date ? 'sem-data' : t.date > todayISO() ? 'proximas' : 'hoje';
+    if (!projectId) inboxFilter = !t.date ? 'sem-data' : t.date === day || (t.date < today && day === today) ? 'dia' : t.date > today ? 'proximas' : inboxFilter;
     changed();
     if (t.date) pdmToast('Marcada pra ' + formatDateLabel(t.date).toLowerCase() + (t.time ? ' às ' + t.time : '') + '.');
   }
@@ -760,11 +789,15 @@
 
   function pdmNewFromSheet(what) {
     pdmCloseModal('pdmProjectCreateModal');
-    if (what === 'tarefa') pdmOpenTask(null); else pdmOpenProjectForm(what);
+    pdmCloseModal('pdmQuestCreateModal');
+    const day = pdmAgendaDate();
+    if (what === 'missao') pdmOpenMissionForm();
+    else if (what === 'tarefa') pdmOpenTask(null, day > todayISO() ? { date: day } : null);
+    else pdmOpenProjectForm(what);
   }
 
   Object.assign(window, {
-    pdmRenderProjects, pdmEnterProjects, pdmOpenProject, pdmCloseProject, pdmTaskRowHtml, pdmStudyNowHtml, pdmNewFromSheet,
+    pdmRenderProjects, pdmEnterProjects, pdmGotoTasks, pdmOpenProject, pdmCloseProject, pdmTaskRowHtml, pdmStudyNowHtml, pdmNewFromSheet,
     pdmQuickAddTask, pdmToggleTask, pdmClearDone, pdmOpenTask, pdmTaskSetDate, pdmTaskSetPriority, pdmTaskCheck, pdmTaskAddCheck,
     pdmSubmitTask, pdmDeleteTask, pdmTaskToCalendar,
     pdmOpenProjectForm, pdmProjectMode, pdmProjectTemplate, pdmProjectPick, pdmProjectAskAI, pdmSubmitProject, pdmPlanPreview,

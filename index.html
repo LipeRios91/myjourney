@@ -1542,7 +1542,7 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 }
 @media (min-width: 900px) {
   .pdm-quest-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .pdm-quest-grid > .pdm-stats-chart-title, .pdm-quest-grid > .pdm-empty-state { grid-column:1/-1; margin-bottom:0; }
+  .pdm-quest-grid > .pdm-empty-state { grid-column:1/-1; margin-bottom:0; }
 }
 /* ---------- TELA DE COMPUTADOR ----------
    Tudo daqui até o fim da seção só vale a partir de 900px: o celular não usa
@@ -1921,7 +1921,7 @@ if ('serviceWorker' in navigator) {
           <div class="pdm-panel" id="pdmHomeTasksPanel">
             <div class="pdm-section-head">
               <div class="pdm-eyebrow">Tarefas</div>
-              <button class="pdm-head-btn" onclick="pdmGoto('projetos')">
+              <button class="pdm-head-btn" onclick="pdmGotoTasks()">
                 Ver todas
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
               </button>
@@ -1967,7 +1967,7 @@ if ('serviceWorker' in navigator) {
 
       <!-- ===== AGENDA DE MISSÕES ===== -->
       <div class="pdm-view" data-view="quests">
-        <div class="pdm-panel" style="padding-bottom:86px;">
+        <div class="pdm-panel" id="pdmAgendaPanel">
           <div class="pdm-week-strip-head">
             <div class="pdm-agenda-date-label" id="pdmAgendaDateLabel">—</div>
             <button class="pdm-head-btn" id="pdmAgendaTodayBtn" onclick="pdmAgendaGoToday()" style="display:none;">Hoje</button>
@@ -1983,7 +1983,8 @@ if ('serviceWorker' in navigator) {
           <div class="pdm-quest-progress" id="pdmQuestProgress">0/0 concluídas</div>
           <div id="pdmQuestList" class="pdm-quest-grid"></div>
         </div>
-        <button class="pdm-fab" onclick="pdmOpenMissionForm()" aria-label="Nova missão">
+        <div id="pdmQuestsRoot" data-masonry></div>
+        <button class="pdm-fab" onclick="pdmOpenModal('pdmQuestCreateModal')" aria-label="Criar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
@@ -2064,7 +2065,7 @@ if ('serviceWorker' in navigator) {
       <!-- ===== PROJETOS ===== -->
       <div class="pdm-view" data-view="projetos">
         <div id="pdmProjectsRoot" data-masonry></div>
-        <button class="pdm-fab" id="pdmProjectsFab" onclick="pdmOpenModal('pdmProjectCreateModal')" aria-label="Criar">
+        <button class="pdm-fab" onclick="pdmOpenModal('pdmProjectCreateModal')" aria-label="Criar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
@@ -2237,11 +2238,15 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <!-- Projetos: criar (atalho do FAB), tarefa, projeto e itens do projeto -->
-  <div class="pdm-modal-bg" id="pdmProjectCreateModal" role="dialog" aria-modal="true">
+  <!-- Missões: criar (atalho do FAB) -->
+  <div class="pdm-modal-bg" id="pdmQuestCreateModal" role="dialog" aria-modal="true">
     <div class="pdm-modal">
       <h3>Criar</h3>
       <div class="pdm-quick-create-list">
+        <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('missao')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Missão
+        </button>
         <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('tarefa')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12l5 5L20 6"/></svg>
           Tarefa
@@ -2250,6 +2255,18 @@ if ('serviceWorker' in navigator) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9"/></svg>
           Lista
         </button>
+      </div>
+      <div class="pdm-modal-row">
+        <button class="pdm-btn-ghost" onclick="pdmCloseModal('pdmQuestCreateModal')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projetos: criar (atalho do FAB), tarefa, projeto e itens do projeto -->
+  <div class="pdm-modal-bg" id="pdmProjectCreateModal" role="dialog" aria-modal="true">
+    <div class="pdm-modal">
+      <h3>Criar</h3>
+      <div class="pdm-quick-create-list">
         <button type="button" class="pdm-quick-create-row" onclick="pdmNewFromSheet('projeto')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg>
           Projeto
@@ -2846,7 +2863,7 @@ function pdmGoto(view) {
   if (view === 'habilidades' && window.pdmRenderSkills) window.pdmRenderSkills();
   if (view === 'diet' && window.pdmRenderDiet) window.pdmRenderDiet();
   if (view === 'diet' && window.pdmRenderBody) window.pdmRenderBody();
-  if (view === 'projetos' && window.pdmEnterProjects) window.pdmEnterProjects();
+  if ((view === 'projetos' || view === 'quests') && window.pdmEnterProjects) window.pdmEnterProjects(); // tarefas e listas moram em Missões
   if (view === 'treinos' && window.pdmEnterWorkouts) window.pdmEnterWorkouts();
   if (view === 'saude' && window.pdmEnterHealth) window.pdmEnterHealth();
   if (view === 'config') pdmRenderConfig();

@@ -810,7 +810,14 @@ Regras que qualquer feature de persistência nova precisa respeitar:
 
 ## Projetos, tarefas, listas e planos de estudo
 
-View `projetos`. É a parte "Notion" do app, pedida pelo usuário: tirar da cabeça
+**Onde mora** (pedido dele, janeiro/2027): tarefas soltas e listas ficam na view
+`quests` (Missões), abaixo da agenda (`questsHtml`, em `#pdmQuestsRoot`); a view
+`projetos` tem só projetos, planos e as tarefas ligadas a eles (`listFromProjects`).
+Não devolva tarefa solta nem lista pra Projetos. A primeira aba das tarefas segue o
+dia escolhido na agenda (`listForDay`), então a agenda não repete tarefas. Lista
+aberta é subpágina de Missões; projeto aberto, de Projetos.
+
+É a parte "Notion" do app, pedida pelo usuário: tirar da cabeça
 o que precisa ser feito, sem exigir objetivo nem hábito. **Tarefa não é missão**:
 missão vem de hábito, tem status e custa XP se for perdida; tarefa é solta, só
 tem feito ou não feito e nunca pune.
@@ -1388,14 +1395,14 @@ genérico: não troque por outra arte sem ele pedir.
 
 `home` (tela principal — ponto de entrada diário, ver seção própria abaixo;
 também hospeda a Frase do dia, que saiu do Passe), `quests` (agenda diária
-de missões, navegável por dia — não é mais uma lista fixa, gera via
+de missões, tarefas e listas, navegável por dia — não é mais uma lista fixa, gera via
 `PdmHM.ensureMissionsForDate`), `habits` (lista de hábitos + CRUD), `goals`
 (lista de objetivos + CRUD), `habilidades` (grid de habilidades editável —
 tem lugar só dela, pedido explícito do usuário), `pass` (na tela
 se chama **Escalada**, nome escolhido pelo usuário; "Battle Pass"/"Passe" só
 sobrevive no código e nestas notas: tiers e, embaixo, a lista dos 9 títulos em faixas: `renderTitles()`), `diet` (registro diário de
 calorias/macros e evolução do peso — ver seção "Dieta"), `treinos` (fichas, treino em andamento e
-evolução), `saude` (exames, indicadores, remédios e lembretes), `projetos` (tarefas, listas, projetos e planos de estudo), `estatisticas` (Estatísticas e
+evolução), `saude` (exames, indicadores, remédios e lembretes), `projetos` (projetos, planos de estudo e as tarefas deles), `estatisticas` (Estatísticas e
 Evolução — resumo, consistência/heatmap, missões, hábitos, objetivos,
 habilidades, gamificação, recordes, insights; ver seção própria acima),
 `config` (Configurações — Aparência, Sincronização em nuvem, Google Agenda,
