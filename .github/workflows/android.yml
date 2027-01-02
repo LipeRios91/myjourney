@@ -25,7 +25,9 @@ jobs:
         working-directory: android
         run: |
           export JAVA_HOME=$JAVA_HOME_17_X64
-          sha256sum gradle/wrapper/gradle-wrapper.jar; curl -sSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256; echo; curl -sSL https://services.gradle.org/distributions/gradle-8.14.3-wrapper.jar.sha256; echo
+# O compilador que entra aqui tem que ser exatamente o oficial do Gradle.
+          V=8.14.9; for k in bin.zip wrapper.jar; do echo "$k $(curl -sSL https://services.gradle.org/distributions/gradle-$V-$k.sha256)"; done
+          echo "$(curl -sSL https://services.gradle.org/distributions/gradle-$V-wrapper.jar.sha256)  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
           ./gradlew --no-daemon -q lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt 2>/dev/null | head -80; exit 1; }
           ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -E '^[+\\]' | head -40
       - name: APK sem assinatura no registro
@@ -49,6 +51,7 @@ jobs:
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
           IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
           (yes | sdkmanager "$IMG" emulator platform-tools) >/dev/null 2>&1 || true
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME; echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> $GITHUB_ENV
           echo no | avdmanager create avd -n cel -k "$IMG" -d pixel_6 >/dev/null
           printf 'hw.keyboard=yes\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >> ~/.android/avd/cel.avd/config.ini
           nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > /tmp/emu.log 2>&1 &
@@ -64,4 +67,4 @@ jobs:
           node android/teste/celular.js ${{ matrix.api }}
       - name: Prints
         if: always()
-        run: for f in /tmp/prints/*; do node android/teste/mostrar.js $f print; done
+        run: for f in $(ls /tmp/prints/* 2>/dev/null); do node android/teste/mostrar.js $f print; done
