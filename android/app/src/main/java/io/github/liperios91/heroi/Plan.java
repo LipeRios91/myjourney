@@ -40,6 +40,7 @@ final class Plan {
 
     static final class Reminder {
         String id = "", title = "", text = "", dose = "";
+        boolean done, alarm; // dá pra concluir pelo aviso; toca até ser respondido
         long at;
     }
 
@@ -106,6 +107,8 @@ final class Plan {
             rem.title = text(r, "title", MAX_TEXT);
             rem.text = text(r, "text", MAX_TEXT);
             rem.dose = text(r, "dose", MAX_TEXT);
+            rem.done = r.optBoolean("done");
+            rem.alarm = r.optBoolean("alarm");
             rem.at = r.optLong("at");
             if (!rem.id.isEmpty()) p.reminders.add(rem);
         }
@@ -128,6 +131,11 @@ final class Plan {
     }
 
     static String iso(long when) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(when)); }
+
+    Reminder reminder(String id) {
+        for (Reminder r : reminders) if (r.id.equals(id)) return r;
+        return null;
+    }
 
     Day today() { return days.get(iso(System.currentTimeMillis())); }
 

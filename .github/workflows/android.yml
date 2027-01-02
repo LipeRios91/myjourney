@@ -47,6 +47,8 @@ jobs:
           - { api: 36, roteiro: reinicio }
           - { api: 35, roteiro: travar }
           - { api: 36, roteiro: travar }
+          - { api: 35, roteiro: alarme }
+          - { api: 36, roteiro: alarme }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

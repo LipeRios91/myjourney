@@ -151,6 +151,7 @@
       title: (data.title || '').trim(), notes: (data.notes || '').trim(),
       date: data.date || null, time: data.date && data.time ? data.time : null,
       remind: data.remind != null ? data.remind : null, // minutos antes; null = sem lembrete
+      alarm: !!(data.remind != null && data.alarm),
       priority: data.priority || 'normal',
       checklist: data.checklist || [],
       done: !!data.done, completedAt: data.done ? now() : null, xpAwarded: null, xpCategory: null,
@@ -168,9 +169,10 @@
   function updateTask(id, patch) {
     const t = getTask(id);
     if (!t) return null;
-    ['title', 'notes', 'date', 'time', 'remind', 'priority', 'checklist', 'projectId', 'sectionId', 'gcalEventId'].forEach((k) => { if (patch[k] !== undefined) t[k] = patch[k]; });
+    ['title', 'notes', 'date', 'time', 'remind', 'alarm', 'priority', 'checklist', 'projectId', 'sectionId', 'gcalEventId'].forEach((k) => { if (patch[k] !== undefined) t[k] = patch[k]; });
     if (!t.date) t.time = null;
     if (!t.time) t.remind = null; // lembrete precisa de uma hora pra tocar
+    if (t.remind == null) t.alarm = false;
     t.updatedAt = now();
     saveTasks();
     return t;

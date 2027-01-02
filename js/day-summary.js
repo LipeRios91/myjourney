@@ -30,7 +30,7 @@
   function summaryFor(iso) {
     const today = todayISO();
     const all = PdmHM.listMissionsForDate(iso);
-    const missions = all.filter((m) => m.status === 'nao_iniciada' || m.status === 'em_andamento').map((m) => ({ time: m.time || '', text: m.name }));
+    const missions = all.filter(PdmHM.isOpenMission).map((m) => ({ time: m.time || '', text: m.name }));
     if (iso > today) {
       const made = new Set(PdmHM.listMissionsInRange(iso, iso).map((m) => m.habitId));
       PdmHM.listHabits().forEach((h) => { if (!made.has(h.id) && PdmHM.habitOccursOnDate(h, iso)) missions.push({ time: (h.schedule && h.schedule.startTime) || '', text: h.name }); });

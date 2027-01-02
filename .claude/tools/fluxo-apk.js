@@ -2,9 +2,7 @@
 // node .claude/tools/fluxo-apk.js <pasta dos prints>
 const {chromium,Cloud,device}=require('./sync/srv.js');const OUT=(process.argv[2]||'.')+'/';
 let ok=0,bad=0;const t=(n,c,x)=>{if(c)ok++;else{bad++;console.log('FALHOU',n,x===undefined?'':JSON.stringify(x));}};
-const ANDROID=()=>{delete window.Notification;window.__msgs=[];window.__info={type:'info',version:'1.0',notifications:false,exact:true,battery:false,widgets:0,wallpaper:false,xiaomi:true};window.__login={idToken:'token-falso'};window.__save={ok:true};
- const say=m=>setTimeout(()=>HeroiNative.onmessage({data:JSON.stringify(m)}),10);window.__say=say;
- window.HeroiNative={onmessage:null,postMessage(s){const m=JSON.parse(s);__msgs.push(m);if(m.type==='hello')say(__info);if(m.type==='notifications'){__info.notifications=!window.__deny;say(__info)}if(m.type==='login')say(Object.assign({type:'login'},__login));if(m.type==='save')say(Object.assign({type:'saved'},__save))}}};
+const ANDROID=require('./sync/android-falso.js');
 (async()=>{const b=await chromium.launch(),cloud=new Cloud();
 // Aparelho 1: navegador comum, com dados de exemplo.
 const web=await device(b,cloud);await web.open();
@@ -33,7 +31,7 @@ await p.screenshot({path:OUT+'02-home.png'});t('aviso na Home',/FALTA LIGAR OS A
 await a.ev(()=>pdmGoto('quests'));await p.locator('.pdm-view.active [data-row]').first().locator('button,[role=button],.pdm-mission-check').first().click();await a.wait(900);
 const after=await a.ev(()=>({p:JSON.parse(__msgs.filter(m=>m.type==='plan').pop().plan),h:__msgs.filter(m=>m.type==='haptic').length}));t('vibração ao concluir',after.h>0);t('missão feita sai do dia e dos lembretes',after.p.days[T].done===1&&after.p.days[T].left===1&&after.p.reminders.filter(r=>/^Treinar/.test(r.title)).length===13,after.p.days[T]);
 // Configurações
-await a.ev(()=>pdmGoto('config'));await a.wait(700);const txt=await p.innerText('#pdmNativePanel');t('painel do celular',/Início automático/.test(txt)&&/Papel de parede/.test(txt)&&/Versão do app: 1.0/.test(txt),txt);t('agenda explica',/tocam sozinhos/.test(await p.innerText('#pdmGCalConfigStatus')));
+await a.ev(()=>pdmGoto('config'));await a.wait(700);const txt=await p.innerText('#pdmNativePanel');t('painel do celular',/Início automático/.test(txt)&&/Papel de parede/.test(txt)&&/Versão do app: 1\.1\. /.test(txt)&&/Alarme na tela/.test(txt),txt);t('agenda explica',/tocam sozinhos/.test(await p.innerText('#pdmGCalConfigStatus')));
 await p.locator('#pdmNativePanel').scrollIntoViewIfNeeded();await p.screenshot({path:OUT+'03-config.png'});await p.click('#pdmNativePanel >> text=Usar');t('abre papel de parede',await a.ev(()=>__msgs.some(m=>m.type==='open'&&m.what==='wallpaper')));
 await p.click('#pdmDaySummaryStatus >> text=Ligar resumo do dia');await a.wait(600);t('resumo ligado vai no plano',await a.ev(()=>JSON.parse(__msgs.filter(m=>m.type==='plan').pop().plan).summary===true));
 await p.click('#pdmDaySummaryStatus >> text=Desligar');await a.wait(500);t('resumo desligado',await a.ev(()=>JSON.parse(__msgs.filter(m=>m.type==='plan').pop().plan).summary===false));

@@ -8,8 +8,8 @@ android {
         applicationId 'io.github.liperios91.heroi'
         minSdk 28
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
         // O app web publicado. Telas novas chegam por aqui, sem APK novo.
         buildConfigField 'String', 'SITE', '"https://liperios91.github.io"'
         buildConfigField 'String', 'BASE_URL', '"https://liperios91.github.io/myjourney/"'

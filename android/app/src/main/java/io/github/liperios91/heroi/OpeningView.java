@@ -31,6 +31,7 @@ final class OpeningView extends View {
     private final boolean still = !ValueAnimator.areAnimatorsEnabled();
     private volatile boolean drawn, leaving, shown;
     private float in, cut;
+    private String big, small; // textos da tela do alarme, no lugar do título e do dia
 
     OpeningView(Context c) {
         super(c);
@@ -49,6 +50,8 @@ final class OpeningView extends View {
             a.start();
         }
     }
+
+    void label(String big, String small) { this.big = big; this.small = small; invalidate(); }
 
     // Só trabalha à vista. O Android pode recriar o app em segundo plano (trocar o
     // papel de parede faz isso), e sem esta trava a cena giraria escondida.
@@ -119,10 +122,10 @@ final class OpeningView extends View {
         scene.draw(c, w, h, (1 - in) * 2.5f, 0);
         // Placas com o título e o dia, entrando pelos lados.
         float u = Math.min(w, h * 0.6f) / 100f, y = h * 0.16f;
-        String title = (plan.heroTitle.isEmpty() ? "Jornada do Herói" : plan.heroTitle).toUpperCase(java.util.Locale.ROOT);
+        String title = big != null ? big : (plan.heroTitle.isEmpty() ? "Jornada do Herói" : plan.heroTitle).toUpperCase(java.util.Locale.ROOT);
         plate(c, title, -(1 - in) * w + u * 6, y, u * 12, Color.WHITE, Art.INK, true, w - u * 12);
         Plan.Day d = plan.today();
-        String sub = d == null ? "Suba de nível. Todo dia." : d.left > 0 ? "Hoje: " + d.left + (d.left == 1 ? " missão ou tarefa" : " missões e tarefas") : d.done > 0 ? "Dia completo!" : "Suba de nível. Todo dia.";
+        String sub = small != null ? small : d == null ? "Suba de nível. Todo dia." : d.left > 0 ? "Hoje: " + d.left + (d.left == 1 ? " missão ou tarefa" : " missões e tarefas") : d.done > 0 ? "Dia completo!" : "Suba de nível. Todo dia.";
         plate(c, sub, (1 - in) * w + u * 9, y + u * 10.5f, u * 5, Art.INK, Color.WHITE, false, w - u * 18);
     }
 

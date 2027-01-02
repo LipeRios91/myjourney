@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v61';
+const CACHE_NAME = 'jornada-do-heroi-v62';
 const SUMMARY = { cache: 'heroi-resumo', url: './resumo-dia.json', tag: 'resumo-dia' }; // mesmo de js/day-summary.js
 // Cenas animadas da Home (js/scene.js): 2,6 MB que não mudam de versão pra versão.
 // Moram num cache à parte pra baixar uma vez só. Trocou um arquivo? Suba o número.
@@ -112,7 +112,7 @@ self.addEventListener('activate', (event) => {
 });
 
 // Toque no lembrete: volta pro app aberto ou abre um novo (js/reminders.js).
-// Lembrete de remédio leva junto a dose e o botão tocado (js/health-ui.js).
+// Leva junto o que era (dose, missão ou tarefa) e o botão tocado.
 self.addEventListener('notificationclick', (event) => {
   // Resumo do dia (js/day-summary.js): abre a tela certa e continua na barra.
   const place = event.notification.data && event.notification.data.go;
@@ -126,12 +126,12 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
   event.notification.close();
-  const dose = event.notification.data && event.notification.data.dose, act = event.action || 'open';
+  const data = event.notification.data || {}, kind = data.dose ? 'dose' : 'item', id = data.dose || (event.action ? data.item : null), act = event.action || 'open';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      if (!list.length) return self.clients.openWindow(dose ? './#dose=' + encodeURIComponent(dose) + '&act=' + act : './');
-      if (dose) list[0].postMessage({ type: 'dose', id: dose, act });
-      return dose && act !== 'open' ? undefined : list[0].focus(); // "Tomei" e "Adiar" não interrompem
+      if (!list.length) return self.clients.openWindow(id ? './#' + kind + '=' + encodeURIComponent(id) + '&act=' + act : './');
+      if (id) list[0].postMessage({ type: kind, id, act });
+      return id && act !== 'open' ? undefined : list[0].focus(); // "Tomei", "Feito" e "Adiar" não interrompem
     })
   );
 });

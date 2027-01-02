@@ -26,11 +26,12 @@
     if (m.type === 'login') answer('login', m);
     if (m.type === 'saved') answer('saved', m);
     if (m.type === 'back') post('back', { handled: !!window.pdmNavBack() });
-    if (m.type === 'go' && /^#(ir|dose)=/.test(m.hash)) {
+    if (m.type === 'go' && /^#(ir|dose|item)=/.test(m.hash)) {
       // Troca o endereço sem criar entrada no histórico: o Voltar não pode
       // passar por um atalho já usado.
       history.replaceState(history.state, '', m.hash);
       if (m.hash.indexOf('#dose=') === 0) window.pdmHealthBoot();
+      else if (m.hash.indexOf('#item=') === 0) PdmReminders.boot();
       else window.dispatchEvent(new HashChangeEvent('hashchange'));
     }
   };
@@ -40,7 +41,7 @@
     for (let i = 0; i < DAYS; i++) { const iso = addDaysISO(today, i); days[iso] = PdmDaySummary.summaryFor(iso); }
     const level = PdmGamification.getLevelInfo();
     return {
-      days, reminders: PdmReminders.collect(DAYS).map((r) => ({ id: r.tag, title: r.text, text: r.detail, dose: r.dose || '', at: r.at.getTime() })),
+      days, reminders: PdmReminders.collect(DAYS).map((r) => ({ id: r.tag, title: r.text, text: r.detail, dose: r.dose || '', done: !!r.item, alarm: !!r.alarm, at: r.at.getTime() })),
       summary: PdmDaySummary.isOn(),
       accent: getComputedStyle(document.documentElement).getPropertyValue('--user-gold').trim(),
       heroTitle: level.current.name, streak: PdmGamification.getStreak().count || 0,
@@ -91,10 +92,12 @@
       row(info.notifications, 'Avisos', info.notifications ? 'Lembretes tocam mesmo com o app fechado.' : 'Sem isto, nenhum lembrete toca.', 'Ligar', 'pdmNativeNotify()') +
       (info.exact ? '' : row(false, 'Hora certa', 'O Android pode atrasar os lembretes até você permitir.', 'Permitir', 'pdmNativeOpen(\'alarms\')')) +
       (info.xiaomi ? row(false, 'Início automático', 'Na Xiaomi, ligue o Herói nesta lista. Sem isso ela pode calar os lembretes. O app não consegue conferir se já está ligado.', 'Abrir', 'pdmNativeOpen(\'autostart\')') : '') +
+      (info.alarm && !info.fullscreen ? row(false, 'Alarme na tela', 'Sem isto, o alarme toca mas não acende a tela com os botões.', 'Permitir', 'pdmNativeOpen(\'fullscreen\')') : '') +
+      (info.alarm && info.xiaomi ? row(false, 'Alarme com a tela bloqueada', 'Na Xiaomi, libere "Mostrar na tela de bloqueio" e "Abrir novas janelas em segundo plano". O app não consegue conferir.', 'Abrir', 'pdmNativeOpen(\'lockscreen\')') : '') +
       row(info.battery, 'Bateria', info.battery ? 'O Android não vai pausar os lembretes.' : 'Escolha "Todos os apps", depois Herói, e marque "Não otimizar".', 'Abrir', 'pdmNativeOpen(\'battery\')') +
       row(info.widgets > 0, 'Widget', info.widgets > 0 ? 'Na tela inicial. Segure nele pra mudar o tamanho.' : 'Suas missões na tela inicial, com você reagindo ao dia.', 'Adicionar', 'pdmNativeOpen(\'widget\')') +
       row(info.wallpaper, 'Papel de parede', info.wallpaper ? 'Muda de dia, à noite e com o dia completo.' : 'Você animado na tela inicial, mudando conforme o dia.', 'Usar', 'pdmNativeOpen(\'wallpaper\')') +
-      '<p class="pdm-field-hint">Versão do app: ' + escapeHtml(info.version) + '. Lembretes e widget conhecem os próximos ' + DAYS + ' dias: abra o app de vez em quando.</p>';
+      '<p class="pdm-field-hint">Versão do app: ' + escapeHtml(info.version) + (info.alarm ? '' : ' (a 1.1 já existe, com alarme e botões nos avisos)') + '. Lembretes e widget conhecem os próximos ' + DAYS + ' dias: abra o app de vez em quando.</p>';
     if (tip) tip.innerHTML = info.notifications || localStorage.getItem(TIP_KEY) || !PdmOnboarding.isResolved() ? '' :
       '<div class="pdm-panel pdm-cloud-alert"><div class="pdm-eyebrow">Falta ligar os avisos</div><p>Com eles, os lembretes tocam mesmo com o app fechado.</p><div class="pdm-modal-row"><button class="pdm-btn" onclick="pdmNativeNotify()">Ligar avisos</button><button class="pdm-btn-ghost" onclick="pdmNativeTipLater()">Agora não</button></div></div>';
     if (window.pdmRenderHealth) pdmRenderHealth();
@@ -104,6 +107,7 @@
   window.PdmNative = {
     active, boot, refresh, login, askNotifications,
     notificationsOn: () => !!(info && info.notifications),
+    canAlarm: () => !!(info && info.alarm), // APK 1.1 em diante
     logout: () => post('logout'),
     haptic: (kind) => post('haptic', { kind }),
     saveFile: (name, text) => ask('save', { name, text }, 'saved'),

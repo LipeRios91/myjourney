@@ -3187,6 +3187,7 @@ window.pdmToast = pdmToast;
   }
   if (window.PdmReminders) window.PdmReminders.scheduleTodayReminders();
   if (window.pdmHealthBoot) window.pdmHealthBoot(); // toque num lembrete com o app fechado
+  if (window.PdmReminders) window.PdmReminders.boot();
 
   // Conflito de sincronização tem prioridade sobre o onboarding: significa
   // que há dado real dos dois lados e o app está esperando o usuário decidir

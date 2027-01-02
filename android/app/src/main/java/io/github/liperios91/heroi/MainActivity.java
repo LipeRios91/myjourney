@@ -59,7 +59,7 @@ import java.util.List;
  * O site não consegue pedir nada além do que está nessa lista.
  */
 public class MainActivity extends Activity {
-    static final String EXTRA_GO = "go", EXTRA_DOSE = "dose", EXTRA_ACT = "act", EXTRA_TOKEN = "token";
+    static final String EXTRA_GO = "go", EXTRA_DOSE = "dose", EXTRA_ITEM = "item", EXTRA_ACT = "act", EXTRA_TOKEN = "token";
     private static final List<String> PLACES = Arrays.asList("missoes", "nova-tarefa", "refeicao");
     private static final List<String> ACTS = Arrays.asList("open", "taken", "snooze");
     private static final int REQ_FILE = 1, REQ_SAVE = 2, REQ_NOTIFY = 3;
@@ -295,6 +295,7 @@ public class MainActivity extends Activity {
         WallpaperInfo wall = WallpaperManager.getInstance(this).getWallpaperInfo();
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         send("info", "version", BuildConfig.VERSION_NAME, "notifications", Reminders.allowed(this), "exact", Reminders.canBeExact(this),
+                "alarm", true, "fullscreen", Reminders.canFillScreen(this),
                 "battery", pm.isIgnoringBatteryOptimizations(getPackageName()), "widgets", HeroWidget.count(this),
                 "wallpaper", wall != null && getPackageName().equals(wall.getPackageName()), "xiaomi", isXiaomi());
     }
@@ -323,6 +324,8 @@ public class MainActivity extends Activity {
         switch (what) {
             case "notifications": tryOpen(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), details); break;
             case "alarms": if (Build.VERSION.SDK_INT >= 31) tryOpen(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me), details); break;
+            case "fullscreen": if (Build.VERSION.SDK_INT >= 34) tryOpen(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, me), details); break;
+            case "lockscreen": tryOpen(new Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", getPackageName()), details); break;
             case "battery": tryOpen(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), details); break;
             case "autostart": tryOpen(new Intent().setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")), details); break;
             case "wallpaper": tryOpen(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, HeroWallpaper.class)),
@@ -354,13 +357,14 @@ public class MainActivity extends Activity {
 
     private void readIntent(Intent i) {
         if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
-        String go = i.getStringExtra(EXTRA_GO), dose = i.getStringExtra(EXTRA_DOSE), act = i.getStringExtra(EXTRA_ACT);
+        String go = i.getStringExtra(EXTRA_GO), dose = i.getStringExtra(EXTRA_DOSE), item = i.getStringExtra(EXTRA_ITEM), act = i.getStringExtra(EXTRA_ACT);
+        String id = dose != null ? dose : item;
         if (go != null && PLACES.contains(go)) pendingHash = "#ir=" + go;
-        else if (dose != null && ACTS.contains(act) && Reminders.tokenOk(this, i.getStringExtra(EXTRA_TOKEN))) {
-            pendingHash = "#dose=" + Uri.encode(dose) + "&act=" + act;
-            Reminders.dismissDose(this, dose);
+        else if (id != null && (dose != null ? ACTS.contains(act) : "done".equals(act)) && Reminders.tokenOk(this, i.getStringExtra(EXTRA_TOKEN))) {
+            pendingHash = (dose != null ? "#dose=" : "#item=") + Uri.encode(id) + "&act=" + act;
+            new Thread(() -> Reminders.answered(getApplicationContext(), id), "heroi-resposta").start(); // botões não fecham o aviso sozinhos
         }
-        i.removeExtra(EXTRA_GO); i.removeExtra(EXTRA_DOSE);
+        i.removeExtra(EXTRA_GO); i.removeExtra(EXTRA_DOSE); i.removeExtra(EXTRA_ITEM);
         if (pendingHash != null) pendingWasUsed = true;
     }
     private void sendHash() {

@@ -961,11 +961,23 @@ nativo, em Java, sem framework.
   lembretes, cor do tema, título e sequência. É a única coisa que o nativo guarda,
   e não é fonte da verdade. Sai a cada `renderAll()`, só se mudou. Lembrete tem uma
   origem só, `PdmReminders.collect(dias)`, usada pelo navegador e pelo APK.
+- **Lembretes** (APK 1.1): todo aviso de missão, tarefa ou dose tem **Feito/Tomei**
+  (abre o app, que é quem marca: `#item=etiqueta&act=done`, `PdmReminders.boot`) e
+  **Adiar 15 min**, que é todo nativo e não abre o app (`adiados` em `Reminders.java`;
+  no navegador, `mestre-snoozed`). Remarcar no app ganha do adiamento. A etiqueta é
+  `hábito|data`, id da missão ou id da tarefa.
+- **Modo alarme** é por item (`alarm` na tarefa, na missão avulsa, em `habit.reminder`
+  e no remédio), nunca padrão. Toca no volume do despertador até ser respondido, por no
+  máximo 10 minutos, e depois vira aviso comum. Quem toca é o aviso (`FLAG_INSISTENT`);
+  `AlarmActivity` é só a tela com os botões por cima do bloqueio, e esconde o nome do
+  remédio quando o Android esconde avisos. Sem padrão de vibração próprio: ele não quis.
+- Campos de lembrete de qualquer formulário saem de `PdmReminders.selectHtml` e
+  `alarmHtml`. Missão reagendada (`adiada`) continua em aberto: use `PdmHM.isOpenMission`.
 - **Mensagens são lista fechada** (`onMessage`): a página só pede o que está lá.
   Mensagem nova precisa funcionar com APK antigo, que a ignora.
 - **Segurança, não afrouxe**: só o endereço do site abre dentro do app, sem acesso a
-  arquivo, sem HTTP, sem backup do Android, receptores não exportados; marcar dose
-  de fora exige a senha interna; aviso de remédio é privado (some da tela bloqueada
+  arquivo, sem HTTP, sem backup do Android, receptores não exportados; marcar dose,
+  missão ou tarefa de fora exige a senha interna; aviso de remédio é privado (some da tela bloqueada
   quando o Android está configurado pra esconder conteúdo).
 - **Login**: Credential Manager devolve um comprovante que entra em
   `signInWithCredential`. Depende de o app estar registrado no Firebase com o nome
@@ -982,7 +994,7 @@ nativo, em Java, sem framework.
   forma torta nem fonte própria. Remédio não aparece nele.
 - **Testes**: `.claude/tools/fluxo-apk.js` (a web com um Android falso) e o workflow
   `android.yml`, que compila e roda `android/teste/celular.js` em Android 16, 15 e 10
-  emulados, mais `reinicio.js` (ligar o celular com e sem o papel de parede) e
+  emulados, mais `alarme.js` (modo alarme e botões, com o app fechado), `reinicio.js` (ligar o celular com e sem o papel de parede) e
   `travar.js` (sair e voltar muitas vezes). "System UI isn't responding" aparece no
   emulador até sem o app; já um travamento **do Herói** é defeito.
 - **A tela nunca espera trabalho pesado**: ler quadro, desenhar widget e avisar rodam
@@ -1484,7 +1496,7 @@ Não há framework de testes automatizados ainda. Para qualquer mudança de UI:
 
 Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`,
 `.claude/tools/fluxo-treinos.js`, `.claude/tools/fluxo-saude.js`,
-`.claude/tools/fluxo-corpo.js`, `.claude/tools/fluxo-cena.js` e `.claude/tools/fluxo-apk.js` percorrem as telas inteiras e têm que terminar
+`.claude/tools/fluxo-corpo.js`, `.claude/tools/fluxo-cena.js`, `.claude/tools/fluxo-lembretes.js` e `.claude/tools/fluxo-apk.js` percorrem as telas inteiras e têm que terminar
 em "falhas 0 erros []"; `.claude/tools/auditoria-ui.js` mede toque, texto e
 contraste (o terceiro argumento é o tamanho da tela, ex. `320x568`);
 `.claude/tools/sync/bateria.js` prova que nada se perde.

@@ -75,9 +75,9 @@ function buildSegmented(options, activeVal, handlerName) {
 function statTile(value, label) { return '<div class="pdm-stat-tile"><b>' + value + '</b><span>' + label + '</span></div>'; }
 function captureFormValues(ids) {
   const vals = {};
-  ids.forEach((id) => { const el = document.getElementById(id); if (el) vals[id] = el.value; });
+  ids.forEach((id) => { const el = document.getElementById(id); if (el) vals[id] = el.type === 'checkbox' ? el.checked : el.value; });
   return vals;
 }
 function restoreFormValues(ids, vals) {
-  ids.forEach((id) => { const el = document.getElementById(id); if (el && vals[id] !== undefined) el.value = vals[id]; });
+  ids.forEach((id) => { const el = document.getElementById(id); if (!el || vals[id] === undefined) return; if (el.type === 'checkbox') el.checked = vals[id]; else el.value = vals[id]; });
 }

@@ -2,7 +2,7 @@
 // regra; a tela é js/health-ui.js e a leitura do laudo é js/health-ai.js.
 //
 //   mestre-health-exams  [{ id, date, lab, notes, results: [{ id, name, value, unit, ref, lo, hi }] }]
-//   mestre-health-meds   [{ id, name, category, dose, amount, notes, remind, start, end, endedAt, schedules, gcal }]
+//   mestre-health-meds   [{ id, name, category, dose, amount, notes, remind, alarm, start, end, endedAt, schedules, gcal }]
 //   mestre-health-doses  [{ id: 'med|AAAA-MM-DD|HH:MM', s: 't'|'n'|'z', until?, updatedAt }]
 //
 // - `value` e `ref` guardam o texto do laudo, sem converter. `lo`/`hi` são os
@@ -224,7 +224,7 @@
     }
     const med = Object.assign({}, old, {
       id: old ? old.id : uid('med'), name: data.name.trim(), category: data.category, dose: (data.dose || '').trim(), amount: (data.amount || '').trim(), notes: (data.notes || '').trim(),
-      remind: !!data.remind, start: data.start, end: data.end || null, endedAt: old ? old.endedAt || null : null, schedules,
+      remind: !!data.remind, alarm: !!(data.remind && data.alarm), start: data.start, end: data.end || null, endedAt: old ? old.endedAt || null : null, schedules,
       createdAt: old ? old.createdAt : at, updatedAt: at,
     });
     return setMeds(MEDS.filter((m) => m.id !== med.id).concat(med)) ? { med, fromTomorrow } : null;
@@ -322,7 +322,7 @@
     const today = todayISO(), out = [], at = (date, time) => { const d = isoToDate(date), p = time.split(':'); d.setHours(Number(p[0]), Number(p[1]), 0, 0); return d; };
     for (let i = 0; i < days; i++) dosesOn(addDaysISO(today, i)).forEach((d) => {
       if (!d.med.remind || !['pendente', 'adiada'].includes(d.status)) return;
-      out.push({ tag: d.id, dose: d.id, text: 'Hora de tomar: ' + withAmount(d.med), detail: 'Marcado pra ' + d.time + '.', at: d.until ? new Date(d.until) : at(d.date, d.time) });
+      out.push({ tag: d.id, dose: d.id, alarm: !!d.med.alarm, text: 'Hora de tomar: ' + withAmount(d.med), detail: 'Marcado pra ' + d.time + '.', at: d.until ? new Date(d.until) : at(d.date, d.time) });
     });
     listMeds().filter((m) => m.remind && m.end).forEach((m) => {
       const time = currentSchedule(m).times[0] || '09:00';

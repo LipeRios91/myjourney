@@ -15,7 +15,7 @@
     perdida: 'Perdida',
   };
   const PRIORITY_LABELS = { baixa: 'Baixa', media: 'Média', alta: 'Alta' };
-  const REMINDER_LABELS = { none: 'Sem lembrete', '10min': '10 min antes', '30min': '30 min antes', '1h': '1h antes', custom: 'Personalizado' };
+  const REMINDER_LABELS = { none: 'Sem lembrete', ontime: 'Na hora', '10min': '10 min antes', '30min': '30 min antes', '1h': '1h antes', custom: 'Personalizado' };
 
   // Helpers de markup de formulário (field/buildSegmented/statTile/
   // capture+restoreFormValues) agora moraram pra js/utils.js — são
@@ -221,7 +221,7 @@
   // FORMULÁRIO DE HÁBITO (criar/editar)
   // ---------------------------------------------------------------
   let habitFormDraft = null;
-  const HABIT_FORM_FIELD_IDS = ['hfName', 'hfDesc', 'hfCategory', 'hfXp', 'hfDayOfMonth', 'hfIntervalDays', 'hfStartDate', 'hfEndDate', 'hfStartTime', 'hfEndTime', 'hfDuration', 'hfGoalTarget', 'hfGoalPeriod', 'hfGoalUnit', 'hfReminderCustom'];
+  const HABIT_FORM_FIELD_IDS = ['hfName', 'hfDesc', 'hfCategory', 'hfXp', 'hfDayOfMonth', 'hfIntervalDays', 'hfStartDate', 'hfEndDate', 'hfStartTime', 'hfEndTime', 'hfDuration', 'hfGoalTarget', 'hfGoalPeriod', 'hfGoalUnit', 'hfReminderCustom', 'hfAlarm'];
 
   function pdmOpenHabitForm(habitId) {
     const h = habitId ? PdmHM.getHabit(habitId) : null;
@@ -348,10 +348,11 @@
       html += field('Minutos', '<input class="pdm-input" type="number" min="0" id="hfGoalTarget" value="' + goalTarget + '">');
     }
 
-    html += field('Lembrete', buildSegmented([['none', 'Sem lembrete'], ['10min', '10 min antes'], ['30min', '30 min antes'], ['1h', '1h antes'], ['custom', 'Personalizado']], d.reminderType, 'pdmHabitFormSetReminderType'));
+    html += field('Lembrete', buildSegmented([['none', 'Sem lembrete'], ['ontime', 'Na hora'], ['10min', '10 min antes'], ['30min', '30 min antes'], ['1h', '1h antes'], ['custom', 'Personalizado']], d.reminderType, 'pdmHabitFormSetReminderType'));
     if (d.reminderType === 'custom') {
       html += field('Minutos antes', '<input class="pdm-input" type="number" min="1" id="hfReminderCustom" value="' + reminderCustom + '">');
     }
+    if (d.reminderType !== 'none') html += '<div class="pdm-field">' + PdmReminders.alarmHtml('hfAlarm', h && h.reminder && h.reminder.alarm) + '</div>';
     if (d.reminderType !== 'none' && !startTime) {
       html += '<p class="pdm-field-hint">Defina um horário de início pra o lembrete funcionar.</p>';
     }
@@ -426,7 +427,7 @@
       goal.target = Number(document.getElementById('hfGoalTarget').value) || 0;
     }
 
-    const reminder = { type: d.reminderType };
+    const reminder = { type: d.reminderType, alarm: d.reminderType !== 'none' && document.getElementById('hfAlarm').checked };
     if (d.reminderType === 'custom') reminder.customMinutes = Number(document.getElementById('hfReminderCustom').value) || 10;
 
     const data = {
@@ -479,7 +480,7 @@
     html += '<div style="font-family:\'Space Mono\',monospace;font-size:12px;color:var(--gold-pale);">' + escapeHtml(describeFrequency(h)) + (h.schedule && h.schedule.startTime ? ' · ' + h.schedule.startTime : '') + '</div></div></div>';
     if (h.description) html += '<p style="font-size:13px;color:var(--dim);margin:8px 0;">' + escapeHtml(h.description) + '</p>';
     if (h.archivedAt) html += '<span class="pdm-mission-badge" style="display:inline-block;margin-bottom:8px;">Arquivado</span>';
-    if (h.reminder && h.reminder.type !== 'none') html += '<span class="pdm-mission-badge" style="display:inline-block;margin-bottom:8px;margin-left:6px;">🔔 ' + REMINDER_LABELS[h.reminder.type] + '</span>';
+    if (h.reminder && h.reminder.type !== 'none') html += '<span class="pdm-mission-badge" style="display:inline-block;margin-bottom:8px;margin-left:6px;">🔔 ' + REMINDER_LABELS[h.reminder.type] + (h.reminder.alarm ? ', com alarme' : '') + '</span>';
 
     const linkedGoal = h.goalId && window.PdmGoals ? window.PdmGoals.getGoal(h.goalId) : null;
     if (linkedGoal) {
@@ -556,7 +557,7 @@
   let missionModalMode = 'view'; // 'view' | 'form'
   let missionModalId = null;
   let missionFormDraft = { priority: 'media' };
-  const MISSION_FORM_FIELD_IDS = ['mfName', 'mfDesc', 'mfCategory', 'mfXp', 'mfDate', 'mfTime', 'mfDuration', 'mfNotes', 'mfGoalId'];
+  const MISSION_FORM_FIELD_IDS = ['mfName', 'mfDesc', 'mfCategory', 'mfXp', 'mfDate', 'mfTime', 'mfDuration', 'mfNotes', 'mfGoalId', 'mfRemind', 'mfAlarm'];
 
   function pdmOpenMissionForm(id) {
     missionModalId = id || null;
@@ -619,6 +620,7 @@
     html += '<span class="pdm-mission-badge">+' + m.xp + ' XP</span>';
     html += '<span class="pdm-mission-badge">' + escapeHtml(catName) + '</span>';
     html += habit ? '<span class="pdm-mission-badge">Do hábito: ' + escapeHtml(habit.name) + '</span>' : '<span class="pdm-mission-badge">Missão manual</span>';
+    if (!habit && m.remind != null) html += '<span class="pdm-mission-badge">' + (m.alarm ? 'Com alarme' : 'Com lembrete') + '</span>';
     if (m.gcalEventId) html += '<span class="pdm-mission-badge" style="border-color:var(--gold);color:var(--gold-pale);">Enviada ao Google Agenda</span>';
     html += '</div>';
 
@@ -690,6 +692,7 @@
     html += field('Data', '<input class="pdm-input" type="date" id="mfDate" value="' + m.date + '">');
     html += field('Horário (opcional)', '<input class="pdm-input" type="time" id="mfTime" value="' + (m.time || '') + '">');
     html += '</div>';
+    html += existing && existing.habitId ? '<p class="pdm-field-hint">O lembrete desta missão é o do hábito.</p>' : field('Lembrete', PdmReminders.selectHtml('mfRemind', m.remind) + PdmReminders.alarmHtml('mfAlarm', m.alarm, 'mfRemind'));
     html += field('Tempo estimado em minutos (opcional)', '<input class="pdm-input" type="number" min="0" id="mfDuration" value="' + (m.durationMin || '') + '">');
     html += field('Prioridade', buildSegmented([['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']], missionFormDraft.priority, 'pdmMissionFormSetPriority'));
     html += field('Observações (opcional)', '<textarea class="pdm-textarea" id="mfNotes">' + escapeHtml(m.notes || '') + '</textarea>');
@@ -713,6 +716,8 @@
     if (!name) { errBox.style.display = 'block'; errBox.textContent = 'Dê um nome pra missão.'; return; }
     const date = document.getElementById('mfDate').value;
     if (!date) { errBox.style.display = 'block'; errBox.textContent = 'Escolha uma data.'; return; }
+    const remindEl = document.getElementById('mfRemind'), remind = remindEl && remindEl.value !== '' ? Number(remindEl.value) : null;
+    if (remind != null && !document.getElementById('mfTime').value) { errBox.style.display = 'block'; errBox.textContent = 'Escolha o horário pra eu poder lembrar.'; document.getElementById('mfTime').focus(); return; }
     errBox.style.display = 'none';
 
     const goalSelectEl = document.getElementById('mfGoalId');
@@ -728,11 +733,13 @@
       notes: document.getElementById('mfNotes').value.trim(),
     };
     if (goalSelectEl) data.goalId = goalSelectEl.value || null;
+    if (remindEl) Object.assign(data, { remind, alarm: remind != null && document.getElementById('mfAlarm').checked });
 
     if (missionModalId) { PdmHM.updateMission(missionModalId, data); pdmToast('Missão atualizada.'); }
     else { PdmHM.createManualMission(data); pdmToast('Missão criada.'); }
     pdmCloseModal('pdmMissionModal');
     window.pdmRenderAll();
+    if (remind != null) PdmReminders.askAfterSave().then(PdmReminders.scheduleTodayReminders);
   }
 
   function pdmUIStartMission(id) { PdmHM.startMission(id); window.pdmRenderAll(); pdmOpenMissionDetail(id); }

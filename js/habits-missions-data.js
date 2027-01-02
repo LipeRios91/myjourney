@@ -417,6 +417,8 @@
       priority: data.priority || 'media',
       xp: data.xp != null ? data.xp : 10,
       notes: data.notes || '',
+      remind: data.time && data.remind != null ? data.remind : null, // minutos antes; null = sem lembrete
+      alarm: !!(data.time && data.remind != null && data.alarm),
       status: 'nao_iniciada',
       completedAt: null,
       xpAwarded: 0,
@@ -437,14 +439,19 @@
       m.date = patch.date;
       m.status = 'adiada';
     }
-    ['name', 'description', 'category', 'color', 'icon', 'time', 'endTime', 'durationMin', 'priority', 'xp', 'notes', 'goalId'].forEach((k) => {
+    ['name', 'description', 'category', 'color', 'icon', 'time', 'endTime', 'durationMin', 'priority', 'xp', 'notes', 'goalId', 'remind', 'alarm'].forEach((k) => {
       if (patch[k] !== undefined) m[k] = patch[k];
     });
+    if (!m.habitId && !m.time) m.remind = null; // lembrete precisa de uma hora pra tocar
+    if (!m.habitId && m.remind == null) m.alarm = false;
     if (typeof m.name === 'string') m.name = m.name.trim();
     saveMissions();
     if (m.habitId) recomputeAndPersistHabitStats(m.habitId);
     return m;
   }
+
+  // Ainda dá pra fazer: reagendada ('adiada') continua em aberto na data nova.
+  function isOpenMission(m) { return ['nao_iniciada', 'em_andamento', 'adiada'].includes(m.status); }
 
   function rescheduleMission(id, newDate) { return updateMission(id, { date: newDate }); }
 
@@ -566,6 +573,7 @@
     resetAll,
     init,
     habitOccursOnDate,
+    isOpenMission,
     ensureMissionsForDate,
     processMissedMissions,
     listHabits,

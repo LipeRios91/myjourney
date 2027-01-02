@@ -15,7 +15,6 @@
     calendar: svg('<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'),
   };
   const PRIORITIES = [['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta']];
-  const REMINDERS = [['', 'Sem lembrete'], ['0', 'Na hora'], ['10', '10 min antes'], ['30', '30 min antes'], ['60', '1 hora antes'], ['1440', '1 dia antes']];
 
   const el = (id) => document.getElementById(id);
   const val = (id) => (el(id) ? el(id).value.trim() : '');
@@ -42,7 +41,7 @@
     const meta = [];
     if (late) meta.push('<em class="pdm-tag late">Atrasada</em>');
     if (t.date) meta.push('<span>' + escapeHtml(formatDateLabel(t.date) + (t.time ? ' ' + t.time : '')) + '</span>');
-    if (t.remind != null && !t.done) meta.push('<span class="pdm-task-bell" aria-label="Com lembrete">' + ICON.bell + '</span>');
+    if (t.remind != null && !t.done) meta.push('<span class="pdm-task-bell" aria-label="' + (t.alarm ? 'Com alarme' : 'Com lembrete') + '">' + ICON.bell + (t.alarm ? ' Alarme' : '') + '</span>');
     if (t.checklist.length) meta.push('<span>' + t.checklist.filter((c) => c.done).length + '/' + t.checklist.length + '</span>');
     if (t.notes) meta.push('<span>Nota</span>');
     if (p && opts.showProject) meta.push('<span class="pdm-task-proj" style="--habit-color:' + color(p) + '">' + escapeHtml(p.title) + '</span>');
@@ -399,7 +398,7 @@
   // FORMULÁRIO DE TAREFA
   // ---------------------------------------------------------------
   let taskDraft = null;
-  const TASK_FIELDS = ['tkTitle', 'tkPlace', 'tkDate', 'tkTime', 'tkRemind', 'tkNotes', 'tkCheck'];
+  const TASK_FIELDS = ['tkTitle', 'tkPlace', 'tkDate', 'tkTime', 'tkRemind', 'tkAlarm', 'tkNotes', 'tkCheck'];
 
   function placeOptions(current) {
     let html = '<option value="">Tarefas soltas</option>';
@@ -429,8 +428,8 @@
     html += field('Onde', '<select class="pdm-select" id="tkPlace">' + placeOptions(kept ? kept.tkPlace : place) + '</select>');
     html += field('Quando', '<div class="pdm-segmented">' + [[day(0), 'Hoje'], [day(1), 'Amanhã'], [day(7), 'Em 7 dias'], ['', 'Sem data']].map(([v, l]) => '<button type="button" onclick="pdmTaskSetDate(\'' + v + '\')">' + l + '</button>').join('') + '</div>');
     html += '<div class="pdm-field-row">' + field('Dia', '<input class="pdm-input" type="date" id="tkDate" value="' + (s.date || '') + '">') + field('Hora', '<input class="pdm-input" type="time" id="tkTime" value="' + (s.time || '') + '">') + '</div>';
-    html += field('Lembrete', '<select class="pdm-select" id="tkRemind">' + REMINDERS.map(([v, l]) => '<option value="' + v + '"' + (String(s.remind == null ? '' : s.remind) === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
-      '<p class="pdm-field-hint">' + (PdmNative.active ? 'O celular avisa mesmo com o app fechado.' : 'O app só consegue avisar enquanto está aberto. Pra tocar com ele fechado, mande a tarefa pra sua agenda do Google.') + '</p>' +
+    html += field('Lembrete', PdmReminders.selectHtml('tkRemind', s.remind) +
+      '<p class="pdm-field-hint">' + (PdmNative.active ? 'O celular avisa mesmo com o app fechado.' : 'O app só consegue avisar enquanto está aberto. Pra tocar com ele fechado, mande a tarefa pra sua agenda do Google.') + '</p>' + PdmReminders.alarmHtml('tkAlarm', s.alarm, 'tkRemind') +
       '<button type="button" class="pdm-head-btn" onclick="pdmTaskToCalendar()">' + ICON.calendar + 'Salvar e pôr na agenda</button>');
     html += field('Prioridade', buildSegmented(PRIORITIES, d.priority, 'pdmTaskSetPriority'));
     html += field('Passos', d.checklist.map((c, i) => '<div class="pdm-check-item"><label class="pdm-checkbox-row"><input type="checkbox"' + (c.done ? ' checked' : '') + ' onchange="pdmTaskCheck(' + i + ', this.checked)"><span>' + escapeHtml(c.text) + '</span></label><button type="button" class="pdm-task-edit" aria-label="Remover ' + escapeHtml(c.text) + '" onclick="pdmTaskCheck(' + i + ')">×</button></div>').join('') +
@@ -440,7 +439,7 @@
     el('pdmTaskModalBody').innerHTML = html;
     if (kept) restoreFormValues(TASK_FIELDS, kept);
   }
-  function pdmTaskSetDate(v) { el('tkDate').value = v; if (!v) { el('tkTime').value = ''; el('tkRemind').value = ''; } }
+  function pdmTaskSetDate(v) { el('tkDate').value = v; if (!v) { el('tkTime').value = ''; el('tkRemind').value = ''; el('tkAlarm').checked = false; } }
   function pdmTaskSetPriority(v) { taskDraft.priority = v; drawTaskForm(); }
   function pdmTaskCheck(i, done) { if (done == null) taskDraft.checklist.splice(i, 1); else taskDraft.checklist[i].done = done; drawTaskForm(); }
   function pdmTaskAddCheck() {
@@ -461,7 +460,7 @@
     if (remind != null && !time) { pdmToast('Escolha a hora pra eu poder lembrar.'); el('tkTime').focus(); return null; }
     if (val('tkCheck')) { taskDraft.checklist.push({ id: uid('ck'), text: val('tkCheck'), done: false }); } // digitou e não tocou no +
     const [projectId, sectionId] = val('tkPlace').split('|');
-    const data = { title, notes: val('tkNotes'), date, time, remind, priority: taskDraft.priority, checklist: taskDraft.checklist, projectId: projectId || null, sectionId: sectionId || null };
+    const data = { title, notes: val('tkNotes'), date, time, remind, alarm: remind != null && el('tkAlarm').checked, priority: taskDraft.priority, checklist: taskDraft.checklist, projectId: projectId || null, sectionId: sectionId || null };
     const t = taskDraft.id ? PdmProjects.updateTask(taskDraft.id, data) : PdmProjects.createTask(data);
     taskDraft.id = t.id;
     return t;
@@ -471,7 +470,7 @@
     if (!t) return;
     pdmCloseModal('pdmTaskModal');
     // Pede a permissão aqui, dentro do toque, que é quando o navegador deixa.
-    if (t.remind != null && window.PdmReminders) PdmReminders.askPermission().then((r) => { if (r !== 'granted') pdmToast('Sem permissão de notificação: o lembrete só aparece aqui no app.'); });
+    if (t.remind != null) PdmReminders.askAfterSave();
     changed();
   }
   function pdmDeleteTask() {

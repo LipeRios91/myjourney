@@ -587,7 +587,7 @@
   function pdmOpenMedForm(id, again) {
     const m = id ? PdmHealth.getMed(id) : null, s = m ? PdmHealth.currentSchedule(m) : null;
     medDraft = {
-      id: m && !again ? m.id : null, name: m ? m.name : '', category: m ? m.category : 'medicamento', dose: m ? m.dose : '', amount: m ? m.amount : '', notes: m ? m.notes : '', remind: m ? m.remind : true,
+      id: m && !again ? m.id : null, name: m ? m.name : '', category: m ? m.category : 'medicamento', dose: m ? m.dose : '', amount: m ? m.amount : '', notes: m ? m.notes : '', remind: m ? m.remind : true, alarm: !!(m && m.alarm),
       start: m && !again ? m.start : todayISO(), end: m && !again ? m.end || '' : '', type: s ? s.type : 'daily', days: s && s.days ? s.days.slice() : [1, 2, 3, 4, 5], every: s && s.every ? s.every : 2, times: s && s.times.length ? s.times.slice() : ['08:00'],
     };
     el('pdmMedTitle').textContent = medDraft.id ? 'Editar' : 'Remédio ou vitamina';
@@ -600,7 +600,7 @@
     Object.assign(d, { name: val('mdName'), dose: val('mdDose'), amount: val('mdAmount'), notes: val('mdNotes'), start: val('mdStart'), end: val('mdEnd') });
     if (el('mdEvery')) d.every = Math.max(1, Math.min(365, parseInt(val('mdEvery'), 10) || 0));
     if (el('mdTime0')) d.times = d.times.map((t, i) => val('mdTime' + i));
-    if (el('mdRemind')) d.remind = el('mdRemind').checked;
+    if (el('mdRemind')) { d.remind = el('mdRemind').checked; d.alarm = el('mdAlarm').checked; }
   }
   function drawMed() {
     const d = medDraft, sos = d.type === 'sos';
@@ -615,7 +615,7 @@
     }
     html += '<div class="pdm-field-row">' + field('Início', '<input class="pdm-input" type="date" id="mdStart" value="' + esc(d.start) + '">') + field('Término', '<input class="pdm-input" type="date" id="mdEnd" value="' + esc(d.end) + '">') + '</div>' +
       '<div class="pdm-health-chips">' + [7, 10, 30].map((n) => btn(n + ' dias', 'pdmMedDuration(' + n + ')')).join('') + btn('Uso contínuo', 'pdmMedDuration(0)') + '</div>';
-    if (!sos) html += '<label class="pdm-checkbox-row"><input type="checkbox" id="mdRemind"' + (d.remind ? ' checked' : '') + '><span>Avisar nos horários e no fim do tratamento</span></label><p class="pdm-field-hint pdm-health-lead">' + (PdmNative.active ? 'O celular avisa mesmo com o app fechado.' : 'O app avisa enquanto está aberto. Pra ser avisado com ele fechado, depois de salvar ponha os horários no Google Agenda.') + '</p>';
+    if (!sos) html += '<label class="pdm-checkbox-row"><input type="checkbox" id="mdRemind"' + (d.remind ? ' checked' : '') + '><span>Avisar nos horários e no fim do tratamento</span></label><p class="pdm-field-hint pdm-health-lead">' + (PdmNative.active ? 'O celular avisa mesmo com o app fechado.' : 'O app avisa enquanto está aberto. Pra ser avisado com ele fechado, depois de salvar ponha os horários no Google Agenda.') + '</p>' + PdmReminders.alarmHtml('mdAlarm', d.alarm);
     html += field('Observações', '<textarea class="pdm-textarea" id="mdNotes" placeholder="Ex: tomar com comida, receita de quem">' + esc(d.notes) + '</textarea>');
     el('pdmMedBody').innerHTML = html;
   }
