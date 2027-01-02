@@ -450,6 +450,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
+        if (opening != null) opening.stop();
         root.removeAllViews();
         web.destroy();
         super.onDestroy();

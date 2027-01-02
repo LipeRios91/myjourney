@@ -29,7 +29,7 @@ final class OpeningView extends View {
     private final Path half = new Path();
     private final long born = SystemClock.uptimeMillis();
     private final boolean still = !ValueAnimator.areAnimatorsEnabled();
-    private volatile boolean drawn, leaving;
+    private volatile boolean drawn, leaving, shown;
     private float in, cut;
     private final Object sceneLock = new Object();
 
@@ -41,7 +41,6 @@ final class OpeningView extends View {
         scene.set(plan.mood(), plan.accent);
         thread.start();
         worker = new Handler(thread.getLooper());
-        worker.post(this::loop);
         if (still) in = 1;
         else {
             ValueAnimator a = ValueAnimator.ofFloat(0, 1).setDuration(420);
@@ -51,12 +50,28 @@ final class OpeningView extends View {
         }
     }
 
+    // Só trabalha à vista. O Android pode recriar o app em segundo plano (trocar o
+    // papel de parede faz isso), e sem esta trava a cena giraria escondida.
+    @Override protected void onWindowVisibilityChanged(int v) {
+        super.onWindowVisibilityChanged(v);
+        shown = v == VISIBLE;
+        worker.removeCallbacksAndMessages(null);
+        if (shown) worker.post(this::loop);
+    }
+    @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); stop(); }
+    void stop() {
+        shown = false;
+        worker.removeCallbacksAndMessages(null);
+        thread.quitSafely();
+    }
+
     private void loop() {
+        if (!shown) return;
         long start = SystemClock.uptimeMillis();
         synchronized (sceneLock) { scene.step(); }
         drawn = true;
         postInvalidate();
-        if (!still) worker.postDelayed(this::loop, Math.max(8, Scene.FRAME_MS - (SystemClock.uptimeMillis() - start)));
+        if (!still && shown) worker.postDelayed(this::loop, Math.max(8, Scene.FRAME_MS - (SystemClock.uptimeMillis() - start)));
     }
 
     /** O app está pronto. `done` roda quando a abertura já saiu da frente. */
@@ -74,8 +89,7 @@ final class OpeningView extends View {
     }
 
     private void finish(Runnable done) {
-        worker.removeCallbacksAndMessages(null);
-        thread.quitSafely();
+        stop();
         done.run();
     }
 
