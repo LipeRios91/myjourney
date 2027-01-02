@@ -29,13 +29,13 @@
       Array.from(week).map((ch, i) => '<span class="pdm-cut pdm-cut-' + (i * 3 + 1) % 5 + '">' + ch.toUpperCase() + '</span>').join('') + '</div>';
   }
 
-  // O pôster é montado uma vez só: redesenhar a cada toque recomeçaria o
-  // brilho da lente. As camadas são as mesmas do personagem (js/hero-art.js),
+  // Quem está no pôster depende da hora e do dia (js/scene.js). Este é o retrato
+  // da tarde, ajeitando os óculos. As camadas são as mesmas do personagem (js/hero-art.js),
   // mais o contorno recortado, que é um desenho à parte.
   const AURA = 'M-330 921 L-196 846 -168 862 -84 796 -52 812 0 788 72 745 108 737 150 709 189 706 238 656 270 663 308 624 340 630 352 548 410 555 344 544 386 502 349 434 343 400 323 361 339 325 346 276 364 261 347 182 406 199 415 149 444 163 510 103 534 95 581 58 587 89 631 25 669 71 725 72 757 93 827 77 833 131 869 143 891 173 946 221 945 264 990 337 979 367 992 448 941 433 904 516 879 507 918 492 934 531 993 529 1001 581 1056 604 1057 641 1102 716 1073 760 1130 775 1094 811 1141 856 1121 890 1219 921 Z';
   function renderHomeFigure() {
     const el = document.getElementById('pdmHomeFigure');
-    if (el && !el.firstChild) el.innerHTML = '<svg viewBox="0 0 1189 916" preserveAspectRatio="none"><path d="' + AURA + '"/><path style="fill:#000" d="M-246 917L2 800V917Z"/></svg><i></i><b></b><u></u>';
+    if (el) PdmScene.render(el.parentNode, el, '<svg viewBox="0 0 1189 916" preserveAspectRatio="none"><path d="' + AURA + '"/><path style="fill:#000" d="M-246 917L2 800V917Z"/></svg><i></i><b></b><u></u>');
   }
 
   // ---------------------------------------------------------------

@@ -113,6 +113,9 @@
     root.style.setProperty('--user-gold-pale', shades.pale);
     root.style.setProperty('--user-gold-dim', shades.dim);
     root.style.setProperty('--user-on-accent', shades.onAccent);
+    // Cena animada da Home: máscara vermelha vira branco, verde vira a cor.
+    const ink = document.getElementById('pdmInkMatrix');
+    if (ink) ink.setAttribute('values', [1, 3, 5].map((i) => '1 ' + parseInt(shades.accent.slice(i, i + 2), 16) / 255 + ' 0 0 0').join(' ') + ' 0 0 0 1 0');
     // A barra de status do Android continua a placa de cor do cabeçalho.
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', shades.accent);

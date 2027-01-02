@@ -1,5 +1,8 @@
-const CACHE_NAME = 'jornada-do-heroi-v59';
+const CACHE_NAME = 'jornada-do-heroi-v60';
 const SUMMARY = { cache: 'heroi-resumo', url: './resumo-dia.json', tag: 'resumo-dia' }; // mesmo de js/day-summary.js
+// Cenas animadas da Home (js/scene.js): 2,6 MB que não mudam de versão pra versão.
+// Moram num cache à parte pra baixar uma vez só. Trocou um arquivo? Suba o número.
+const SCENES = { cache: 'heroi-cenas-1', urls: ['./art/cena-dia.bin', './art/cena-noite.bin', './art/cena-vitoria.bin'] };
 const APP_SHELL = [
   './',
   './index.html',
@@ -74,6 +77,7 @@ const APP_SHELL = [
   './js/gcal-ui.js',
   './js/gamification-ui.js',
   './js/stats-ui.js',
+  './js/scene.js',
   './js/home-ui.js',
   './js/onboarding-ui.js',
   './js/reminders.js',
@@ -92,12 +96,17 @@ self.addEventListener('install', (event) => {
     // e sem isto a versão nova podia nascer com arquivos da antiga misturados.
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
+  // Sem as cenas o app funciona igual (fica o retrato), então falhar aqui não
+  // impede a versão nova: elas são pedidas de novo quando a Home precisar.
+  event.waitUntil(caches.open(SCENES.cache).then((cache) => Promise.all(SCENES.urls.map(async (url) => {
+    if (!(await cache.match(url))) await cache.add(new Request(url, { cache: 'reload' }));
+  }))).catch(() => {}));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== SUMMARY.cache).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => ![CACHE_NAME, SUMMARY.cache, SCENES.cache].includes(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -153,7 +162,7 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(/\/art\/cena-/.test(event.request.url) ? SCENES.cache : CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
         })

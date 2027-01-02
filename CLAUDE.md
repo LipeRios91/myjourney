@@ -387,8 +387,15 @@ delega pros handlers que já existem nos outros módulos.
   `art/estrelas.webp` usado como máscara), a data como calendário recortado, a
   contagem do objetivo principal, a
   placa do nível e o resumo do dia. Texto só em recorte preto ou branco, porque a
-  cor de fundo é a que a pessoa escolher. `renderHomeFigure()` monta a figura uma
-  vez só. Por isso o menu do PC fica sem personagem na Home (`VIEW_POSES.home`).
+  cor de fundo é a que a pessoa escolher.
+- **O pôster é uma cena viva** (`js/scene.js`, `window.PdmScene`): casaco ao vento
+  das 6h às 12h, o retrato dos óculos das 12h às 20h, sentado com a lua até as 6h, e
+  comemorando com o dia completo, que ganha de todas (`data-scene` no pôster). São as
+  cenas do papel de parede do APK, com a mesma regra de noite e dia completo
+  (`Plan.java`): mudou lá, mude aqui. O retrato dos óculos foi pedido dele, não tire.
+  Os quadros ficam em `art/cena-*.bin` (`.claude/tools/monta-cenas.py`), num cache
+  próprio do `sw.js` (`SCENES`) pra baixar uma vez só; trocou um deles, suba o número
+  do cache. Só anima à vista, a 12 quadros por segundo, e sem o arquivo fica o retrato. Por isso o menu do PC fica sem personagem na Home (`VIEW_POSES.home`).
 - **Ranks** (`.pdm-ranks`): as 4 habilidades com mais XP. A sequência mora na placa,
   e não existe mais foto de perfil (tirada a pedido dele; o rosto do cabeçalho é
   sempre o personagem). A chave `mestre-profile-photo` segue nas listas de nuvem e
@@ -1470,7 +1477,7 @@ Não há framework de testes automatizados ainda. Para qualquer mudança de UI:
 
 Já existem roteiros prontos (servidor na 8765): `.claude/tools/fluxo-projetos.js`,
 `.claude/tools/fluxo-treinos.js`, `.claude/tools/fluxo-saude.js`,
-`.claude/tools/fluxo-corpo.js` e `.claude/tools/fluxo-apk.js` percorrem as telas inteiras e têm que terminar
+`.claude/tools/fluxo-corpo.js`, `.claude/tools/fluxo-cena.js` e `.claude/tools/fluxo-apk.js` percorrem as telas inteiras e têm que terminar
 em "falhas 0 erros []"; `.claude/tools/auditoria-ui.js` mede toque, texto e
 contraste (o terceiro argumento é o tamanho da tela, ex. `320x568`);
 `.claude/tools/sync/bateria.js` prova que nada se perde.

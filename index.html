@@ -682,6 +682,23 @@ html, body {
 .pdm-poster-fig u { inset:auto; left:62%; top:52%; width:17%; height:auto; aspect-ratio:1; background:#FFF; clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); filter:none; transform:scale(0); animation: pdmGlint 6s 1.2s ease-in-out infinite; }
 @keyframes pdmGlint { 0%, 7%, 100% { transform:scale(0) rotate(0); } 3.5% { transform:scale(1) rotate(45deg); } }
 .entering .pdm-poster-fig { animation: pdmPosterIn .38s backwards cubic-bezier(.2,1.1,.4,1); }
+/* O fundo anda devagar e o retrato da tarde respira: nada no pôster fica
+   parado. Em steps(), 12 por segundo como os quadros: em 60 gastaria bateria à toa. */
+.pdm-poster-bg::before { --tile:260px; inset:0 calc(var(--tile) * -1) calc(var(--tile) * -1) 0; animation: pdmDrift 40s steps(480) infinite; }
+@keyframes pdmDrift { to { transform: translate(calc(var(--tile) * -1), calc(var(--tile) * -1)); } }
+.pdm-poster-fig > :is(svg, i, b) { transform-origin:50% 100%; }
+[data-scene="tarde"] .pdm-poster-fig > :is(svg, i, b) { animation: pdmPosterBreath 4.6s steps(55) infinite alternate; }
+@keyframes pdmPosterBreath { to { transform: scale(1.018); } }
+/* Cenas animadas (js/scene.js): o desenho vem em máscaras e o filtro dá a cor. */
+.pdm-poster-fig canvas { inset:auto 0 0; width:100%; height:auto; filter:url(#pdmInk); will-change:transform; }
+.pdm-poster-fig .tone { fill: var(--gold); }
+.pdm-poster-hero[data-scene="noite"] .pdm-poster-bg { background: linear-gradient(#0B0A10 20%, color-mix(in srgb, var(--gold) 48%, #0B0A10)); clip-path: polygon(0 58px, 46% 38px, 42% 52px, 100% 14px, 100% 96%, 62% 100%, 66% 95%, 0 99%); }
+[data-scene="noite"] .pdm-poster-bg::before { background:#FFF; opacity:.07; }
+[data-scene="noite"] .pdm-poster-bg::after { display:none; }
+[data-scene="noite"] :is(.pdm-cal-num b, .pdm-poster-count span) { background:#FFF; color:#07070B; }
+[data-scene="noite"] .pdm-poster-count small { color:#30303F; }
+[data-scene="completo"] .pdm-poster-bg::before { inset:-60% -30%; -webkit-mask:none; mask:none; background: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--gold) 62%, #07070B) 0 9deg, transparent 9deg 22.5deg); animation: pdmRays 60s steps(720) infinite; }
+@keyframes pdmRays { to { transform: rotate(1turn); } }
 @keyframes pdmPosterIn { from { transform: translateX(26%) rotate(3deg); } }
 
 /* Data como o calendário do jogo: número enorme e dia da semana recortado. */
@@ -1630,8 +1647,8 @@ label.pdm-checkbox-row { display:flex; align-items:center; gap:12px; cursor:poin
 
   /* Pôster largo: calendário, personagem e placa lado a lado. */
   .pdm-poster-hero { --fig:clamp(420px, 40vw, 600px); margin:0 0 38px; min-height:calc(var(--fig) * .77); display:grid; grid-template-columns:minmax(0,1fr) minmax(320px, 40%); grid-template-rows:1fr auto auto; }
-  .pdm-poster-bg { inset:0; clip-path: polygon(0 7%, 34% 0, 32% 4%, 100% 0, 99% 95%, 63% 100%, 66% 96%, 1% 99%); }
-  .pdm-poster-bg::before { -webkit-mask-size:360px; mask-size:360px; }
+  .pdm-poster-hero .pdm-poster-bg { inset:0; clip-path: polygon(0 7%, 34% 0, 32% 4%, 100% 0, 99% 95%, 63% 100%, 66% 96%, 1% 99%) !important; }
+  .pdm-poster-bg::before { --tile:360px; -webkit-mask-size:360px; mask-size:360px; }
   .pdm-poster-fig { right:auto; left:calc(60% - var(--fig) * .86); top:auto; bottom:5px; }
   .pdm-calendar { height:auto; padding-top:66px; grid-column:1; }
   .pdm-home-greeting { font-size:20px; padding:4px 18px 5px 13px; }
@@ -2695,6 +2712,9 @@ service cloud.firestore {
     <button id="pdmToastAction" style="display:none;"></button>
   </div>
 
+  <!-- Pinta a cena animada da Home na cor do tema (js/scene.js, js/theme.js) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pdmInk" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix id="pdmInkMatrix" values="1 .545 0 0 0 1 .482 0 0 0 1 1 0 0 0 0 0 0 1 0"/></filter></svg>
+
   <!-- Close dos olhos quando o dia inteiro é cumprido (js/hero-art.js) -->
   <div class="pdm-cutin" id="pdmCutin">
     <div class="pdm-cutin-band"><div class="pdm-cutin-window"><img src="./art/heroi-olhos.webp" alt="" loading="eager"><div id="pdmCutinPose"></div></div></div>
@@ -2749,6 +2769,7 @@ service cloud.firestore {
 <script src="./js/health-ui.js"></script>
 <script src="./js/gamification-ui.js"></script>
 <script src="./js/stats-ui.js"></script>
+<script src="./js/scene.js"></script>
 <script src="./js/home-ui.js"></script>
 <script src="./js/onboarding-ui.js"></script>
 <script src="./js/reminders.js"></script>
