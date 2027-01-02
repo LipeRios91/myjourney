@@ -10,6 +10,16 @@
   // mesma mensagem no mesmo login.
   function pdmSyncLoginErrorMessage(e) {
     const code = (e && e.code) || '';
+    const native = {
+      'native/registro': 'Falta registrar o app do celular no Firebase (nome do pacote e SHA-1). Depois disso, tente de novo.',
+      'native/registro-ou-cancelado': 'O login não terminou. Se você não cancelou, confira o registro do app no Firebase (nome do pacote e SHA-1).',
+      'native/config': 'Este projeto do Firebase não tem o login do app configurado.',
+      'native/sem-conta': 'Não achei uma conta Google neste celular. Adicione nas configurações do Android e tente de novo.',
+      'native/cancelado': 'Login cancelado.',
+      'native/rede': 'Sem conexão pra entrar agora. Tente de novo.',
+    };
+    if (native[code]) return native[code];
+    if (code === 'auth/invalid-credential') return 'O Firebase não aceitou este login. Confira se o app do celular está registrado no mesmo projeto.';
     if (code === 'auth/unauthorized-domain') {
       return 'Este endereço não está autorizado no Firebase. No console: Authentication → Settings → Authorized domains.';
     }
@@ -96,7 +106,7 @@
       action = '<div class="pdm-modal-row"><button class="pdm-btn" onclick="PdmSync.resolveBlocked(\'restore\')">Trazer de volta</button><button class="pdm-btn-ghost" onclick="PdmSync.resolveBlocked(\'delete\')">Apagar mesmo</button></div>';
     } else if (s.conflict) { text = 'Há dados diferentes aqui e na nuvem. Nada sobe até você escolher.'; action = '<button class="pdm-btn" onclick="pdmOpenSyncConflictModal()">Escolher agora</button>'; }
     else if (!s.linked || s.needsLogin) {
-      text = s.linked ? 'Sua sessão do Google expirou. O que você fizer fica só neste aparelho até entrar de novo.' : 'Seu progresso existe só neste aparelho. Perder o celular ou limpar o navegador apaga tudo.';
+      text = s.linked ? 'Sua sessão do Google expirou. O que você fizer fica só neste aparelho até entrar de novo.' : 'Seu progresso existe só neste aparelho. Perder o celular ou ' + (PdmNative.active ? 'desinstalar o app' : 'limpar o navegador') + ' apaga tudo.';
       action = '<button class="pdm-btn" onclick="pdmSyncConnectFlow()">Entrar com Google</button>';
     } else if (s.pendingSince && Date.now() - new Date(s.pendingSince) > PENDING_ALERT_MS) {
       text = 'Há mais de um dia seus dados não chegam na nuvem. Eles estão salvos neste aparelho.';

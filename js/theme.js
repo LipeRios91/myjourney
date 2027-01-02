@@ -121,6 +121,7 @@
       if (mode === 'light') pdmRoot.setAttribute('data-theme', 'light');
       else pdmRoot.removeAttribute('data-theme');
     }
+    PdmNative.refresh(); // widget e papel de parede usam a mesma cor
   }
 
   function setAccent(hex) {

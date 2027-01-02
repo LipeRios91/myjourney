@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'io.github.liperios91.heroi'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.liperios91.heroi'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        // O app web publicado. Telas novas chegam por aqui, sem APK novo.
+        buildConfigField 'String', 'SITE', '"https://liperios91.github.io"'
+        buildConfigField 'String', 'BASE_URL', '"https://liperios91.github.io/myjourney/"'
+    }
+    buildTypes {
+        // Só para testes: usa a cópia do site servida pelo computador (adb reverse).
+        debug {
+            buildConfigField 'String', 'SITE', '"http://localhost:8765"'
+            buildConfigField 'String', 'BASE_URL', '"http://localhost:8765/"'
+        }
+        // Sai sem assinatura. A assinatura é feita fora do GitHub, com a chave do dono.
+        release { minifyEnabled false }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress 'webp', 'ttf' }
+    lint { abortOnError true; disable 'GradleDependency', 'OldTargetApi', 'AndroidGradlePluginVersion' }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.credentials:credentials:1.5.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}

@@ -7,6 +7,7 @@
   function pdmRenderGCalStatus() {
     const el = document.getElementById('pdmGCalStatus');
     if (!el || !window.PdmGCal) return;
+    if (PdmGCal.unavailable) { el.innerHTML = ''; return; }
     if (PdmGCal.isConnected()) {
       el.innerHTML =
         '<span class="pdm-mission-badge" style="border-color:var(--gold);color:var(--gold-pale);">Google Agenda conectado</span>' +
@@ -30,6 +31,7 @@
   function pdmRenderGCalConfigStatus() {
     const el = document.getElementById('pdmGCalConfigStatus');
     if (!el || !window.PdmGCal) return;
+    if (PdmGCal.unavailable) { el.innerHTML = '<p class="pdm-field-hint">No app do celular os lembretes tocam sozinhos, sem a agenda. Pra enviar missões ao Google Agenda, use a versão do navegador.</p>'; return; }
     if (!PdmGCal.isConfigured()) {
       el.innerHTML = '<button class="pdm-head-btn" onclick="pdmOpenGCalConfigModal()">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' +

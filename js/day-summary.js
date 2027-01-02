@@ -17,14 +17,15 @@
 
   const el = (id) => document.getElementById(id);
   const isOn = () => localStorage.getItem(KEY) === '1';
-  const allowed = () => 'Notification' in window && Notification.permission === 'granted';
+  const native = PdmNative.active; // no app Android quem mostra é o próprio celular
+  const allowed = () => native ? PdmNative.notificationsOn() : 'Notification' in window && Notification.permission === 'granted';
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   async function registration() {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
     return reg && reg.active ? reg : null;
   }
 
-  // { title, body } de um dia. Dia futuro soma os hábitos que ainda não viraram
+  // { title, body, left, done, items } de um dia. Dia futuro soma os hábitos que ainda não viraram
   // missão, sem gerar nenhuma: isto só lê.
   function summaryFor(iso) {
     const today = todayISO();
@@ -38,14 +39,14 @@
     const items = missions.concat(tasks).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
     const d = isoToDate(iso), day = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
     const when = day.charAt(0).toUpperCase() + day.slice(1) + ', ' + iso.slice(8) + '/' + iso.slice(5, 7) + ': ';
+    const count = { left: items.length, done: all.filter((m) => m.status === 'concluida').length + PdmProjects.listTasksForDate(iso).filter((t) => t.done).length, items: items.slice(0, 12) };
     if (!items.length) {
-      const done = all.filter((m) => m.status === 'concluida').length + PdmProjects.listTasksForDate(iso).filter((t) => t.done).length;
-      return done ? { title: when + 'tudo feito!', body: 'Dia completo. Descanse, herói.' } : { title: when + 'nada marcado', body: 'Nenhuma missão ou tarefa pra hoje.' };
+      return count.done ? Object.assign(count, { title: when + 'tudo feito!', body: 'Dia completo. Descanse, herói.' }) : Object.assign(count, { title: when + 'nada marcado', body: 'Nenhuma missão ou tarefa pra hoje.' });
     }
     const parts = [missions.length && plural(missions.length, 'missão', 'missões'), tasks.length && plural(tasks.length, 'tarefa', 'tarefas')].filter(Boolean);
     const lines = items.slice(0, MAX_LINES).map((i) => (i.time ? i.time + ' ' : '• ') + i.text);
     if (items.length > MAX_LINES) lines.push('e mais ' + (items.length - MAX_LINES));
-    return { title: when + (items.length === 1 ? 'falta ' : 'faltam ') + parts.join(' e '), body: lines.join('\n') };
+    return Object.assign(count, { title: when + (items.length === 1 ? 'falta ' : 'faltam ') + parts.join(' e '), body: lines.join('\n') });
   }
 
   async function refreshNow() {
@@ -66,7 +67,7 @@
   }
   // Riscar uma tarefa redesenha o app mais de uma vez: junta tudo num envio só.
   function refresh() {
-    if (!isOn()) return;
+    if (native || !isOn()) return;
     clearTimeout(timer);
     timer = setTimeout(() => refreshNow().catch(() => { /* sem notificação o app segue igual */ }), 300);
   }
@@ -80,6 +81,7 @@
     }
     localStorage.setItem(KEY, '1');
     pdmRenderDaySummary();
+    if (native) { PdmNative.refresh(); pdmToast('Resumo do dia ligado. Confira nas notificações.'); return; }
     try { await refreshNow(); pdmToast('Resumo do dia ligado. Confira nas notificações.'); } catch (e) { pdmToast('O aparelho não aceitou a notificação.'); }
     try { const reg = await registration(); if (reg && reg.periodicSync) await reg.periodicSync.register(TAG, { minInterval: 4 * 3600000 }); } catch (e) { /* só app instalado e com uso ganha isto */ }
   }
@@ -89,6 +91,7 @@
     lastPlan = '';
     pdmRenderDaySummary();
     pdmToast('Resumo do dia desligado.');
+    if (native) { PdmNative.refresh(); return; }
     try {
       const reg = await registration();
       if (reg) (await reg.getNotifications({ tag: TAG })).forEach((n) => n.close());
@@ -100,8 +103,11 @@
   function pdmRenderDaySummary() {
     const root = el('pdmDaySummaryStatus');
     if (!root) return;
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) { root.innerHTML = '<p class="pdm-field-hint">Este navegador não tem notificações. No iPhone, elas só aparecem com o app instalado na tela de início.</p>'; return; }
-    if (Notification.permission === 'denied') { root.innerHTML = '<p class="pdm-field-hint">As notificações do app estão bloqueadas. Libere nas configurações do celular, em Apps, Herói, Notificações, e volte aqui.</p>'; return; }
+    if (native) {
+      const hint = document.getElementById('pdmDaySummaryHint');
+      if (hint) hint.textContent = 'Uma notificação que fica na tela de bloqueio com as missões e tarefas que faltam. Ela se atualiza sozinha, inclusive na virada do dia. Quem olhar a tela bloqueada consegue ler os nomes. Vale só neste aparelho.';
+    } else if (!('Notification' in window) || !('serviceWorker' in navigator)) { root.innerHTML = '<p class="pdm-field-hint">Este navegador não tem notificações. No iPhone, elas só aparecem com o app instalado na tela de início.</p>'; return; }
+    if (!native && Notification.permission === 'denied') { root.innerHTML = '<p class="pdm-field-hint">As notificações do app estão bloqueadas. Libere nas configurações do celular, em Apps, Herói, Notificações, e volte aqui.</p>'; return; }
     if (!isOn() || !allowed()) { root.innerHTML = '<button type="button" class="pdm-btn" onclick="pdmDaySummaryOn()">Ligar resumo do dia</button>'; return; }
     const now = summaryFor(todayISO());
     root.innerHTML = '<div class="pdm-day-summary"><b>' + escapeHtml(now.title) + '</b><p>' + escapeHtml(now.body) + '</p></div>' +
@@ -134,6 +140,6 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (ready && e.data && e.data.type === 'go') go(e.data.to); });
   document.addEventListener('visibilitychange', () => { if (ready && document.visibilityState === 'visible') refresh(); });
 
-  window.PdmDaySummary = { summaryFor, refresh, boot: () => { ready = true; refresh(); fromHash(); } };
+  window.PdmDaySummary = { summaryFor, isOn, refresh, boot: () => { ready = true; refresh(); fromHash(); } };
   Object.assign(window, { pdmRenderDaySummary, pdmDaySummaryOn, pdmDaySummaryOff });
 })();

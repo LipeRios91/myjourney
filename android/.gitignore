@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+# A chave que assina o APK nunca entra no repositório (que é público).
+*.jks
+*.keystore
+*.p12
+*.apk

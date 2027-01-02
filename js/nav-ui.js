@@ -52,6 +52,7 @@
   // telas redesenham inteiras a cada toque, então a classe entra depois do
   // desenho, só na linha certa, e sai sozinha.
   function pdmPlayDone(id) {
+    PdmNative.haptic('tap');
     document.querySelectorAll('.pdm-view.active [data-row="' + id + '"]').forEach((row) => {
       row.classList.add('just-done');
       setTimeout(() => row.classList.remove('just-done'), 450);
@@ -227,7 +228,7 @@
   }
 
   window.addEventListener('popstate', () => {
-    if (location.hash.indexOf('#ir=') === 0) return; // atalho do ícone, não é Voltar (js/day-summary.js)
+    if (/^#(ir|dose)=/.test(location.hash)) return; // atalho do ícone, não é Voltar (js/day-summary.js)
     if (!closeTopLayer() && currentView && currentView !== 'home') window.pdmGoto('home');
     syncBackGuard();
   });

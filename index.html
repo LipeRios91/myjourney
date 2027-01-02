@@ -668,7 +668,7 @@ html, body {
    que a pessoa escolher nunca compete com a leitura. */
 .pdm-poster-hero { --fig:min(103vw, 460px); position:relative; isolation:isolate; overflow-x:clip; margin:0 calc(50% - 50vw) 14px; padding:0 clamp(16px, 3.5vw, 56px); display:flex; flex-direction:column; }
 #pdmHomeContent { margin-top:-52px; }
-.pdm-root #pdmCloudAlert:not(:empty) ~ #pdmHomeContent { margin-top:0; }
+.pdm-root :is(#pdmCloudAlert, #pdmNativeTip):not(:empty) ~ #pdmHomeContent { margin-top:0; }
 .pdm-root:has(.pdm-view[data-view="home"].active) .pdm-header { z-index:1; }
 .pdm-poster-bg { position:absolute; z-index:-3; inset:0 0 74px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 96%, 62% 100%, 66% 95%, 0 99%); }
 .pdm-poster-bg::before { content:''; position:absolute; inset:0; background: color-mix(in srgb, var(--gold) 80%, #07070B); -webkit-mask: url('./art/estrelas.webp') 0 0/260px; mask: url('./art/estrelas.webp') 0 0/260px; }
@@ -1200,6 +1200,12 @@ html, body {
 .pdm-field-row .pdm-field:has([type="date"]) { min-width:148px; }
 .pdm-field-row .pdm-field:has([type="time"]) { min-width:104px; }
 .pdm-field-hint { font-size:12px; color:var(--dim); margin-top:6px; line-height:1.45; }
+.in-apk .pdm-web-only { display:none; }
+.pdm-native-row { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--line-soft); }
+.pdm-native-row > div { flex:1; min-width:0; }
+.pdm-native-row b { display:block; font-family:'Oswald',sans-serif; font-size:16px; font-weight:600; }
+.pdm-native-row span { font-size:13px; color:var(--dim); line-height:1.4; }
+.pdm-native-row .pdm-btn-ghost { margin:0; flex:none; }
 .pdm-field-error { font-size:13px; color: var(--rose-pale); margin-top:6px; display:none; }
 .pdm-field.has-error .pdm-input, .pdm-field.has-error .pdm-select { border-color: var(--rose); }
 .pdm-field.has-error .pdm-field-error { display:block; }
@@ -1850,6 +1856,7 @@ if ('serviceWorker' in navigator) {
       <!-- ===== HOME ===== -->
       <div class="pdm-view" data-view="home">
         <div id="pdmCloudAlert"></div>
+        <div id="pdmNativeTip"></div>
         <div id="pdmHomeEmptyState" style="display:none;"></div>
         <div id="pdmHomeContent" data-masonry>
 
@@ -2111,9 +2118,14 @@ if ('serviceWorker' in navigator) {
           <button class="pdm-btn-ghost" onclick="pdmResetThemeAccent()">Restaurar cor padrão</button>
         </div>
 
+        <div class="pdm-panel" id="pdmNativePanel" hidden>
+          <div class="pdm-eyebrow">No seu celular</div>
+          <div data-rows></div>
+        </div>
+
         <div class="pdm-panel">
           <div class="pdm-eyebrow">Resumo do dia</div>
-          <p style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Uma notificação que fica na tela de bloqueio com as missões e tarefas que faltam. Ela se atualiza quando você usa o app e, com ele fechado, só quando o celular deixar. Se ela sumir, volta na próxima vez que você abrir. Quem olhar a tela bloqueada consegue ler os nomes. Vale só neste aparelho.</p>
+          <p id="pdmDaySummaryHint" style="font-size:13px;color:var(--dim);margin:-2px 0 16px;">Uma notificação que fica na tela de bloqueio com as missões e tarefas que faltam. Ela se atualiza quando você usa o app e, com ele fechado, só quando o celular deixar. Se ela sumir, volta na próxima vez que você abrir. Quem olhar a tela bloqueada consegue ler os nomes. Vale só neste aparelho.</p>
           <div id="pdmDaySummaryStatus"></div>
         </div>
 
@@ -2606,7 +2618,7 @@ service cloud.firestore {
     <div class="pdm-modal">
       <h3>Recuperar seus dados</h3>
       <p>Este aparelho está sem nada salvo, mas seu progresso pode estar guardado na sua conta Google. Entre pra trazer tudo de volta.</p>
-      <div class="pdm-conflict-hint" style="margin-bottom:16px;">Se você acabou de limpar os dados do navegador, é isso mesmo que aconteceu: o navegador apagou a cópia local, <b>não a da nuvem</b>.</div>
+      <div class="pdm-conflict-hint pdm-web-only" style="margin-bottom:16px;">Se você acabou de limpar os dados do navegador, é isso mesmo que aconteceu: o navegador apagou a cópia local, <b>não a da nuvem</b>.</div>
       <button class="pdm-btn" id="pdmRecoveryBtn" style="width:100%;display:block;text-align:center;" onclick="pdmRecoverFromCloud()">Entrar com Google</button>
       <div class="pdm-modal-row" style="margin-top:12px;">
         <button class="pdm-btn-ghost" onclick="pdmSkipRecovery()">Começar do zero</button>
@@ -2706,6 +2718,7 @@ service cloud.firestore {
 </div>
 
 <script src="./js/utils.js"></script>
+<script src="./js/native.js"></script>
 <script src="./js/nav-ui.js"></script>
 <script src="./js/hero-art.js"></script>
 <script src="./js/icons.js"></script>
@@ -2994,6 +3007,7 @@ function renderAll() {
   if (window.pdmRenderHealth) window.pdmRenderHealth();
   pdmRenderConfig();
   if (window.PdmDaySummary) window.PdmDaySummary.refresh(); // a notificação fixa acompanha o que mudou
+  PdmNative.refresh(); // no app Android: widget, lembretes e papel de parede
 }
 
 // ---------------------------------------------------------------
@@ -3160,6 +3174,7 @@ window.pdmToast = pdmToast;
     window.pdmStartOnboarding();
   }
   if (window.PdmDaySummary) window.PdmDaySummary.boot(); // por último: atalho não passa na frente dessas telas
+  PdmNative.boot();
   if (syncResult && syncResult.sync) {
     if (syncResult.sync.restored) pdmToast('Dados restaurados da nuvem.');
     else if (syncResult.sync.restoredCloud) pdmToast('Nuvem estava vazia: enviando seus dados.');

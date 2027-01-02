@@ -279,10 +279,12 @@
   }
   function calendarHtml(m) {
     const id = esc(m.id), on = window.PdmGCal && PdmGCal.isConfigured();
+    if (PdmNative.active) return '<p class="pdm-field-hint pdm-health-lead">O app já avisa neste celular. Pra ver os horários também na sua agenda, crie o evento: ele abre pronto, é só salvar.</p><div class="pdm-health-actions">' + calendarButtons(m) + '</div>';
     if (on) return '<p class="pdm-field-hint pdm-health-lead">' + (m.gcal && m.gcal.length ? 'Já está na sua agenda, que avisa mesmo com o app fechado.' : 'A agenda avisa mesmo com o app fechado. O nome do remédio vai aparecer nela.') + '</p>' + btn(ICON.calendar + (m.gcal && m.gcal.length ? 'Enviar de novo' : 'Pôr na agenda'), 'pdmMedToCalendar(\'' + id + '\')', 'pdm-head-btn');
     return '<p class="pdm-field-hint pdm-health-lead">Pra ser avisado com o app fechado, crie o lembrete na sua agenda. Abre o evento pronto, é só salvar. O aviso usa o tempo padrão da agenda, que você pode mudar lá.</p><div class="pdm-health-actions">' +
-      PdmHealth.calendarEvents(m).map((ev, i) => btn(ICON.calendar + 'Pôr ' + ev.time + ' na agenda', 'pdmMedToCalendar(\'' + id + '\', ' + i + ')', 'pdm-head-btn')).join('') + '</div>';
+      calendarButtons(m) + '</div>';
   }
+  const calendarButtons = (m) => PdmHealth.calendarEvents(m).map((ev, i) => btn(ICON.calendar + 'Pôr ' + ev.time + ' na agenda', 'pdmMedToCalendar(\'' + esc(m.id) + '\', ' + i + ')', 'pdm-head-btn')).join('');
   function calendarLink(ev) {
     const start = isoToDate(ev.date), p = ev.time.split(':'), stamp = (d) => dateToISO(d).replace(/-/g, '') + 'T' + d.toTimeString().slice(0, 8).replace(/:/g, '');
     start.setHours(Number(p[0]), Number(p[1]), 0, 0);
@@ -338,6 +340,8 @@
   // LEMBRETES
   // ---------------------------------------------------------------
   function noticeHtml() {
+    if (PdmNative.active) return PdmNative.notificationsOn() ? '<p class="pdm-diet-budget"><b>Avisos ligados neste celular.</b> Eles tocam mesmo com o app fechado.</p><p class="pdm-field-hint">Abra o app pelo menos a cada duas semanas: é nele que os próximos horários são calculados.</p>'
+      : '<p class="pdm-diet-budget">Ligue os avisos pra ser lembrado na hora, mesmo com o app fechado.</p>' + btn('Ligar avisos', 'pdmEnableNotices()', 'pdm-btn');
     const state = 'Notification' in window ? Notification.permission : 'unsupported';
     const text = state === 'granted' ? '<b>Avisos ligados neste aparelho.</b> Eles tocam enquanto o app estiver aberto.'
       : state === 'default' ? 'Ligue os avisos pra ser lembrado na hora, enquanto o app estiver aberto.'
@@ -611,7 +615,7 @@
     }
     html += '<div class="pdm-field-row">' + field('Início', '<input class="pdm-input" type="date" id="mdStart" value="' + esc(d.start) + '">') + field('Término', '<input class="pdm-input" type="date" id="mdEnd" value="' + esc(d.end) + '">') + '</div>' +
       '<div class="pdm-health-chips">' + [7, 10, 30].map((n) => btn(n + ' dias', 'pdmMedDuration(' + n + ')')).join('') + btn('Uso contínuo', 'pdmMedDuration(0)') + '</div>';
-    if (!sos) html += '<label class="pdm-checkbox-row"><input type="checkbox" id="mdRemind"' + (d.remind ? ' checked' : '') + '><span>Avisar nos horários e no fim do tratamento</span></label><p class="pdm-field-hint pdm-health-lead">O app avisa enquanto está aberto. Pra ser avisado com ele fechado, depois de salvar ponha os horários no Google Agenda.</p>';
+    if (!sos) html += '<label class="pdm-checkbox-row"><input type="checkbox" id="mdRemind"' + (d.remind ? ' checked' : '') + '><span>Avisar nos horários e no fim do tratamento</span></label><p class="pdm-field-hint pdm-health-lead">' + (PdmNative.active ? 'O celular avisa mesmo com o app fechado.' : 'O app avisa enquanto está aberto. Pra ser avisado com ele fechado, depois de salvar ponha os horários no Google Agenda.') + '</p>';
     html += field('Observações', '<textarea class="pdm-textarea" id="mdNotes" placeholder="Ex: tomar com comida, receita de quem">' + esc(d.notes) + '</textarea>');
     el('pdmMedBody').innerHTML = html;
   }

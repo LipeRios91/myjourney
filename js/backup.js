@@ -218,20 +218,28 @@
     return { format: FORMAT, version: FORMAT_VERSION, exportedAt: at, weight: weightOfMap(data), data };
   }
 
-  function exportToFile() {
+  async function exportToFile() {
     const backup = buildBackupObject();
     const json = JSON.stringify(backup, null, 2);
+    const name = 'jornada-do-heroi-' + todayISO() + '.json';
+    const saved = () => { try { localStorage.setItem(LAST_EXPORT_KEY, new Date().toISOString()); } catch (e) { /* ignora */ } };
+    // No app Android não existe "baixar": o celular pergunta onde salvar.
+    if (PdmNative.active) {
+      const r = await PdmNative.saveFile(name, json);
+      if (r.ok) saved(); else if (!r.cancelled) throw new Error('save-failed');
+      return !!r.ok;
+    }
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'jornada-do-heroi-' + todayISO() + '.json';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    try { localStorage.setItem(LAST_EXPORT_KEY, new Date().toISOString()); } catch (e) { /* ignora */ }
-    return backup;
+    saved();
+    return true;
   }
 
   function getLastExportAt() {

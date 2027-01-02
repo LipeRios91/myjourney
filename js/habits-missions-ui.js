@@ -658,7 +658,7 @@
       btns.push('<button class="pdm-btn-ghost" onclick="pdmToggleRescheduleBox(true)">Reagendar</button>');
       btns.push('<button class="pdm-btn-ghost" onclick="pdmUICancelMission(\'' + m.id + '\')">Cancelar</button>');
     }
-    if (window.PdmGCal) {
+    if (window.PdmGCal && !PdmGCal.unavailable) {
       btns.push('<button class="pdm-btn-ghost" onclick="pdmUIPushMissionToGCal(\'' + m.id + '\')">' + (m.gcalEventId ? 'Atualizar no Google Agenda' : 'Enviar pro Google Agenda') + '</button>');
     }
     btns.push('<button class="pdm-btn-ghost" onclick="pdmSwitchMissionModalToEdit(\'' + m.id + '\')">Editar</button>');

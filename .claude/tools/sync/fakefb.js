@@ -27,7 +27,7 @@
       try { await commit(ops, reads); if (window.__loseAck) { window.__loseAck = false; return never(); } return out; } catch (e) { if (e.code !== 'aborted') throw e; } } throw Object.assign(new Error('aborted'), { code: 'aborted' }); },
   };
   const user = { uid: 'u1', email: 'eu@teste' };
-  const auth = { onAuthStateChanged: (cb) => { setTimeout(() => cb(localStorage.getItem('__signed') ? user : null), 0); return () => {}; }, getRedirectResult: async () => ({ user: null }), signInWithPopup: async () => { localStorage.setItem('__signed', '1'); return { user }; }, signOut: async () => localStorage.removeItem('__signed') };
+  const auth = { onAuthStateChanged: (cb) => { setTimeout(() => cb(localStorage.getItem('__signed') ? user : null), 0); return () => {}; }, getRedirectResult: async () => ({ user: null }), signInWithCredential: async (c) => { window.__cred = c; localStorage.setItem('__signed', '1'); return { user }; }, signInWithPopup: async () => { localStorage.setItem('__signed', '1'); return { user }; }, signOut: async () => localStorage.removeItem('__signed') };
   window.firebase = { initializeApp: () => ({}), firestore: () => fs, auth: () => auth };
-  window.firebase.firestore.FieldValue = { serverTimestamp: () => TS }; window.firebase.auth.GoogleAuthProvider = function () {};
+  window.firebase.firestore.FieldValue = { serverTimestamp: () => TS }; window.firebase.auth.GoogleAuthProvider = function () {}; window.firebase.auth.GoogleAuthProvider.credential = (t) => ({ idToken: t });
 })();

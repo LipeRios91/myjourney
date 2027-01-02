@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Herói</string>
+    <string name="widget_name">Missões do dia</string>
+    <string name="widget_about">Seu personagem reage ao dia, com o que falta fazer ao lado.</string>
+    <string name="wallpaper_name">Herói animado</string>
+    <string name="wallpaper_about">Muda de dia, à noite e quando você completa as missões.</string>
+    <string name="add_task">Nova tarefa</string>
+    <string name="today">Missões de hoje</string>
+    <string name="meal">Lançar refeição</string>
+</resources>

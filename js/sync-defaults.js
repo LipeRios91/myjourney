@@ -43,5 +43,8 @@
     storageBucket: 'myjourney-a3942.firebasestorage.app',
     messagingSenderId: '390236176052',
     appId: '1:390236176052:web:4b17925b07d8b35c7921e1',
+    // Identifica este projeto no login do app Android. Como o resto daqui, é
+    // público: aparece no endereço de qualquer tela de login do Google.
+    googleClientId: '390236176052-att2c8d6n6572cioi2hcejadvi80rl2r.apps.googleusercontent.com',
   };
 })();

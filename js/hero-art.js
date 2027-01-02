@@ -46,6 +46,7 @@
   function pdmShowCutin(title, detail, pose) {
     const el = document.getElementById('pdmCutin');
     if (!el) return;
+    PdmNative.haptic('big');
     document.getElementById('pdmCutinTitle').textContent = title;
     document.getElementById('pdmCutinDetail').textContent = detail || '';
     el.classList.toggle('pose', !!pose);

@@ -76,7 +76,7 @@
   // ---------------------------------------------------------------
   // EXPORTAR
   // ---------------------------------------------------------------
-  function pdmExportBackup() {
+  async function pdmExportBackup() {
     if (!window.PdmBackup) return;
     const weight = PdmBackup.weightOfLocal();
     if (weight === 0) {
@@ -84,7 +84,7 @@
       return;
     }
     try {
-      PdmBackup.exportToFile();
+      if (!(await PdmBackup.exportToFile())) return; // desistiu na tela de salvar
       pdmToast('Backup baixado. Guarde num lugar seguro.');
       pdmRenderBackupStatus();
     } catch (e) {

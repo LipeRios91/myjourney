@@ -1,0 +1,67 @@
+# Compila o app Android (pasta android/) e testa num celular emulado. Não publica
+# nada e não conhece a chave que assina o APK: a assinatura é feita fora daqui.
+name: App Android
+
+on:
+  push:
+    branches: ["claude/homepage-menu-background-6k4jtp"]
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Compilar
+        working-directory: android
+        run: |
+          export JAVA_HOME=$JAVA_HOME_17_X64
+          sha256sum gradle/wrapper/gradle-wrapper.jar; curl -sSL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip.sha256; echo; curl -sSL https://services.gradle.org/distributions/gradle-8.14.3-wrapper.jar.sha256; echo
+          ./gradlew --no-daemon -q lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt 2>/dev/null | head -80; exit 1; }
+          ./gradlew --no-daemon -q app:dependencies --configuration releaseRuntimeClasspath | grep -E '^[+\\]' | head -40
+      - name: APK sem assinatura no registro
+        working-directory: android
+        run: node teste/mostrar.js app/build/outputs/apk/release/app-release-unsigned.apk apk
+
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 29]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Celular emulado
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH
+          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          (yes | sdkmanager "$IMG" emulator platform-tools) >/dev/null 2>&1 || true
+          echo no | avdmanager create avd -n cel -k "$IMG" -d pixel_6 >/dev/null
+          printf 'hw.keyboard=yes\nhw.ramSize=4096\ndisk.dataPartition.size=6G\n' >> ~/.android/avd/cel.avd/config.ini
+          nohup emulator -avd cel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > /tmp/emu.log 2>&1 &
+      - name: Compilar versão de teste
+        working-directory: android
+        run: JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew --no-daemon -q assembleDebug assembleRelease
+      - name: Testar
+        run: |
+          export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1):$PATH
+          timeout 180 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -20 /tmp/emu.log; exit 1; }
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          export PATH=$(ls -d $RUNNER_TOOL_CACHE/node/2[24]*/x64/bin | tail -1):$PATH; node --version
+          node android/teste/celular.js ${{ matrix.api }}
+      - name: Prints
+        if: always()
+        run: for f in /tmp/prints/*; do node android/teste/mostrar.js $f print; done

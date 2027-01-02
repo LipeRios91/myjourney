@@ -318,16 +318,16 @@
   // ---------------------------------------------------------------
   const withAmount = (m) => m.name + (m.dose ? ' ' + m.dose : '') + (m.amount ? ' (' + m.amount + ')' : '');
   // [{ tag, text, at, dose? }] do que ainda vai tocar hoje e amanhã.
-  function upcomingReminders() {
+  function upcomingReminders(days = 2) {
     const today = todayISO(), out = [], at = (date, time) => { const d = isoToDate(date), p = time.split(':'); d.setHours(Number(p[0]), Number(p[1]), 0, 0); return d; };
-    [today, addDaysISO(today, 1)].forEach((day) => dosesOn(day).forEach((d) => {
+    for (let i = 0; i < days; i++) dosesOn(addDaysISO(today, i)).forEach((d) => {
       if (!d.med.remind || !['pendente', 'adiada'].includes(d.status)) return;
-      out.push({ tag: d.id, dose: d.id, text: 'Hora de tomar: ' + withAmount(d.med), at: d.until ? new Date(d.until) : at(day, d.time) });
-    }));
+      out.push({ tag: d.id, dose: d.id, text: 'Hora de tomar: ' + withAmount(d.med), detail: 'Marcado pra ' + d.time + '.', at: d.until ? new Date(d.until) : at(d.date, d.time) });
+    });
     listMeds().filter((m) => m.remind && m.end).forEach((m) => {
       const time = currentSchedule(m).times[0] || '09:00';
-      out.push({ tag: m.id + '|fim-1', text: m.name + ': o tratamento termina amanhã.', at: at(addDaysISO(m.end, -1), time) });
-      out.push({ tag: m.id + '|fim', text: m.name + ': hoje é o último dia do tratamento.', at: at(m.end, time) });
+      out.push({ tag: m.id + '|fim-1', text: m.name + ': o tratamento termina amanhã.', detail: 'Fim do tratamento.', at: at(addDaysISO(m.end, -1), time) });
+      out.push({ tag: m.id + '|fim', text: m.name + ': hoje é o último dia do tratamento.', detail: 'Fim do tratamento.', at: at(m.end, time) });
     });
     return out;
   }

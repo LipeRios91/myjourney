@@ -31,7 +31,11 @@
   // a credencial da nuvem de volta).
   function setClientId(id) { window.storage.set(CLIENT_ID_KEY, (id || '').trim()); }
   function clearClientId() { window.storage.set(CLIENT_ID_KEY, ''); }
-  function isConfigured() { return !!getClientId(); }
+  // No app Android o Google não deixa conectar a agenda (login dentro de outro
+  // app). Lá os lembretes são do próprio celular, e o link de evento pronto segue
+  // funcionando: abre no navegador.
+  const unavailable = PdmNative.active;
+  function isConfigured() { return !unavailable && !!getClientId(); }
   function isConnected() { return !!accessToken && Date.now() < tokenExpiresAt; }
 
   function loadGis() {
@@ -149,7 +153,7 @@
   }
 
   window.PdmGCal = {
-    isConfigured, isConnected, getClientId, setClientId, clearClientId,
+    unavailable, isConfigured, isConnected, getClientId, setClientId, clearClientId,
     connect, disconnect, pushMission, pushRecurring, deleteEvent,
   };
 })();

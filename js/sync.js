@@ -766,6 +766,11 @@
   async function connect() {
     await loadFirebaseSdk();
     ensureApp();
+    if (!currentUser && PdmNative.active) {
+      const d = window.PdmSyncDefaults || {};
+      const idToken = await PdmNative.login(getConfig().projectId === d.projectId ? d.googleClientId : '');
+      currentUser = (await firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken))).user;
+    }
     if (!currentUser) {
       const provider = new firebase.auth.GoogleAuthProvider();
       try {
@@ -818,6 +823,7 @@
     if (window.firebase && firebase.auth && app) {
       try { await firebase.auth().signOut(); } catch (e) { /* ignora */ }
     }
+    PdmNative.logout();
     currentUser = null;
     state.out = true; saveState(); emit(); // a base fica: entrar de novo continua de onde parou
   }

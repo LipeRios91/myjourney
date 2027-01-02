@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#FF0B0A10</color>
+    <style name="Heroi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:statusBarColor">#FF07070B</item>
+        <item name="android:navigationBarColor">#FF07070B</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

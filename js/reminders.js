@@ -4,7 +4,8 @@
 // primeiro ou segundo plano vivo no navegador). PWA sem backend não tem como
 // mandar notificação push de verdade com o app fechado — isso exigiria um
 // servidor de push (Web Push) e está fora do escopo atual. Ver CLAUDE.md.
-// Pra avisar com o app fechado, o caminho é a tarefa ir pro Google Agenda.
+// No app Android (js/native.js) isso não vale: quem toca é o próprio celular,
+// com a mesma lista montada aqui. No navegador, pra avisar com o app fechado, o caminho é a tarefa ir pro Google Agenda.
 
 (function () {
   const MAX_DELAY = 24 * 3600000;
@@ -34,38 +35,44 @@
     } catch (e) { /* navegador pode bloquear notificação com a aba em foco */ }
   }
 
-  // [{ tag, text, at: Date, dose? }] de tudo que ainda vai tocar.
-  function collect() {
+  // [{ tag, text, detail, at: Date, dose? }] de hoje (inclusive o que já tocou e
+  // continua sem resposta) até `days` dias.
+  function collect(days) {
     const today = todayISO(), out = [];
-    const add = (tag, text, date, time, mins) => {
+    const add = (tag, name, detail, date, time, mins) => {
       const at = isoToDate(date);
       const [h, m] = time.split(':').map(Number);
       at.setHours(h, m - mins, 0, 0);
-      out.push({ tag, text, at });
+      const fires = dateToISO(at), when = fires === date ? ' às ' : addDaysISO(fires, 1) === date ? ' amanhã às ' : ' dia ' + date.slice(8) + '/' + date.slice(5, 7) + ' às ';
+      out.push({ tag, text: name + when + time, detail, at });
     };
-    if (window.PdmHM) {
-      PdmHM.listMissionsForDate(today).forEach((m) => {
-        if (!m.time || ['concluida', 'cancelada'].includes(m.status)) return;
-        const habit = m.habitId ? PdmHM.getHabit(m.habitId) : null;
-        const mins = minutesFor(habit ? habit.reminder : null);
-        if (mins != null) add(m.id, m.name + ' às ' + m.time, today, m.time, mins);
+    for (let i = 0; i < days; i++) {
+      const day = addDaysISO(today, i);
+      if (window.PdmHM) {
+        const made = new Set(PdmHM.listMissionsInRange(day, day).map((m) => m.habitId));
+        PdmHM.listMissionsForDate(day).forEach((m) => {
+          if (!m.time || !['nao_iniciada', 'em_andamento'].includes(m.status)) return;
+          const habit = m.habitId ? PdmHM.getHabit(m.habitId) : null, mins = minutesFor(habit ? habit.reminder : null);
+          if (mins != null) add(habit ? habit.id + '|' + m.scheduledDate : m.id, m.name, 'Sua missão está esperando.', day, m.time, mins);
+        });
+        // Hábito de um dia que ainda não virou missão: mesmo nome de lembrete, pra não tocar duas vezes.
+        if (day > today) PdmHM.listHabits().forEach((h) => {
+          const mins = minutesFor(h.reminder), time = h.schedule && h.schedule.startTime;
+          if (mins != null && time && !made.has(h.id) && PdmHM.habitOccursOnDate(h, day)) add(h.id + '|' + day, h.name, 'Sua missão está esperando.', day, time, mins);
+        });
+      }
+      if (window.PdmProjects) PdmProjects.listTasksForDate(day).forEach((t) => {
+        if (!t.done && t.time && t.remind != null) add(t.id, t.title, 'Tarefa marcada por você.', day, t.time, t.remind);
       });
     }
-    if (window.PdmProjects) {
-      // Aviso "1 dia antes" toca hoje pra uma tarefa de amanhã.
-      [today, addDaysISO(today, 1)].forEach((day) => PdmProjects.listTasksForDate(day).forEach((t) => {
-        if (t.done || !t.time || t.remind == null) return;
-        add(t.id, t.title + (day === today ? ' às ' : ' amanhã às ') + t.time, day, t.time, t.remind);
-      }));
-    }
-    if (window.PdmHealth) out.push(...PdmHealth.upcomingReminders());
-    const now = Date.now();
-    return out.filter((r) => r.at > now && r.at - now <= MAX_DELAY);
+    if (window.PdmHealth) out.push(...PdmHealth.upcomingReminders(days));
+    return out;
   }
 
   // 'granted' | 'denied' | 'unsupported'. Chame a partir de um toque: fora
   // disso o navegador pode esconder a pergunta.
   async function askPermission() {
+    if (PdmNative.active) return PdmNative.askNotifications();
     if (!('Notification' in window)) return 'unsupported';
     if (Notification.permission === 'default') {
       try { await Notification.requestPermission(); } catch (e) { /* usuário pode negar */ }
@@ -74,9 +81,11 @@
   }
 
   async function scheduleTodayReminders() {
+    if (PdmNative.active) { PdmNative.refresh(); return; }
     scheduledTimers.forEach(clearTimeout);
     scheduledTimers = [];
-    const reminders = collect();
+    const now = Date.now(); // amanhã entra por causa do aviso "1 dia antes"
+    const reminders = collect(2).filter((r) => r.at > now && r.at - now <= MAX_DELAY);
     // Sem nada pra avisar não há por que pedir permissão.
     if (!reminders.length || (await askPermission()) !== 'granted') return;
     scheduledTimers.forEach(clearTimeout); // outra chamada pode ter entrado enquanto a pessoa respondia
@@ -88,5 +97,5 @@
     if (document.visibilityState === 'visible' && window.PdmHM && 'Notification' in window && Notification.permission === 'granted') scheduleTodayReminders();
   });
 
-  window.PdmReminders = { scheduleTodayReminders, askPermission };
+  window.PdmReminders = { scheduleTodayReminders, askPermission, collect };
 })();

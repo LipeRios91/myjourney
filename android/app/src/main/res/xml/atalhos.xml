@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="tarefa" android:icon="@drawable/atalho_tarefa" android:shortcutShortLabel="@string/add_task">
+        <intent android:action="ir.nova-tarefa" android:targetPackage="io.github.liperios91.heroi" android:targetClass="io.github.liperios91.heroi.MainActivity"><extra android:name="go" android:value="nova-tarefa" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="missoes" android:icon="@drawable/atalho_missoes" android:shortcutShortLabel="@string/today">
+        <intent android:action="ir.missoes" android:targetPackage="io.github.liperios91.heroi" android:targetClass="io.github.liperios91.heroi.MainActivity"><extra android:name="go" android:value="missoes" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="refeicao" android:icon="@drawable/atalho_refeicao" android:shortcutShortLabel="@string/meal">
+        <intent android:action="ir.refeicao" android:targetPackage="io.github.liperios91.heroi" android:targetClass="io.github.liperios91.heroi.MainActivity"><extra android:name="go" android:value="refeicao" /></intent>
+    </shortcut>
+</shortcuts>

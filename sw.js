@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jornada-do-heroi-v57';
+const CACHE_NAME = 'jornada-do-heroi-v58';
 const SUMMARY = { cache: 'heroi-resumo', url: './resumo-dia.json', tag: 'resumo-dia' }; // mesmo de js/day-summary.js
 const APP_SHELL = [
   './',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './fonts/space-mono-400.woff2',
   './fonts/space-mono-700.woff2',
   './js/utils.js',
+  './js/native.js',
   './js/nav-ui.js',
   './js/hero-art.js',
   './art/heroi-tinta.webp',
